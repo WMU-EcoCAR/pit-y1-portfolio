@@ -21,6 +21,9 @@
   const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const SVGNS = 'http://www.w3.org/2000/svg';
   const STAGE_W = 1600, STAGE_H = 900;
+  // v15: ?export=1 renders one slide per 1600 × 900 page for the PDF (no top bar or dock)
+  const EXPORT = new URLSearchParams(location.search).has('export');
+  if (EXPORT) document.documentElement.classList.add('export');
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const icon = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n] || ''}"/></svg>`;
@@ -98,7 +101,7 @@
     for (let i = 1; i <= 3; i++) bars += `<i class="${i <= level ? 'on' : ''}"></i>`;
     return `<span class="meter">${bars}<span>${COMP_LABEL[level]}</span></span>`;
   }
-  const pocket = (p) => `<span class="pocket${p.star ? ' star' : ''}${p.none ? ' none' : ''}${p.screened ? ' screened' : ''}">${esc(p.text)}${p.target ? `<em class="tgt" title="${p.target === 'lead' ? 'Lead candidate' : 'Second candidate, conditional'} after the company screen">${p.target === 'lead' ? 'lead' : '2nd'}</em>` : ''}${p.screened ? `<em class="scr" title="${p.label === 'dropped' ? 'A Round 1 target, dropped after the company screen' : 'Screened out as a stand-alone wedge'}">${p.label || 'screened out'}</em>` : ''}</span>`;
+  const pocket = (p) => `<span class="pocket${p.star ? ' star' : ''}${p.none ? ' none' : ''}${p.screened ? ' screened' : ''}">${esc(p.text)}${p.target ? `<em class="tgt" title="${p.target === 'lead' ? 'W1, first to test' : 'W2, conditional'}">${p.target === 'lead' ? 'W1' : 'W2'}</em>` : ''}${p.screened ? `<em class="scr" title="${p.label === 'dropped' ? 'A Round 1 target, dropped after the company screen' : 'Screened out as a stand-alone wedge'}">${p.label || 'screened out'}</em>` : ''}</span>`;
 
   function hydrateIcons(scope = document) {
     $$('[data-icon]', scope).forEach((el) => { if (!el.firstChild) el.innerHTML = icon(el.dataset.icon); });
@@ -181,13 +184,26 @@
   }, true);
 
   // ------------------------------------------------------------------ STAGE FIT
-  let scale = 1;
+  let scale = 1, stageW = STAGE_W;
+  // v14: the stage keeps its 900 height but grows wider (up to 2240) on wide windows, so a
+  // 16:10 or 21:9 window is filled instead of showing empty bands. Slide CSS reflows with
+  // --sw (stage width), --k (how much the 1480 content width grew) and --dx (half the growth).
+  const STAGE_W_MAX = 2240, SIDE = 20;
   function fit() {
-    const top = 52, bot = 18;
+    const top = EXPORT ? 0 : 52, bot = EXPORT ? 0 : 66; // v12: room for the dock, which now stays visible
     const vw = innerWidth, vh = innerHeight;
     const availH = Math.max(200, vh - top - bot);
     scale = Math.min(vw / STAGE_W, availH / STAGE_H);
+    stageW = Math.round(clamp((vw - 2 * SIDE) / scale, STAGE_W, STAGE_W_MAX));
+    root.style.setProperty('--sw', stageW + 'px');
+    root.style.setProperty('--k', ((stageW - 120) / 1480).toFixed(4));
+    root.style.setProperty('--dx', (stageW - STAGE_W) / 2 + 'px');
+    // v17: the wide layout is sized for a ~2240 stage, so it starts at 2150; narrower stages use the
+    // standard layout, which reflows into the extra width
+    document.body.classList.toggle('wide', stageW >= 2150);
     root.style.setProperty('--s', scale);
+    // v17: pop-ups (layer deep dive) use the whole window, at most 1900 wide on the stage
+    root.style.setProperty('--sf', Math.min(vw / Math.min(stageW, 1900), vh / STAGE_H));
     root.style.setProperty('--cx', vw / 2 + 'px');
     root.style.setProperty('--cy', top + availH / 2 + 'px');
     cover.resize();
@@ -249,29 +265,29 @@
     const carPath = new Path2D(ICONS.car);
     const RING_SP = [0.34, 0.25, 0.19, 0.14];
     const bodies = LAYERS.map((l, i) => ({ l, ring: i % 4, a: (i >= 4 ? Math.PI : 0) + (i % 4) * 1.3, sp: RING_SP[i % 4] }));
-    const stars = Array.from({ length: 140 }, () => ({ x: Math.random() * STAGE_W, y: Math.random() * STAGE_H, r: Math.random() * 1.3 + 0.2, p: Math.random() * 6.28, v: Math.random() * 0.12 + 0.03 }));
+    const stars = Array.from({ length: 180 }, () => ({ x: Math.random() * STAGE_W_MAX, y: Math.random() * STAGE_H, r: Math.random() * 1.3 + 0.2, p: Math.random() * 6.28, v: Math.random() * 0.12 + 0.03 }));
     const rings = [112, 182, 252, 322];
     let raf = 0, running = false, mx = 0, my = 0, last = 0, dpr = 1;
 
     function resize() {
       dpr = Math.min(2, window.devicePixelRatio || 1);
-      canvas.width = Math.round(STAGE_W * scale * dpr);
+      canvas.width = Math.round(stageW * scale * dpr);
       canvas.height = Math.round(STAGE_H * scale * dpr);
       if (!running) draw(performance.now());
     }
     function draw(t) {
       const k = scale * dpr;
       ctx.setTransform(k, 0, 0, k, 0, 0);
-      ctx.clearRect(0, 0, STAGE_W, STAGE_H);
+      ctx.clearRect(0, 0, stageW, STAGE_H);
       const time = t / 1000;
       for (const s of stars) {
-        s.x -= s.v; if (s.x < 0) s.x = STAGE_W;
+        s.x -= s.v; if (s.x < 0) s.x = stageW;
         ctx.globalAlpha = 0.25 + 0.35 * Math.sin(time * 1.4 + s.p) ** 2;
         ctx.fillStyle = '#c7d2fe';
         ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill();
       }
       ctx.globalAlpha = 1;
-      const cx = 1150 + mx * 26, cy = 470 + my * 18, tilt = -0.22, squash = 0.4;
+      const cx = stageW - 450 + mx * 26, cy = 470 + my * 18, tilt = -0.22, squash = 0.4;
       const cosT = Math.cos(tilt), sinT = Math.sin(tilt);
       const proj = (r, a) => {
         const ex = Math.cos(a) * r, ey = Math.sin(a) * r * squash;
@@ -303,10 +319,13 @@
         ctx.globalAlpha = 0.5 + depth * 0.5;
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r * 4, 0, 6.283); ctx.fill();
         ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.55, 0, 6.283); ctx.fill();
-        if (depth > 0.35) {
-          ctx.globalAlpha = Math.min(1, (depth - 0.35) * 2.2) * 0.9;
-          ctx.font = '600 13px Inter, sans-serif'; ctx.fillStyle = '#e2e8f0';
-          ctx.fillText(b.l.short, p.x + r + 8, p.y + 4);
+        // v15: only the V&V body is labelled (it is our story), so no label can sit on the hub
+        if (b.l.id === 8 && depth > 0.2) {
+          ctx.globalAlpha = Math.min(1, (depth - 0.2) * 2.2);
+          ctx.font = '700 17px Inter, sans-serif'; ctx.fillStyle = '#f5d0fe';
+          const lab = 'Integration & V&V · our focus', tw = ctx.measureText(lab).width;
+          // flip the label to the left of the body when it would run off the stage
+          if (p.x + r + 10 + tw > stageW - 24) ctx.fillText(lab, p.x - r - 10 - tw, p.y + 6); else ctx.fillText(lab, p.x + r + 10, p.y + 6);
         }
         ctx.globalAlpha = 1;
       };
@@ -325,9 +344,10 @@
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, 64, 0, 6.283); ctx.fill();
       ctx.strokeStyle = 'rgba(165,180,252,.6)'; ctx.lineWidth = 1.5; ctx.stroke();
       ctx.save(); ctx.translate(cx - 30, cy - 34); ctx.scale(2.5, 2.5); ctx.fillStyle = '#fff'; ctx.fill(carPath); ctx.restore();
-      ctx.font = '700 11px Inter, sans-serif'; ctx.fillStyle = '#a5b4fc'; ctx.textAlign = 'center';
-      ctx.fillText('THE OEM', cx, cy + 40); ctx.textAlign = 'left';
       pos.filter((o) => o.p.z >= 0).forEach(drawBody);
+      // the hub label is drawn last, below the circle, so no orbiting body can cover it
+      ctx.globalAlpha = 1; ctx.font = '700 15px Inter, sans-serif'; ctx.fillStyle = '#c7d2fe'; ctx.textAlign = 'center';
+      ctx.fillText('THE AUTOMAKER (OEM)', cx, cy + 92); ctx.textAlign = 'left';
     }
     function loop(t) {
       if (!running) return;
@@ -758,7 +778,7 @@
     const SENSORS = [[208, 612], [458, 486], [510, 449], [398, 522], [826, 533], [852, 600]];
 
     // label left edge and centre line, connector start where the label is far from its row
-    const LABEL = { 6: [440, 313], 5: [704, 384], 4: [738, 458], 3: [246, 410], 2: [592, 530], 1: [472, 618], 7: [744, 676], 8: [716, 786] };
+    const LABEL = { 6: [440, 313], 5: [704, 384], 4: [738, 458], 3: [246, 410], 2: [592, 530], 1: [472, 618], 7: [744, 676], 8: [706, 786] };
     const ANCHOR = { 3: [826, 533], 1: [832, 586] };
     const SPOT = { 1: [535, 574], 2: [541, 512], 3: [510, 449], 4: [596, 528], 5: [645, 436], 6: [502, 250], 7: [530, 408], 8: [540, 790] };
     const CAM = { 1: [535, 545, 1.14], 2: [541, 520, 1.34], 3: [530, 520, 1.03], 4: [560, 450, 1.03], 5: [640, 450, 1.24], 6: [510, 330, 1.12], 7: [530, 520, 1], 8: [585, 690, 1.18] };
@@ -778,21 +798,21 @@
     const LINKED = { 4: [1, 5, 6], 2: [1], 5: [6], 6: [5] };
 
     // lens colour per layer
-    const HEAT = { 3: '#dc2626', 2: '#f59e0b', 1: '#16a34a' };
+    const HEAT = { 3: '#dc2626', 2: '#f59e0b', 1: '#22c55e' };
     const CAPC = { once: '#6366f1', mixed: '#14b8a6', recurring: '#f43f5e', spans: '#a855f7' };
     const LENSES = {
-      layers: { legend: () => '<span class="ll-t">Layers</span>One colour per layer, used everywhere in the deck. Click a layer for its deep dive.' },
+      layers: { legend: () => '<span class="ll-t">Layers</span>One colour per layer · <span class="ll-star">★</span>where W1 and W2 sit' },
       competition: {
         tint: (l) => HEAT[l.comp],
-        legend: () => `<span class="ll-t">Competition</span><i style="--k:${HEAT[3]}"></i>Crowded <i style="--k:${HEAT[2]}"></i>Contested <em>Team ratings, to be tested in SME interviews${citeHtml('team')}</em>`,
+        legend: () => `<span class="ll-t">Competition</span><i style="--k:${HEAT[3]}"></i>Crowded <i style="--k:${HEAT[2]}"></i>Contested <i style="--k:${HEAT[1]}"></i>Fragmented`,
       },
       capture: {
         tint: (l) => CAPC[l.capture],
-        legend: () => `<span class="ll-t">Value capture</span><i style="--k:${CAPC.once}"></i>Once per vehicle <i style="--k:${CAPC.mixed}"></i>Per vehicle + upgrades <i style="--k:${CAPC.recurring}"></i>Every month <em>Team reading</em>`,
+        legend: () => `<span class="ll-t">Value capture</span><i style="--k:${CAPC.once}"></i>Once per car <i style="--k:${CAPC.mixed}"></i>Per car + upgrades <i style="--k:${CAPC.recurring}"></i>Monthly <i style="--k:${CAPC.spans}"></i>Spans all`,
       },
       pockets: {
         dim: (l) => !l.pocket.star || l.pocket.screened,
-        legend: () => '<span class="ll-t">Open pockets</span><span class="ll-star">★</span>Current focus:&nbsp;<b class="ll-b">lead</b>&nbsp;and&nbsp;<b class="ll-b">2nd</b>&nbsp;·&nbsp;✕&nbsp;dropped or screened out',
+        legend: () => '<span class="ll-t">Open pockets</span><span class="ll-star">★</span>Where&nbsp;<b class="ll-b">W1</b>&nbsp;and&nbsp;<b class="ll-b">W2</b>&nbsp;sit&nbsp;·&nbsp;✕&nbsp;dropped',
       },
     };
 
@@ -804,7 +824,10 @@
     let camT = 0, leaveT = 0, tourT = 0, touring = false, lensTimers = [];
     let carOnly = [], exOnly = [], lastE = 0;
     let rowsLeft = 970;
-    const rowY = {};
+    const rowY = {}, rowYS = {};   // v16: row centres in car (rig) units and in stage units
+    // v16: on narrower stages the car scales down (vs) so the rows keep their large type
+    const CAR_L = 50, CAR_R = 940, ROWS_W = 1150, GAP = 56;
+    let vs = 1, vox = 0, voy = 0, slabS = 0;
 
     // camera + world state
     const cam = { x: HOME[0], y: HOME[1], z: HOME[2] };
@@ -852,6 +875,9 @@
       });
       box.appendChild(svgEl('path', { class: 'ex-spine', stroke: '#c7d2fe', d: `M246 ${rowY[6] - 24} V${rowY[1] + 24}` }));
       box.appendChild(svgEl('path', { class: 'ex-spine', stroke: '#4ade80', d: `M274 ${rowY[6] - 24} V${rowY[1] + 24}` }));
+      // v16: the cybersecurity frame wraps the slabs at any car scale; its label sits on the bottom edge
+      const fr = $('#carSvg .ex-frame');
+      if (fr) { fr.setAttribute('y', (rowY[6] - 48).toFixed(1)); fr.setAttribute('height', (rowY[7] - rowY[6] + 48).toFixed(1)); }
     }
 
     function build() {
@@ -866,14 +892,12 @@
         row.dataset.layer = id; row.tabIndex = 0;
         row.style.cssText = `${cv(l.colour)};--d:${k}`;
         const capl = `<span class="capl" style="--k:${CAPC[l.capture]}">${esc(CAPTURE_LABEL[l.capture])}</span>`;
-        if (l.pillar) {
-          row.className = 'co pill';
-          row.innerHTML = `<div><span class="pn">${esc(l.short)}</span><span class="ps">${rich(l.callStat)}</span></div><div class="rt">${pocket(l.pocket)}</div>`;
-        } else {
-          row.className = 'co';
-          row.innerHTML = `<div class="l1"><div class="chips">${l.callLogos.map((s) => chip(s)).join('')}</div><div class="r1">${pocket(l.pocket)}</div></div>
-            <div class="l2"><div class="st">${rich(l.callStat)}</div><div class="r2">${meter(l.comp)}${capl}</div></div>`;
-        }
+        // v16: every layer, the two wrap-around ones included, has the same row: name, who plays,
+        // how value is captured, the open pocket and a competition meter that fills as it lands
+        row.className = `co c${l.comp}`;
+        const bars = [1, 2, 3].map((i) => `<i class="${i <= l.comp ? 'on' : ''}" style="--i:${i}"></i>`).join('');
+        row.innerHTML = `<div class="l1"><b class="nm">${esc(l.short)}</b><div class="chips">${(l.callLogos || []).map((s) => chip(s, 'lg')).join('')}</div><div class="r1">${pocket(l.pocket)}</div></div>
+            <div class="l2"><div class="st">${rich(l.callStat)}</div><div class="r2"><span class="meter vm">${bars}<span>${esc(COMP_LABEL[l.comp])}</span></span>${capl}</div></div>`;
         calls.appendChild(row);
         rows[id] = row;
 
@@ -903,6 +927,10 @@
         setTint(id, null);
         lv[id] = 1; ex[id] = 0; exV[id] = 0; exAt[id] = 0;
       });
+
+      // v16: an always-visible key for the competition meters
+      const lg = $('#vcLegend');
+      if (lg) lg.innerHTML = '<span class="vl-t">Competition<small>team rating</small></span>' + [3, 2, 1].map((c) => `<span class="vl c${c}"><span class="meter vm">${[1, 2, 3].map((i) => `<i class="${i <= c ? 'on' : ''}"></i>`).join('')}</span><b>${esc(COMP_LABEL[c])}</b><em>${esc((window.COMP_PLAIN || {})[c] || '')}</em></span>`).join('');
 
       exEls = $$('#carSvg .ex').map((el) => ({
         el, id: +el.closest('.part').dataset.layer,
@@ -937,10 +965,15 @@
       segCtl($('#lensCtl'), (b) => setLens(b.dataset.lens));
       $('#tExplode').addEventListener('click', (e) => { if (boot) finishBoot(); setExploded(!exploded); e.currentTarget.classList.toggle('on', exploded); });
       $('#tTour').addEventListener('click', () => { if (boot) finishBoot(); touring ? (stopTour(), setHot(null)) : startTour(); });
-      $('#tReplay').addEventListener('click', () => { stopTour(); setHot(null); if (exploded) { exploded = false; exTarget = 0; $('#tExplode').classList.remove('on'); stage.classList.remove('exploded'); ORDER.forEach((id) => { ex[id] = 0; exV[id] = 0; }); } startBoot(); });
+      $('#tReplay').addEventListener('click', () => { resetView(); startBoot(); });
       setLens('layers');
       setWhere(null);
       built = true;
+    }
+
+    function resetView() {
+      stopTour(); setHot(null);
+      if (exploded) { exploded = false; exTarget = 0; $('#tExplode').classList.remove('on'); stage.classList.remove('exploded'); ORDER.forEach((id) => { ex[id] = 0; exV[id] = 0; }); }
     }
 
     // ---------------------------------------------------------------- tints, lenses, focus
@@ -967,12 +1000,15 @@
         labels[id].classList.toggle('dim', dim && !l.pocket.screened);
         rows[id].classList.toggle('dim', dim);
         base[id].classList.toggle('dim', dim); pulse[id].classList.toggle('dim', dim); dots[id].classList.toggle('dim', dim);
-        const em = $('em', labels[id]), t = name === 'pockets' ? (l.pocket.target ? (l.pocket.target === 'lead' ? '★ LEAD' : '★ 2ND') : l.pocket.screened ? '✕ OUT' : '') : '';
-        em.textContent = t; em.classList.toggle('on', !!t); em.classList.toggle('scr', !!l.pocket.screened);
+        // v15: the W1 and W2 stars show in every lens; "out" marks only in the Open pockets lens
+        const em = $('em', labels[id]), t = l.pocket.target ? (l.pocket.target === 'lead' ? '★ W1' : '★ W2') : name === 'pockets' && l.pocket.screened ? '✕ OUT' : '';
+        em.textContent = t; em.classList.toggle('on', !!t); em.classList.toggle('scr', !!l.pocket.screened && name === 'pockets');
       });
       legend.classList.remove('in'); void legend.offsetWidth;
       legend.innerHTML = L.legend();
       legend.classList.add('in');
+      // v15: a lens change also pulls the eye to the rows on the right, where the reading is
+      if (built && !boot) { calls.classList.remove('lens-in'); void calls.offsetWidth; calls.classList.add('lens-in'); }
     }
 
     function setWhere(id) {
@@ -1036,6 +1072,7 @@
     }
 
     // ---------------------------------------------------------------- the build sequence
+    const BOOT_K = 3.3;   // v16: the whole build plays in about 2.5 s, every time the slide is entered
     const LAYER_AT = { 1: 2.25, 2: 2.8, 3: 3.3, 4: 3.8, 5: 4.3, 6: 4.8, 7: 5.3, 8: 5.9 };
     function setBootVisual(on) {
       stage.classList.toggle('booting', on);
@@ -1059,7 +1096,7 @@
         if (!boot && !rows[id].classList.contains('off')) return;
         rows[id].classList.remove('off'); pulse[id].classList.remove('off');
         rows[id].classList.remove('flash'); void rows[id].offsetWidth; rows[id].classList.add('flash');
-      }, 240);
+      }, 120);
       if (REDUCE) return;
       const c = tint[id], [x, y] = SPOT[id];
       fx.rings.push({ x, y, t0: time, dur: .9, r0: 8, r1: id === 1 ? 300 : 90, c, w: id === 1 ? 3 : 2 });
@@ -1071,13 +1108,13 @@
     }
     function startBoot() {
       if (REDUCE) { setBootVisual(false); return; }
-      boot = { t: 0, done: {} };
+      boot = { t: 0, done: {}, k: BOOT_K, t0: performance.now() };
       fx.pool.length = 0; fx.rings.length = 0; fx.ripples.length = 0;
       speed = 0; speedTo = 0; roadA = 0; spin = 0;
       setBootVisual(true);
     }
     function stepBoot(dt) {
-      boot.t += dt;
+      boot.t = (performance.now() - boot.t0) / 1000 * boot.k;   // wall clock, so slow frames do not stretch the build
       const t = boot.t, d = boot.done;
       const once = (k, when, fn) => { if (!d[k] && t >= when) { d[k] = 1; fn(); } };
       roadA = Math.max(roadA, clamp(t / 1.2, 0, 1) * .55);
@@ -1204,11 +1241,12 @@
 
     function drawLeaders() {
       ORDER.forEach((id) => {
-        const e = clamp(ex[id], 0, 1), ry = rowY[id], rx = rowsLeft - (hot === id ? 8 : 0);
+        const e = clamp(ex[id], 0, 1), ry = rowYS[id], rx = rowsLeft - (hot === id ? 8 : 0);
         const lab = labels[id], w = lab.offsetWidth, [lx, ly] = LABEL[id];
         const tx = 878, ty = rowY[id];
         const a0 = ANCHOR[id] || [lx + w, ly];
-        const [ax, ay] = toScreen(a0[0] + (tx - a0[0]) * e, a0[1] + (ty - a0[1]) * e);
+        const [ax0, ay0] = toScreen(a0[0] + (tx - a0[0]) * e, a0[1] + (ty - a0[1]) * e);
+        const ax = vox + ax0 * vs, ay = voy + ay0 * vs;   // v16: car units to stage units
         const k = Math.max(16, (rx - ax) * .55);
         const d = `M${ax.toFixed(1)},${ay.toFixed(1)} C${(ax + k).toFixed(1)},${ay.toFixed(1)} ${(rx - k).toFixed(1)},${ry} ${rx},${ry}`;
         base[id].setAttribute('d', d); pulse[id].setAttribute('d', d);
@@ -1467,9 +1505,28 @@
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     }
 
+    function layout() {
+      const s = clamp((stageW - 40 - ROWS_W - GAP - CAR_L) / (CAR_R - CAR_L), .74, 1);
+      vs = s; vox = CAR_L * (1 - s); voy = 640 * (1 - s);
+      rig.style.transform = s < 1 ? `translate(${vox.toFixed(1)}px, ${voy.toFixed(1)}px) scale(${s.toFixed(4)})` : '';
+      rig.style.transformOrigin = '0 0';
+      const left = Math.round(vox + CAR_R * s + GAP);
+      stage.style.setProperty('--vcS', s.toFixed(4));
+      stage.style.setProperty('--vcL', left + 'px');
+      stage.style.setProperty('--vcMT', Math.max(0, (150 - voy) / s).toFixed(1) + 'px');   // the soft top edge stays at stage y 150
+      stage.classList.toggle('vc-compact', stageW - 40 - left < 1080);
+      stage.classList.toggle('vc-tight', stageW - 40 - left < 900);
+    }
     function measureRows() {
+      layout();
       rowsLeft = calls.offsetLeft;
-      ORDER.forEach((id) => { rowY[id] = calls.offsetTop + rows[id].offsetTop + rows[id].offsetHeight / 2; });
+      ORDER.forEach((id) => { rowYS[id] = calls.offsetTop + rows[id].offsetTop + rows[id].offsetHeight / 2; rowY[id] = (rowYS[id] - voy) / vs; });
+      // the exploded-view slabs sit on the rows, so redraw them when the car scale changes
+      if ($('#exSlabs').firstChild && Math.abs(slabS - vs) > .001) {
+        $('#exSlabs').innerHTML = ''; buildSlabs();
+        ORDER.forEach((id) => setTint(id, tint[id] === P[layerById(id).colour].m ? null : tint[id]));
+      }
+      if ($('#exSlabs').firstChild) slabS = vs;
     }
 
     function frame(now) {
@@ -1488,6 +1545,7 @@
 
     return {
       build,
+      remeasure: measureRows,
       enter() {
         segPlace('#lensCtl');
         measureRows();
@@ -1495,9 +1553,12 @@
         resizeFx();
         running = true; last = 0;
         raf = requestAnimationFrame(frame);
-        if (entered) return;
         entered = true;
-        if (REDUCE) { speedTo = 0; roadA = 1; setBootVisual(false); } else startBoot();
+        // v16: a quick build (car, then each layer and its row, meters filling) on every entry;
+        // reduced motion and the PDF export show the finished state
+        if (REDUCE || EXPORT) { speedTo = REDUCE ? 0 : 1; roadA = 1; setBootVisual(false); return; }
+        resetView();
+        startBoot();
       },
       leave() {
         running = false; cancelAnimationFrame(raf);
@@ -1526,8 +1587,46 @@
         let body = `<ul>${l[key].map((b) => `<li>${rich(b)}</li>`).join('')}</ul>`;
         if (key === 'winning') body += `<div class="kpi"><b>KPIs</b>${esc(l.kpis)}</div>`;
         if (key === 'critical' && l.critPocket) body += pocket(l.critPocket);
+        if (key === 'pain' && LAYER_FIT[l.id]) body += `<div class="kpi"><b>Where our skills fit</b>${esc(LAYER_FIT[l.id])}</div>`;
         return `<section class="tile" style="--d:${k}"><div class="tile-h"><span>${icon(ic)}</span><h4>${esc(h)}</h4></div>${body}</section>`;
       }).join('');
+      // v17: three big tiles of facts we can defend (window.LAYER_DIVE), not four tiles of small bullets
+      const D17 = (window.LAYER_DIVE || {})[l.id];
+      let bodyHtml = `<div class="dv-right">${tileHtml}</div>`;
+      if (D17) {
+        const bars = [1, 2, 3].map((i) => `<i class="${i <= l.comp ? 'on' : ''}"></i>`).join('');
+        const compName = { 3: 'Crowded', 2: 'Contested', 1: 'Fragmented' }[l.comp];
+        const lvl = D17.fit[0], pk = l.pocket;
+        const pkTag = pk && D17.tag ? D17.tag : pk && (pk.target ? (pk.target === 'lead' ? 'W1' : 'W2') : pk.screened ? (pk.label || 'screened out') : '');
+        bodyHtml = `<div class="dv-right dv3">
+          <section class="tile t-money" style="--d:0"><div class="tile-h"><span>${icon('trend')}</span><h4>How money is made</h4></div>
+            <p class="t-big">${rich(D17.money)}</p><p class="t-proof">${rich(D17.proof)}</p></section>
+          <section class="tile t-pain" style="--d:1"><div class="tile-h"><span>${icon('alert')}</span><h4>Where engineers struggle</h4></div>
+            <ul>${D17.pains.map((p) => `<li>${rich(p)}</li>`).join('')}</ul></section>
+          <section class="tile t-fit" style="--d:2"><div class="tile-h"><span>${icon('target')}</span><h4>Is there room for us?</h4><b class="lvl lvl-${lvl.toLowerCase()}">${esc(lvl)} fit</b></div>
+            <p class="t-fit-p">${rich(D17.fit[1])}</p>
+            ${pk ? `<div class="t-pk${pk.star && !pk.screened ? ' on' : ''}${pk.none ? ' none' : ''}"><small>${pk.none ? 'Open space' : 'Our pocket here'}</small><span>${esc(pk.text)}</span>${pkTag ? `<em>${esc(pkTag)}</em>` : ''}</div>` : ''}
+          </section>
+        </div>`;
+        stage.innerHTML = `<div class="dv dv17" style="${cv(l.colour)}">
+        <div class="dv-left">
+          <div class="dv-big">${l.num}</div>
+          <div class="dv-k">${esc(l.kicker)}</div>
+          <div class="dv-name">${esc(l.name)}</div>
+          <div class="dv-scope">${esc(D17.scope || l.scope)}</div>
+          <div class="dv-comp"><span class="dv-bars">${bars}</span><b>${compName}</b><span>${esc((window.COMP_PLAIN || {})[l.comp] || '')}</span></div>
+          <div class="dv-stat">${esc(l.stat)}</div>
+          <div class="dv-statcap">${rich(D17.cap || l.statcap)}</div>
+          <div class="dv-who">Who plays</div>
+          ${chips(l.logos.slice(0, 6), 'lg')}
+        </div>
+        <nav class="dv-nav">${nav}<div class="arrows">
+          <button data-step="-1" aria-label="Previous layer"><svg viewBox="0 0 24 24"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg></button>
+          <button data-step="1" aria-label="Next layer"><svg viewBox="0 0 24 24"><path d="M8.6 16.6 10 18l6-6-6-6-1.4 1.4 4.6 4.6z"/></svg></button></div></nav>
+        <button class="x" aria-label="Close deep dive">×</button>
+        ${bodyHtml}
+      </div>`;
+      } else {
       const capRow = `<div class="dv-tags">${meter(l.comp)}<span class="dv-cap">${esc(CAPTURE_LABEL[l.capture])}</span></div>`;
       stage.innerHTML = `<div class="dv" style="${cv(l.colour)}">
         <div class="dv-left">
@@ -1548,6 +1647,7 @@
         <button class="x" aria-label="Close deep dive">×</button>
         <div class="dv-right">${tileHtml}</div>
       </div>`;
+      }
       $$('.dn', stage).forEach((b) => b.addEventListener('click', () => render(+b.dataset.l)));
       $$('[data-step]', stage).forEach((b) => b.addEventListener('click', () => step(+b.dataset.step)));
       $('.x', stage).addEventListener('click', close);
@@ -1570,71 +1670,9 @@
     return { open, close, step, isOpen: () => wrap.classList.contains('open') };
   })();
 
-  // =================================================================== GROWTH CHART (3 measures)
-  const pools = (() => {
-    const box = $('#pools');
-    const axis = $('#poolAxis');
-    const ROW = 96;
-    const MODES = {
-      size: { max: 62, ticks: [0, 10, 20, 30, 40, 50, 60], fmt: (v) => `$${v}B`, unit: '2035 market size, $B · every pool ends in 2035',
-        val: (p) => p.to, a: (p) => p.from, label: (p) => `${p.approx ? '~' : ''}$${p.to}B`, sub: (p) => `${(p.to / p.from).toFixed(1)}×`,
-        legend: '<span><i class="lg-from"></i>Start of period (2025 or 2030)</span><span><i class="lg-to"></i>2035</span>',
-        note: 'ADAS/AD and OS & middleware run 2025–35; compute units 2030–35. All four layers are rated crowded; our candidates are evidence work beside these pools, not rivals in them. McKinsey has no comparable pool for telematics, data or OTA.' },
-      mult: { max: 7.5, ticks: [0, 1, 2, 3, 4, 5, 6, 7], fmt: (v) => `${v}×`, unit: 'Growth multiple over the period',
-        val: (p) => p.to / p.from, a: () => 0, label: (p) => `${(p.to / p.from).toFixed(1)}×`, sub: (p) => p.years,
-        legend: '<span><i class="lg-to"></i>End value ÷ start value</span>',
-        note: 'Multiples use McKinsey’s rounded endpoints, so they are approximate. Compare within a period: compute units over 5 years, the others over 10.' },
-      cagr: { max: 36, ticks: [0, 5, 10, 15, 20, 25, 30, 35], fmt: (v) => `${v}%`, unit: 'Growth rate, % per year',
-        val: (p) => p.cagr, a: () => 0, label: (p) => `${p.cagr.toFixed(1)}%`, sub: (p) => (p.computed ? 'computed' : 'McKinsey'),
-        legend: '<span><i class="lg-to"></i>Rate stated by McKinsey</span><span><i class="lg-calc"></i>Computed from rounded endpoints</span>',
-        note: 'Compute-unit rates are derived from $5B→$17B and $4B→$13B over 2030–35. ADAS (19.4%) and OS (16.2%) are McKinsey’s stated 2025–35 rates.' },
-    };
-    let mode = 'size';
-    const rowsEl = [];
-
-    function build() {
-      POOLS.forEach((p, k) => {
-        const l = layerById(p.layer);
-        const row = document.createElement('div');
-        row.className = 'pool';
-        row.style.top = k * ROW + 'px';
-        row.innerHTML = `<div class="pool-n">${esc(p.name)}<small><i style="--c:${P[p.colour].m}"></i>Layer ${l.num} · ${esc(p.years)} · <span class="pool-comp">${esc(COMP_LABEL[l.comp].toLowerCase())}</span></small></div>
-          <div class="track" style="--d:${k}"><div class="gls"></div>
-            <span class="v-from"></span><span class="bar"></span><span class="dot-from"></span><span class="dot-to"></span>
-            <span class="v-to"></span></div>`;
-        row.addEventListener('pointermove', (e) => showTip(`<b>${esc(p.name)}</b>${p.approx ? '~' : ''}$${p.from}B → ${p.approx ? '~' : ''}$${p.to}B, ${esc(p.years)}<br>${(p.to / p.from).toFixed(1)}× · ${p.cagr.toFixed(1)}%/yr ${p.computed ? '(computed)' : '(McKinsey)'}<br>Layer ${l.num} ${esc(l.short)} · <span style="color:var(--faint)">click for the deep dive</span>`, e.clientX, e.clientY));
-        row.addEventListener('pointerleave', hideTip);
-        row.addEventListener('click', () => dive.open(p.layer));
-        box.appendChild(row);
-        rowsEl.push({ row, p });
-      });
-      box.style.height = POOLS.length * ROW + 'px';
-      segCtl($('#poolCtl'), (b) => setMode(b.dataset.m));
-      setMode('size');
-    }
-    function setMode(m) {
-      mode = m;
-      const M = MODES[m];
-      $('#chartUnit').textContent = M.unit;
-      $('#chartLegend').innerHTML = M.legend;
-      $('#chartNote').textContent = M.note;
-      box.dataset.mode = m;
-      axis.innerHTML = M.ticks.map((v) => `<span style="left:${(v / M.max) * 100}%">${M.fmt(v)}</span>`).join('');
-      const grid = M.ticks.map((v) => `<i class="gl" style="left:${(v / M.max) * 100}%"></i>`).join('');
-      const ranked = rowsEl.slice().sort((x, y) => M.val(y.p) - M.val(x.p));
-      ranked.forEach(({ row, p }, rank) => {
-        row.style.top = rank * ROW + 'px';
-        const tr = $('.track', row);
-        tr.style.setProperty('--a', (M.a(p) / M.max) * 100 + '%');
-        tr.style.setProperty('--b', (M.val(p) / M.max) * 100 + '%');
-        $('.gls', row).innerHTML = grid;
-        $('.v-from', row).textContent = m === 'size' ? `${p.approx ? '~' : ''}$${p.from}B` : '';
-        $('.v-to', row).innerHTML = `${esc(M.label(p))}<small>${esc(M.sub(p))}</small>`;
-        tr.classList.toggle('calc', m === 'cagr' && !!p.computed);
-      });
-    }
-    return { build, ready() { setTimeout(() => box.classList.add('ready'), REDUCE ? 0 : 2600); } };
-  })();
+  // =================================================================== GROWTH CHART
+  // v16: the three-measure toggle is gone; the slide is built by the v16:grow module
+  const pools = { build() {}, ready() {} };
 
   // =================================================================== WHITESPACE
   const ws = (() => {
@@ -1697,6 +1735,7 @@
       const card = $(`.cand[data-n="${n}"]`, stage);
       const r = card.getBoundingClientRect();
       const a = toStage(stage, r.left, r.top + r.height / 2);
+      a.x -= links.offsetLeft; // v14: the links layer may be shifted on a wide stage
       const bx = OX + d.x * PW, by = OY + (1 - d.y) * PH;
       links.appendChild(svgEl('path', { d: `M${a.x - 2},${a.y} C${a.x - 120},${a.y} ${bx + 160},${by} ${bx + 20},${by}`, stroke: P[candOf(n).colour].l }));
     }
@@ -1704,6 +1743,7 @@
   })();
 
   // =================================================================== EVIDENCE AUDIT SLIDE
+  // v16: bigger type, one line of metadata per claim, no hand-check notes (they confused readers)
   const fc = (() => {
     const list = $('#fcList');
     const COLORS = { verified: '#22c55e', corrected: '#f59e0b', forecast: '#a78bfa', estimate: '#38bdf8', hypothesis: '#94a3b8' };
@@ -1716,17 +1756,20 @@
     const nSrc = SRC_IDS.filter((id) => !SOURCES[id].post).length;
 
     function build() {
-      $('#fcTotal').textContent = CLAIMS.length;
-      $('#fcSub').textContent = `${CLAIMS.length} market claims audited against ${nSrc} sources on ${TEAM.asOf}. ${nVC} verified or corrected; ${nFlag} explicitly flagged as forecast, estimate, survey or hypothesis; ${OPEN_ITEMS.length} items still need a manual check.`;
-      $('#fcSplit').innerHTML = `<span><b>${nVC}</b> verified or corrected</span><span><b>${nFlag}</b> flagged</span><span class="warn"><b>${OPEN_ITEMS.length}</b> to confirm by hand</span>`;
+      const tot = $('#fcTotal');
+      tot.dataset.count = CLAIMS.length;
+      tot.textContent = CLAIMS.length;
+      $('#fcSub').textContent = `Checked against ${nSrc} sources. ${nVC} verified or corrected, ${nFlag} clearly labelled as forecasts, estimates or team hypotheses.`;
+      $('#fcSplit').innerHTML = `<div class="ax-st axv"><b data-count="${nVC}">${nVC}</b><span>verified or corrected</span></div><div class="ax-st axf"><b data-count="${nFlag}">${nFlag}</b><span>labelled as forecasts, estimates or hypotheses</span></div>`;
       $('#fcBar').innerHTML = Object.keys(STATUS).map((k) => counts[k] ? `<i style="flex:${counts[k]};background:${COLORS[k]}" title="${esc(STATUS[k].label)}: ${counts[k]}"></i>` : '').join('');
+      $$('#fcBar i').forEach((x, k) => x.style.setProperty('--b', k));
       const f = $('#fcFilters');
-      const btn = (k, label, n, desc) => `<button class="fcf${k === filter ? ' on' : ''}" data-f="${k}" style="--k:${COLORS[k] || '#e2e8f0'}" aria-pressed="${k === filter}"><i></i><span><b>${esc(label)}</b><small>${esc(desc)}</small></span><em>${n}</em></button>`;
-      f.innerHTML = btn('all', 'All claims', CLAIMS.length, 'Everything audited') +
-        Object.keys(STATUS).map((k) => counts[k] ? btn(k, STATUS[k].label, counts[k], STATUS[k].desc) : '').join('');
-      $$('.fcf', f).forEach((b) => b.addEventListener('click', () => {
+      const btn = (k, label, n, desc, i) => `<button class="ax-f${k === filter ? ' on' : ''}" data-f="${k}" style="--k:${COLORS[k] || '#e2e8f0'};--i:${i}" aria-pressed="${k === filter}" title="${esc(desc)}"><i></i><b>${esc(label)}</b><em>${n}</em></button>`;
+      f.innerHTML = btn('all', 'All claims', CLAIMS.length, 'Everything audited', 0) +
+        Object.keys(STATUS).filter((k) => counts[k]).map((k, i) => btn(k, STATUS[k].label, counts[k], STATUS[k].desc, i + 1)).join('');
+      $$('.ax-f', f).forEach((b) => b.addEventListener('click', () => {
         filter = b.dataset.f;
-        $$('.fcf', f).forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+        $$('.ax-f', f).forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
         if (tab !== 'claims') segApi.set('claims', 'tab');
         render();
       }));
@@ -1735,29 +1778,25 @@
     }
     function srcLink(id) {
       const s = SOURCES[id]; if (!s) return '';
-      const body = `<b>[${srcNum(id)}]</b> ${esc(s.pub)} · ${esc(s.date)}`;
-      return s.url ? `<a class="fc-src" href="${esc(s.url)}" target="_blank" rel="noopener">${body} ↗</a>` : `<span class="fc-src">${body}</span>`;
+      const body = `[${srcNum(id)}] ${esc(s.pub)} · ${esc(s.date)}`;
+      return s.url ? `<a class="ax-src" href="${esc(s.url)}" target="_blank" rel="noopener">${body} ↗</a>` : `<span class="ax-src">${body}</span>`;
     }
     function render() {
       list.classList.remove('in'); void list.offsetWidth;
       if (tab === 'claims') {
         const items = CLAIMS.filter((c) => filter === 'all' || c.status === filter);
-        list.innerHTML = items.map((c, i) => `<div class="fcr" style="--k:${COLORS[c.status]};--i:${Math.min(i, 14)}">
-            <span class="fcr-b">${esc(STATUS[c.status].label)}</span>
-            <div class="fcr-m"><span class="fcr-s">${esc(c.slide)}</span><p>${esc(c.claim)}</p>${c.v1 ? `<span class="fcr-v1">v1: ${esc(c.v1)}</span>` : ''}${c.pending ? `<span class="fcr-p">To confirm: ${esc(c.pending)}</span>` : ''}</div>
-            ${srcLink(c.src)}</div>`).join('');
+        const desc = filter === 'all' ? '' : `<p class="ax-intro" style="--k:${COLORS[filter]}"><b>${esc(STATUS[filter].label)}:</b> ${esc(STATUS[filter].desc)}</p>`;
+        list.innerHTML = desc + items.map((c, i) => `<div class="ax-row" style="--k:${COLORS[c.status]};--i:${Math.min(i, 10)}">
+            <span class="ax-pill">${esc(STATUS[c.status].label)}</span>
+            <div class="ax-m"><p>${esc(c.claim)}</p><div class="ax-meta"><span>${esc(c.slide)}</span>${srcLink(c.src)}</div></div></div>`).join('');
       } else if (tab === 'sources') {
         list.innerHTML = SRC_IDS.map((id, i) => {
           const s = SOURCES[id];
-          return `<div class="fcs" style="--i:${Math.min(i, 14)}"><span class="fcs-n k-${s.kind}">${srcNum(id)}</span>
-            <div class="fcr-m"><span class="fcr-s">${esc(KIND[s.kind])} · ${esc(s.date)}</span><p><b>${esc(s.pub)}</b>: ${esc(s.title)}</p></div>
-            ${s.url ? `<a class="fc-src" href="${esc(s.url)}" target="_blank" rel="noopener">Open ↗</a>` : '<span class="fc-src">Team document</span>'}</div>`;
+          return `<div class="ax-row ax-srow" style="--i:${Math.min(i, 10)}"><span class="ax-num k-${s.kind}">${srcNum(id)}</span>
+            <div class="ax-m"><p><b>${esc(s.pub)}</b>: ${esc(s.title)}</p><div class="ax-meta"><span>${esc(KIND[s.kind])} · ${esc(s.date)}</span>${s.url ? `<a class="ax-src" href="${esc(s.url)}" target="_blank" rel="noopener">Open source ↗</a>` : '<span class="ax-src plain">Team document</span>'}</div></div></div>`;
         }).join('');
-      } else if (tab === 'open') {
-        list.innerHTML = `<p class="fc-intro">These sources were paywalled, blocked to automated access, or quoted second-hand during the audit. The figures are used as reported, but a person should open each one before the deck is final.</p>` +
-          OPEN_ITEMS.map((t, i) => `<div class="fco" style="--i:${Math.min(i, 14)}"><span class="fco-n">${i + 1}</span><p>${esc(t)}</p></div>`).join('');
       } else {
-        list.innerHTML = GLOSSARY.map(([t, d], i) => `<div class="fcg" style="--i:${Math.min(i, 14)}"><b>${esc(t)}</b><p>${esc(d)}</p></div>`).join('');
+        list.innerHTML = GLOSSARY.map(([t, d], i) => `<div class="ax-row ax-grow" style="--i:${Math.min(i, 10)}"><b>${esc(t)}</b><p>${esc(d)}</p></div>`).join('');
       }
       list.scrollTop = 0;
       list.classList.add('in');
@@ -1870,23 +1909,58 @@
     's-funnel': { enter: () => screen.enter() },
     's-evolve': { enter: () => evolve.enter(), leave: () => evolve.leave() },
     's-dossier': { enter: () => dossier.enter() },
+    's-wedges': { enter: () => wedgeSlide.enter() },
     's-fc': { enter: () => fc.enter() },
   };
   const hooks = {};
   slides.forEach((sl, i) => { if (HOOKS[sl.id]) hooks[i] = HOOKS[sl.id]; });
+  // v16: slide modules register builders in V16 (run at init, before the first slide shows)
+  // and add enter/leave hooks with hookOn, which runs them after any existing hook
+  const V16 = [];
+  const hookOn = (id, h) => {
+    const i = slideIndex(id);
+    if (i < 0) return;
+    const o = hooks[i] || {};
+    hooks[i] = {
+      enter: () => { if (o.enter) o.enter(); if (h.enter) h.enter(); },
+      leave: () => { if (o.leave) o.leave(); if (h.leave) h.leave(); },
+    };
+  };
 
+  // v12: chapters (data-ch on each slide) group the dock and menu, and label every slide
+  const chOf = (s) => CHAPTERS.find((c) => c.id === s.dataset.ch) || CHAPTERS[0];
+  const chLabel = (c) => (c.n === '' ? c.name : c.n === 'A' ? c.name : `${c.n} · ${c.short || c.name}`);
   function buildChrome() {
     const segs = $('#segs'), list = $('#menuList');
+    let lastCh = null;
     slides.forEach((s, i) => {
+      const c = chOf(s);
+      const first = c.id !== lastCh;
+      lastCh = c.id;
       const b = document.createElement('button');
-      b.className = 'seg'; b.setAttribute('aria-label', `Go to slide ${i + 1}: ${s.dataset.title}`);
-      b.innerHTML = `<span>${i + 1} · ${esc(s.dataset.title)}</span>`;
+      b.className = 'seg' + (first && i ? ' ch-start' : '') + (c.id === 'appx' ? ' appx' : '');
+      b.setAttribute('aria-label', `Go to slide ${i + 1}: ${s.dataset.title} (${c.name})`);
+      b.innerHTML = `<span>${i + 1} · ${esc(s.dataset.title)}<small>${esc(chLabel(c))}</small></span>`;
       b.addEventListener('click', () => go(i));
       segs.appendChild(b);
+      if (first && c.id !== 'intro') {
+        const h = document.createElement('li');
+        h.className = 'menu-ch';
+        h.innerHTML = `<b>${esc(chLabel(c))}</b>${c.code ? `<small>${esc(c.code)}</small>` : ''}`;
+        list.appendChild(h);
+      }
       const li = document.createElement('li');
       li.innerHTML = `<button style="--i:${i}">${esc(s.dataset.title)}</button>`;
       li.firstChild.addEventListener('click', () => { menu(false); go(i); });
       list.appendChild(li);
+      // chapter tag in front of each slide's kicker
+      const k = $('.head .kicker', s);
+      if (k && c.id !== 'intro') {
+        const t = document.createElement('span');
+        t.className = 'chap' + (c.id === 'appx' ? ' appx' : '');
+        t.innerHTML = c.id === 'appx' ? 'Appendix' : `Chapter ${c.n} · ${esc(c.short || c.name)}${c.code ? ` <i>${esc(c.code)}</i>` : ''}`;
+        k.prepend(t);
+      }
     });
   }
 
@@ -1901,8 +1975,10 @@
     cur = i;
     $$('.seg').forEach((s, k) => { s.classList.toggle('cur', k === i); s.classList.toggle('done', k < i); });
     $$('#menuList button').forEach((b, k) => b.classList.toggle('cur', k === i));
-    $('#count').textContent = `${i + 1} / ${slides.length}`;
-    $('#nowTitle').textContent = i ? slides[i].dataset.title : '';
+    const nx = slides[i + 1];
+    $('#count').innerHTML = `${i + 1} / ${slides.length}${nx ? `<span class="nx">Next: ${esc(nx.dataset.title)}</span>` : ''}`;
+    const ch = chOf(slides[i]);
+    $('#nowTitle').textContent = i ? `${ch.id === 'intro' ? '' : chLabel(ch) + ' — '}${slides[i].dataset.title}` : '';
     $$('[data-count]', slides[i]).forEach((el) => countUp(el));
     if (hooks[i] && hooks[i].enter) hooks[i].enter();
     notes.update();
@@ -1997,7 +2073,7 @@
   $('#menu').addEventListener('click', (e) => { if (e.target.id === 'menu') menu(false); });
   $$('[data-go]').forEach((b) => b.addEventListener('click', () => go(+b.dataset.go)));
   $$('[data-goid]').forEach((b) => b.addEventListener('click', () => goId(b.dataset.goid)));
-  window.addEventListener('resize', () => { fit(); ['#eraCtl', '#lensCtl', '#poolCtl', '#fcTabs', '#dpViews'].forEach(segPlace); mode.auto(); });
+  window.addEventListener('resize', () => { fit(); vc.remeasure(); ['#eraCtl', '#lensCtl', '#poolCtl', '#fcTabs', '#dpViews'].forEach(segPlace); mode.auto(); });
   window.addEventListener('hashchange', () => { if (mode.is('read')) return; const n = parseInt(location.hash.slice(1), 10); if (!isNaN(n)) go(n); });
 
   // =================================================================== v3 · MODAL FOCUS MANAGEMENT
@@ -2031,10 +2107,12 @@
   const dock = (() => {
     const d = $('.dock');
     let t = 0;
+    // v12: the dock stays visible so a reviewer reading alone always sees where they are and what comes next
+    const AUTO_HIDE = false;
     function show() {
       d.classList.remove('hide');
       clearTimeout(t);
-      t = setTimeout(() => {
+      if (AUTO_HIDE) t = setTimeout(() => {
         if (mode.is('read') || d.matches(':hover') || d.contains(document.activeElement)) return;
         d.classList.add('hide');
       }, 2800);
@@ -2057,15 +2135,9 @@
     const tl = $('#teamLine');
     if (who) { tl.textContent = who; tl.hidden = false; document.title = `${TEAM.name || 'SDV'} · SDV Value Chain Portfolio`; }
     $('#coverSub').textContent = EXEC.sub;
-    $('#coverAsOf').textContent = `Market research ${TEAM.asOf} · company screen ${ROUND2.date}`;
-    $('#coverClaimsN').dataset.count = CLAIMS.length;
-    $('#verText').textContent = `${CLAIMS.length} market claims audited · ${TEAM.asOf}`;
-    $('#btnReadCover').addEventListener('click', () => mode.set('read', true));
-    // older versions are linked only when they are deployed alongside this one
-    if (!VERSION.showOlder) {
-      $$('.fc-links a[href^="../"]').forEach((a) => a.remove());
-      $('.menu-ver').remove();
-    }
+    // v15: one submission name and one as-of date, in one place
+    $('#coverAsOf').textContent = `${TEAM.submission} · as of ${TEAM.updated}`;
+    $('#verText').textContent = 'Evidence audit';
   }
 
   // feasibility math shared by the slides and the reading view
@@ -2131,23 +2203,19 @@
 
   // =================================================================== v3 · EXECUTIVE SUMMARY SLIDE
   const execSlide = {
+    // v16: the bottom line with its growth figure, the three wedges dealt in as cards, then the biggest risk
     build() {
-      $('#exBottom').textContent = EXEC.bottomLine;
-      $('#exFacts').innerHTML = EXEC.facts.map((f) => `<div class="exf"><b>${esc(f.v)}</b><span>${rich(f.t)}</span></div>`).join('');
-      const tg = DOSSIERS.filter((d) => d.focus);
-      $('#exTargets').innerHTML = tg.map((d, k) => {
-        const l = layerById(d.layer), top = d.r2[0];
-        return `<button class="ext rv" style="${cv(d.colour)};--d:${4 + k}" data-dossier="${d.id}">
-          <span class="ext-n">${d.rank}</span>
-          <span class="ext-m"><b>${esc(d.title)}</b><small>${esc(d.role)} · Layer ${l.num} · ${esc(d.short)}</small></span>
-          <span class="ext-s"><em>${top[1]}/25</em><small>with ${esc(top[0])}</small></span>
-          <span class="ext-c">${confMeter(d.confidence.level)}</span>
-          <span class="ext-go" aria-hidden="true">→</span></button>`;
-      }).join('') + `<div class="ext-out rv" style="--d:7"><span>↻</span><div>Our first screen pointed to HIL, zonal and OTA. Testing them against real companies dropped zonal and OTA and narrowed HIL. <button type="button" class="ext-link" id="exEvolve">See how our thinking changed →</button></div></div>`;
+      $('#exBottom').innerHTML = `<div class="x16-bl-txt"><div class="mini-kicker gold">Bottom line</div><p>${esc(EXEC.bottomShort || EXEC.bottomLine)}</p></div>
+        <div class="x16-stat"><b><span data-count="11.4" data-dec="1" data-suffix="%">11.4%</span><small>a year</small></b><span>${esc(EXEC.statLine || '')}${citeHtml('mck')}</span></div>`;
+      $('#exWk').innerHTML = `<span class="mini-kicker">Three wedges we will test in Studio 2</span><button type="button" class="ext-link" id="exEvolve">How we narrowed to these three →</button>`;
+      $('#exTargets').innerHTML = WEDGES.list.map((w, k) => `<button type="button" class="x16-w${w.id === 'w2' ? ' weak' : ''}" style="${cv(w.colour)};--i:${k}" data-wedge="${w.id}">
+          <span class="x16-w-top"><span class="x16-w-n">${esc(w.code)}</span><span class="x16-w-tag">${esc(w.id === 'w2' ? 'Weakest' : w.tag)}</span><span class="x16-w-go" aria-hidden="true">→</span></span>
+          <b>${esc(w.name)}</b><span class="x16-w-p">${esc(w.plain)}</span></button>`).join('');
       $('#exEvolve').addEventListener('click', () => goId('s-evolve'));
-      $$('#exTargets [data-dossier]').forEach((b) => b.addEventListener('click', () => dossier.show(b.dataset.dossier, true)));
-      $('#exTests').innerHTML = EXEC.tests.map((t) => `<li>${esc(t)}</li>`).join('');
-      $('#exFoot').innerHTML = `Scope: light passenger and commercial vehicles plus fleets; public sources only (no OEM data, per B-1.2). Market research as of ${esc(TEAM.asOf)}; company screen ${esc(ROUND2.date)}. All scores are team hypotheses until Studio 1 interviews${citeHtml('b133v2')}.`;
+      $$('#exTargets [data-wedge]').forEach((b) => b.addEventListener('click', () => wedgeSlide.show(b.dataset.wedge)));
+      $('#exRisk').innerHTML = `<span class="x16-risk-k">Biggest risk</span><p>${esc(EXEC.risk)}</p><button type="button" class="ext-link" id="exRiskGo">Our risks and what we do →</button>`;
+      $('#exRiskGo').addEventListener('click', () => goId('s-gaps'));
+      $('#exFoot').textContent = EXEC.howToRead;
     },
   };
 
@@ -2177,11 +2245,11 @@
         r.setAttribute('role', 'listitem');
         r.tabIndex = 0;
         r.style.cssText = cv(l.colour);
-        r.setAttribute('aria-label', `${p.name}${short ? ', shortlisted in B-1.3.1' : ''}. ${SCREEN.criteria.map((c) => `${c.label} ${p.s[c.id]}`).join(', ')}. Market attractiveness ${p.market.toFixed(1)}. ${marketWhy(p)}`);
+        r.setAttribute('aria-label', `${p.name}${short ? ', shortlisted in B-2.3.1' : ''}. ${SCREEN.criteria.map((c) => `${c.label} ${p.s[c.id]}`).join(', ')}. Market attractiveness ${p.market.toFixed(1)}. ${marketWhy(p)}`);
         r.innerHTML = `<span class="rk-n"></span><span class="rk-name"><i></i>${esc(p.name)}${short ? '<em aria-hidden="true">★</em>' : ''}</span>
           <span class="rk-f"><span class="rk-bar"><i class="f"></i></span><b class="fv"></b></span><span class="rk-x">× ${p.market.toFixed(1)}</span>
           <span class="rk-p"><span class="rk-bar p"><i class="pv-bar"></i></span><b class="pv"></b></span>`;
-        const tipHtml = () => `<b>${esc(p.name)}</b>${short ? '<span style="color:var(--gold-l)">★ Shortlisted in B-1.3.1</span><br>' : ''}${SCREEN.criteria.map((c) => `${esc(c.label)} ${p.s[c.id]}`).join(' · ')}
+        const tipHtml = () => `<b>${esc(p.name)}</b>${short ? '<span style="color:var(--gold-l)">★ Shortlisted in B-2.3.1</span><br>' : ''}${SCREEN.criteria.map((c) => `${esc(c.label)} ${p.s[c.id]}`).join(' · ')}
           <span class="tip-mk">Market attractiveness ${p.market.toFixed(1)}/5</span><span class="tip-mr"><em>Criticality: ${esc(p.crit[0])}</em>${esc(p.crit[1])}</span><span class="tip-mr"><em>Competition: ${esc(p.comp[0])}</em>${esc(p.comp[1])}</span>`;
         r.addEventListener('pointermove', (e) => showTip(tipHtml(), e.clientX, e.clientY));
         r.addEventListener('pointerleave', hideTip);
@@ -2190,7 +2258,7 @@
         box.appendChild(r);
         rowEls[p.id] = r;
       });
-      $('#scNote').innerHTML = `<span class="ll-star">★</span> shortlisted in B-1.3.1 · Market (1–5) = team judgement of criticality to launch or approval and how open the competition is; hover or focus a row for the reasoning · Draft scores, to calibrate as a team${citeHtml('b133')}`;
+      $('#scNote').innerHTML = `<span class="ll-star">★</span> shortlisted in B-2.3.1 · Market (1–5) = team judgement of criticality to launch or approval and how open the competition is; hover or focus a row for the reasoning · Draft scores, to calibrate as a team${citeHtml('b133')}`;
       update();
     }
     function update() {
@@ -2219,136 +2287,69 @@
   })();
 
   // =================================================================== v3 · TARGET DOSSIERS
+  // v16: each wedge is a four-step story (the pain, today's tools, our edge, when we drop it)
+  // that builds left to right; the earlier targets sit on one card each. No company scores.
   const dossier = (() => {
-    const tabs = $('#doTabs'), panel = $('#doPanel');
-    const head = $('#dpHead'), views = $('#dpViews'), body = $('#dpBody'), kill = $('#dpKill');
-    let curId = DOSSIERS[0].id, curView = 'case';
-    const VIEWS = ['case', 'who', 'evidence', 'test'];
-    const isOld = (d) => !d.focus;
-    // rank among all seven scored positions, from the same ranking the funnel slide uses
-    const priorityRank = (id) => ranking().findIndex((x) => x.p.id === id) + 1;
-    // sentence-case a fragment, leaving names such as dSPACE alone
-    const cap = (s) => (/^[a-z][a-z]/.test(s) ? s[0].toUpperCase() + s.slice(1) : s);
-    const li = (arr, cls) => `<ul class="${cls}">${arr.map((t) => `<li>${rich(t)}</li>`).join('')}</ul>`;
-    // "dS-1 Product manager; …" becomes a list, with persona codes as small tags
-    const people = (t) => `<ul class="ds-people">${t.split(/;\s*/).map((x) => {
-      const m = x.match(/^((?:dS|AI|ME)-\d)\s+(.*)$/);
-      return `<li>${m ? `<i>${m[1]}</i>${esc(m[2])}` : esc(cap(x))}</li>`;
-    }).join('')}</ul>`;
-    const ROLES = [
-      ['users', 'Users', 'use it daily'],
-      ['budget', 'Budget owners', 'decide and pay'],
-      ['gate', 'Gatekeepers', 'can block adoption'],
-      ['influence', 'Influencers', 'shape the choice'],
-    ];
+    const pick = $('#dxPick'), panel = $('#dxPanel');
+    const FOCUS = DOSSIERS.filter((d) => d.focus && d.story);
+    const OLD = DOSSIERS.filter((d) => !d.focus && d.record);
+    let sel = FOCUS.length ? FOCUS[0].id : 'old', flash = null;
+    const wedgeOf = (d) => WEDGES.list.find((w) => w.id === d.story.wedge) || {};
     function build() {
-      const tab = (d) => {
-        const old = isOld(d);
-        return `<button role="tab" id="dt-${d.id}" aria-controls="doPanel" class="dt${d.screened ? ' scr' : ''}${old ? ' old' : ''}" data-id="${d.id}" style="${cv(d.colour)}">
-          <span class="dt-n">${d.screened ? '✕' : old ? '#' + d.rank : d.rank}</span>
-          <span class="dt-m"><b>${esc(d.title).replace('off-highway', 'off&#8209;highway')}</b>
-            <span class="dt-s">${old ? `<small>${esc(d.was.status)}</small>` : `<em>${d.r2[0][1]}/25</em><small>${esc(d.r2[0][0])}</small>${confMeter(d.confidence.level)}`}</span></span></button>`;
-      };
-      tabs.innerHTML = `<div class="do-rail-h" role="presentation">Current candidates</div>${DOSSIERS.filter((d) => d.focus).map(tab).join('')}
-        <div class="do-rail-h old" role="presentation">Earlier targets, kept on record</div>${DOSSIERS.filter(isOld).map(tab).join('')}`;
-      $$('.dt', tabs).forEach((b) => b.addEventListener('click', () => select(b.dataset.id)));
-      tabs.addEventListener('keydown', (e) => {
-        const bs = $$('.dt', tabs), i = bs.indexOf(document.activeElement);
+      const b = (id, inner, extra, style) => `<button type="button" role="tab" class="dx-tab${extra}" id="dxt-${id}" data-id="${id}" aria-controls="dxPanel" style="${style}">${inner}</button>`;
+      pick.innerHTML = FOCUS.map((d) => { const w = wedgeOf(d); return b(d.id, `<i class="dx-code">${esc(w.code || '')}</i><span>${esc(w.name || d.title)}</span>`, '', cv(d.colour)); }).join('')
+        + b('old', `<i class="dx-code">${OLD.length}</i><span>Earlier targets</span>`, ' old', '')
+        + '<button type="button" class="dx-w3" id="dxW3" aria-label="W3 is on the Wedge hypotheses slide">W3 → Wedge hypotheses slide</button>';
+      $$('.dx-tab', pick).forEach((t) => t.addEventListener('click', () => select(t.dataset.id)));
+      pick.addEventListener('keydown', (e) => {
+        const bs = $$('.dx-tab', pick), i = bs.indexOf(document.activeElement);
         if (i < 0) return;
         let j = -1;
-        if (e.key === 'ArrowDown') j = (i + 1) % bs.length; else if (e.key === 'ArrowUp') j = (i - 1 + bs.length) % bs.length;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = (i + 1) % bs.length;
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = (i - 1 + bs.length) % bs.length;
         else if (e.key === 'Home') j = 0; else if (e.key === 'End') j = bs.length - 1;
         if (j < 0) return;
         e.preventDefault(); e.stopPropagation(); bs[j].focus(); select(bs[j].dataset.id);
       });
-      segCtl(views, (b) => setView(b.dataset.view));
-      select(curId);
+      $('#dxW3').addEventListener('click', () => goId('s-wedges'));
+      if (window.DOSSIER_INTRO) $('#dxSub').textContent = DOSSIER_INTRO.sub;
+      select(sel);
     }
-    function headHtml(d) {
-      const l = layerById(d.layer);
-      if (d.focus) {
-        return `<span class="dp-rank">${d.rank}</span>
-        <div class="dp-t"><span class="dp-layer">Layer ${l.num} · ${esc(l.short)}<b class="dp-role">${esc(d.role)}</b></span><h3>${esc(d.title)}</h3><p class="dp-hook"><em>Hypothesis</em>${esc(d.hook)}</p></div>
-        <div class="dp-score r2s" role="group" aria-label="Company screen scores">${d.r2.map(([n, s, k, t]) => `<div class="res-${k}"><small>${esc(n)}</small><b>${s}</b><span>${esc(t)}</span></div>`).join('')}</div>`;
-      }
-      const p = screenPos(d.id), f = feas(p);
-      return `<span class="dp-rank">${d.screened ? '✕' : '#' + d.rank}</span>
-        <div class="dp-t"><span class="dp-layer">Layer ${l.num} · ${esc(l.short)}<span class="dp-round1">Round 1 · 5 Oct</span></span><h3>${esc(d.title)}</h3><p class="dp-hook">${d.screened ? '' : '<em>Hypothesis</em>'}${esc(d.hook)}</p></div>
-        <div class="dp-score" role="group" aria-label="Scores">
-          <div><small>Feasibility</small><b>${f.toFixed(2)}</b><span>team fit, of 5</span></div><i aria-hidden="true">×</i>
-          <div title="${esc(marketWhy(p))}"><small>Market</small><b>${p.market.toFixed(1)}</b><span>criticality ${esc(p.crit[0].toLowerCase())}<br>competition ${esc(p.comp[0].toLowerCase())}</span></div><i aria-hidden="true">=</i>
-          <div class="pri"><small>Priority</small><b>${(f * p.market).toFixed(1)}</b><span>${priorityRank(d.id)} of ${SCREEN.positions.length} positions</span></div>
-        </div>`;
-    }
-    const confidence = (d) => `<div class="ds-conf"><small>Evidence confidence</small>${confMeter(d.confidence.level)}<p>${esc(d.confidence.why)}</p></div>`;
-    function viewHtml(d, v) {
-      if (v === 'who') {
-        return `<div class="ds-who">
-          <div class="ds-roles">${ROLES.map(([k, t, s]) => `<section><h4>${t}<small>${s}</small></h4>${people(d[k === 'influence' ? 'influence' : k])}</section>`).join('')}</div>
-          <div class="ds-yn"><section class="y"><h4>They say yes to</h4><p>${esc(d.yes)}</p></section><section class="n"><h4>They say no if</h4><p>${esc(d.no)}</p></section></div>
-        </div>`;
-      }
-      if (v === 'evidence') {
-        return `<div class="ds-ev">
-          <section class="for"><h4>Evidence for</h4>${li(d.forE, 'for')}</section>
-          <section class="against"><h4>Evidence against</h4>${li(d.against, 'against')}</section>
-          ${confidence(d)}
-        </div>`;
-      }
-      if (v === 'test') {
-        const at = d.first.indexOf(':');
-        const qs = d.first.slice(at + 1).trim().split(/(?<=\?)\s+/);
-        return `<div class="ds-test">
-          <section class="first"><h4>First test</h4><strong>${esc(d.first.slice(0, at))}</strong><ol>${qs.map((q) => `<li>${esc(q)}</li>`).join('')}</ol></section>
-          <section><h4>Open commercial questions<small>for B-1.3.4</small></h4>${li(d.biz, 'cq')}${d.focus ? '' : `<div class="ds-saidkill"><h4>We said we would drop it if</h4>${li(d.kill, 'cq')}</div>`}</section>
-        </div>`;
-      }
-      return `<div class="ds-case">
-        <section><h4>The pain</h4><p>${rich(d.problem)}</p></section>
-        <section><h4>Our edge</h4><p>${rich(d.edge)}</p></section>
-        <section class="wk"><h4>What they use today</h4><ul>${d.workaround.split(/;\s*|,\s+/).map((w) => `<li>${esc(cap(w))}</li>`).join('')}</ul></section>
+    function storyHtml(d) {
+      const s = d.story;
+      const step = (n, cls, h, inner) => `<section class="dx-b ${cls}" style="--s:${n}"><h4><i>${n + 1}</i>${h}</h4>${inner}</section>`;
+      const arrow = (n) => `<span class="dx-arr dxa${n}" aria-hidden="true"><i></i></span>`;
+      const rows = s.today.map(([t, ok, no], r) => `<div class="dx-row" style="--r:${r}"><b>${esc(t)}</b>
+          <span class="ok"><i aria-label="Shows">✓</i>${esc(ok)}</span><span class="no"><i aria-label="Misses">✗</i>${esc(no)}</span></div>`).join('');
+      return `<div class="dx-flow" style="${cv(d.colour)}">
+        ${step(0, 'pain', 'The pain', `<p>${rich(s.pain)}</p>`)}${arrow(0)}
+        ${step(1, 'today', 'What teams use today', `<div class="dx-rows">${rows}</div>`)}${arrow(1)}
+        ${step(2, 'edge', 'Our edge', `<p>${rich(s.edge)}</p>`)}${arrow(2)}
+        ${step(3, 'drop', 'We drop it if', `<ul>${s.drop.map((k) => `<li>${esc(k)}</li>`).join('')}</ul><small>Tested in Studio 2 interviews</small>`)}
       </div>`;
     }
-    function screenedHtml(d) {
-      return `<div class="ds-scr">
-        <section><h4>The need</h4><p>${rich(d.problem)}</p></section>
-        <section><h4>Why it was screened out</h4><p>${rich(d.edge)}</p></section>
-        <section class="for"><h4>Evidence it matters</h4>${li(d.forE, 'for')}</section>
-        <section class="against"><h4>Why we are not the team for it</h4>${li(d.against, 'against')}</section>
+    function oldHtml() {
+      return `<div class="dx-old">
+        <p class="dx-old-h">${esc(DOSSIER_INTRO.old)}</p>
+        <div class="dx-cards">${OLD.map((d, k) => `<article class="dx-card${/^Narrowed/.test(d.record.tag) ? ' kept' : ''}${flash === d.id ? ' flash' : ''}" id="dxc-${d.id}" style="${cv(d.colour)};--s:${k}">
+          <span class="dx-stamp">${esc(d.record.tag)}</span><h4>${esc(d.title)}</h4><p>${esc(d.record.line)}</p></article>`).join('')}</div>
       </div>`;
-    }
-    function renderBody(d) {
-      body.innerHTML = d.screened ? screenedHtml(d) : viewHtml(d, curView);
-      body.classList.remove('in'); void body.offsetWidth; body.classList.add('in');
-    }
-    function setView(v) {
-      if (!VIEWS.includes(v)) return;
-      curView = v;
-      body.setAttribute('aria-labelledby', `ds-${v}`);
-      renderBody(DOSSIERS.find((x) => x.id === curId));
     }
     function select(id) {
-      curId = id;
-      const d = DOSSIERS.find((x) => x.id === id);
-      $$('.dt', tabs).forEach((b) => { const on = b.dataset.id === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
-      panel.setAttribute('aria-labelledby', `dt-${id}`);
-      panel.style.cssText = cv(d.colour);
-      panel.classList.toggle('scr', !!d.screened);
-      head.innerHTML = headHtml(d);
-      views.hidden = !!d.screened;
-      kill.hidden = false;
-      kill.classList.toggle('changed', !d.focus);
-      kill.innerHTML = d.focus ? `<h4>We drop it if</h4>${li(d.kill, 'kl')}`
-        : `<h4>What changed in Round 2: ${esc(d.was.status.toLowerCase())}</h4><div><p>${esc(d.was.text)}</p>${d.was.reopen ? `<p class="reopen">${esc(d.was.reopen)}</p>` : ''}</div>`;
-      renderBody(d);
-      if (!d.screened) segPlace('#dpViews');
+      if (id !== 'old' && !FOCUS.some((d) => d.id === id)) { flash = id; id = 'old'; }
+      sel = id;
+      $$('.dx-tab', pick).forEach((t) => { const on = t.dataset.id === id; t.classList.toggle('on', on); t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; });
+      panel.setAttribute('aria-labelledby', `dxt-${id}`);
+      const d = FOCUS.find((x) => x.id === id);
+      panel.innerHTML = d ? storyHtml(d) : oldHtml();
+      flash = null;
     }
     function show(id, navigate) {
       if (mode.is('read')) { reader.jumpTo(`r-dossier-${id}`); return; }
       const onSlide = slides[cur].id === 's-dossier';
       if (navigate && !onSlide) { goId('s-dossier'); setTimeout(() => select(id), 120); } else select(id);
     }
-    return { build, show, enter() { segPlace('#dpViews'); } };
+    return { build, show, enter() {} };
   })();
 
   // =================================================================== v7 · HELPERS
@@ -2369,11 +2370,10 @@
           <ul class="bmc-money">${b.money.map(([g, t]) => `<li class="g-${g}"><i title="${TAG[g]}"></i>${esc(t)}</li>`).join('')}</ul>
           <h4>What protects it</h4>
           <p>${esc(b.moat)}</p>
-          <p class="bmc-watch">${esc(b.watch)}</p>
           <div class="bmc-lesson"><h4>What it taught us</h4><p>${esc(b.lesson)}</p></div>
-          <footer><span class="res res-${b.resKind}">${esc(b.result)}</span><a href="${esc(b.file)}" target="_blank" rel="noopener">Full canvas ↗</a></footer>
+          <footer><a class="bmc-pdf" href="${esc(b.file)}" target="_blank" rel="noopener">Open the full canvas ↗ <small>PDF · ${b.nsrc} sources on page 2</small></a></footer>
         </article>`).join('');
-      $('#bmFoot').innerHTML = `<span class="bmc-key"><i class="g-core"></i>Core<i class="g-growth"></i>Growth<i class="g-future"></i>Future bet</span> ${esc(BMC_NOTE)}`;
+      $('#bmFoot').innerHTML = ''; // v16: the two-canvas slide (v16:bmc block) carries its own legend and sources
     },
   };
 
@@ -2400,75 +2400,116 @@
       $('#r2Matrix').innerHTML = `<div class="r2h"></div>${ROUND2.companies.map((c) => `<div class="r2h co"><span>${chip(c.logo, 'lg')}</span><small>${esc(c.tag)}</small></div>`).join('')}
         ${ROUND2.positions.map((pos) => `<div class="r2r" style="${cv(pos.colour)}"><b>${esc(pos.name)}</b><small>${esc(pos.sub)}</small></div>${ROUND2.companies.map((co) => cell(pos, co)).join('')}`).join('')}`;
       $$('.r2c', $('#r2Matrix')).forEach((b) => b.addEventListener('click', () => { sel = b.dataset.key; panel(); }));
-      $('#r2Foot').innerHTML = `<b>How a pair passes.</b> ${esc(ROUND2.rule)} ${esc(ROUND2.notes)} Report codes: ${ROUND2.positions.map((p) => `${p.code} ${esc(p.short)}`).join(', ')}.${citeHtml('b133v2')}`;
+      $('#r2Foot').innerHTML = `<b>How a pair passes.</b> ${esc(ROUND2.rule)}${citeHtml('b133v2')}`;
       panel();
     }
     return { build };
   })();
 
-  // =================================================================== v7 · HOW OUR THINKING CHANGED
+  // =================================================================== v16 · HOW WE NARROWED
+  // Seven open pockets (left) pass a team-fit and real-company check (the gate); dropped ones stop
+  // at the gate with their reason, survivors land on W1 and W2, and W3 arrives last. No dates, no
+  // scores. The default view and the export show the whole picture; "Play the story" steps through.
   const evolve = (() => {
-    const W = 900, ROW = 54, TOP = 42, FROM_R = 318, TO_L = 582;
-    let cur = 'adas', walk = null, built = false, onSlide = false;
-    const order = () => ranking().map((x, i) => ({ id: x.p.id, rank: i + 1, p: x.p, pr: x.pr }));
-    const yAt = (i) => TOP + ROW * i + (ROW - 8) / 2;
-    const KIND_C = { lead: '#fcd34d', second: '#e879f9', ext: '#67e8f9', out: '#64748b' };
-    function select(id, fromWalk) {
-      cur = id;
-      if (!fromWalk) stopWalk();
-      $$('.ev-n', $('#evTrace')).forEach((n) => { const on = n.dataset.id === id; n.classList.toggle('on', on); n.setAttribute('aria-selected', String(on)); });
-      $$('.ev-l', $('#evLines')).forEach((l) => l.classList.toggle('on', l.dataset.id === id));
-      const line = $(`.ev-l[data-id="${id}"]`, $('#evLines'));
-      const pulse = $('#evPulse');
-      if (pulse) pulse.innerHTML = '';
-      if (line && pulse && !REDUCE && onSlide) {
-        pulse.innerHTML = `<animateMotion dur="1.9s" repeatCount="indefinite" path="${line.getAttribute('d')}"/>`;
-        pulse.setAttribute('fill', line.getAttribute('stroke') === KIND_C.out ? '#94a3b8' : line.getAttribute('stroke'));
-        try { pulse.firstChild.beginElement(); } catch (e) { /* SMIL not started yet */ }
+    const N = () => window.NARROW;
+    const WC = { w1: 'Lthree', w2: 'Lvv', w3: 'Lone' };
+    let built = false, timer = null, step = 0, subText = '';
+    const flow = () => $('#nwFlow');
+    const wedge = (id) => WEDGES.list.find((w) => w.id === id) || {};
+    function dialog(r) {
+      let d = $('#nwDlg');
+      if (!d) {
+        d = document.createElement('dialog');
+        d.id = 'nwDlg'; d.className = 'nw-dlg'; d.setAttribute('aria-labelledby', 'nwDlgH');
+        document.body.appendChild(d);
+        d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
       }
-      const s = EVOLUTION.stories[id], end = EVOLUTION.ends.find((e) => e.from === id), o = order().find((x) => x.id === id);
-      const box = $('#evStory');
-      box.className = `ev-story k-${end.kind}`;
-      box.innerHTML = `<header><span class="evs-tag">${esc(end.tag)}</span><h3>${esc(end.title)}</h3></header>
-        <div class="evs-row"><h5>What we thought <small>Round 1, #${o.rank} of 7</small></h5><p>${esc(s.thought)}</p></div>
-        <div class="evs-row"><h5>What we learned</h5><p>${esc(s.learned)}</p></div>
-        <div class="evs-row act"><h5>What we do now</h5><p>${esc(s.now)}</p></div>
-        <p class="evs-cav">${esc(s.caveat)}</p>`;
+      const out = !r.to;
+      d.style.cssText = cv(r.colour);
+      d.innerHTML = `<header><div><small class="${out ? 'out' : 'in'}">${esc(r.fate)}</small><h3 id="nwDlgH">${esc(r.name)}</h3></div><button type="button" class="tog" data-close>Close</button></header>
+        <div class="nw-dlg-b"><section><h5>What we thought at first</h5><p>${esc(r.thought)}</p></section>
+        <section><h5>What we learned</h5><p>${esc(r.learned)}</p></section>
+        <section class="nw-now"><h5>What we do now</h5><p>${esc(r.now)}</p></section>
+        <p class="more"><b>${out ? 'What would reopen it' : 'Note'}</b> ${esc(r.more)}</p></div>`;
+      d.showModal();
     }
-    function stopWalk() { if (walk) { clearInterval(walk); walk = null; } const b = $('#evWalk'); if (b) { b.classList.remove('on'); b.textContent = 'Walk through it'; } }
-    function startWalk() {
-      const ids = EVOLUTION.ends.map((e) => e.from); let i = 0;
-      select(ids[0], true);
-      $('#evWalk').classList.add('on'); $('#evWalk').textContent = 'Stop';
-      walk = setInterval(() => { i += 1; if (i >= ids.length) { stopWalk(); return; } select(ids[i], true); }, 5200);
+    // lines: row → gate for everyone; gate → wedge card for survivors; W1 → W3 arc for "added after"
+    function draw() {
+      const f = flow(); if (!f || !f.offsetWidth) return;
+      // layout offsets, not screen rects, so running entry animations (translateX) don't skew the lines
+      const pt = (el) => { let l = 0, t = 0, e = el; while (e && e !== f) { l += e.offsetLeft; t += e.offsetTop; e = e.offsetParent; }
+        return { l, t, r: l + el.offsetWidth, b: t + el.offsetHeight }; };
+      const svg = $('#nwLines');
+      svg.setAttribute('viewBox', `0 0 ${f.offsetWidth} ${f.offsetHeight}`);
+      svg.setAttribute('width', f.offsetWidth); svg.setAttribute('height', f.offsetHeight);
+      svg.innerHTML = '';
+      const gate = pt($('.nw-gate', f)), gx = (gate.l + gate.r) / 2;
+      const cards = {}; $$('.nw-card', f).forEach((c) => { cards[c.dataset.id] = pt(c); });
+      const into = { w1: 0, w2: 0 };
+      const rows = $$('.nw-row', f);
+      N().rows.forEach((r, i) => {
+        const p = pt(rows[i]), y = (p.t + p.b) / 2, x0 = p.r + 4;
+        const col = P[r.colour].m;
+        svg.appendChild(svgEl('path', { d: `M${x0},${y} L${gx},${y}`, class: `nw-l a${r.to ? ' keep' : ' out'}`, stroke: r.to ? col : '#64748b', pathLength: 1, style: `--i:${i}` }));
+        if (!r.to) {
+          const o = svgEl('g', { transform: `translate(${gx},${y})` }), g = svgEl('g', { class: 'nw-x', style: `--i:${i}` });
+          g.appendChild(svgEl('circle', { r: 15 }));
+          g.appendChild(svgEl('path', { d: 'M-6,-6 L6,6 M6,-6 L-6,6' }));
+          o.appendChild(g); svg.appendChild(o);
+          return;
+        }
+        const c = cards[r.to], n = into[r.to]++;
+        const ty = c.t + (c.b - c.t) * (r.to === 'w1' ? (n ? 0.68 : 0.32) : 0.5), tx = c.l - 2;
+        const mx = (gx + tx) / 2;
+        svg.appendChild(svgEl('path', { d: `M${gx},${y} C${mx},${y} ${mx},${ty} ${tx},${ty}`, class: `nw-l b${r.soft ? ' soft' : ''}`, stroke: col, pathLength: 1, style: `--i:${i}` }));
+        svg.appendChild(svgEl('circle', { class: 'nw-pass', cx: gx, cy: y, r: 7, fill: col, style: `--i:${i}` }));
+      });
+      const a = cards.w1, b = cards.w3;
+      if (a && b) {
+        const x = a.l - 2, y1 = a.b - 26, y2 = (b.t + b.b) / 2, bend = Math.min(90, (a.l - gx) * 0.7);
+        svg.appendChild(svgEl('path', { d: `M${x},${y1} C${x - bend},${y1} ${x - bend},${y2} ${x},${y2}`, class: 'nw-l w3arc', stroke: P[WC.w3].l, pathLength: 1 }));
+      }
+    }
+    function setStep(n) {
+      const st = $('#ev');
+      step = n;
+      st.classList.toggle('nw-playing', n > 0);
+      for (let s = 2; s <= 5; s++) st.classList.toggle('nw-st' + s, n >= s);
+      const sub = $('#nwSub'), btn = $('#nwPlay');
+      if (n > 0) { sub.textContent = N().steps[n - 1]; sub.classList.add('step'); btn.classList.add('on'); btn.innerHTML = n < 5 ? 'Next step ▸' : 'Show all'; }
+      else { sub.textContent = subText; sub.classList.remove('step'); btn.classList.remove('on'); btn.innerHTML = '▶ Play the story'; }
+    }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } if (step > 0) $('#ev').classList.add('nw-played'); setStep(0); }
+    function advance() {
+      if (step >= 5) { stop(); return; }
+      setStep(step + 1);
+    }
+    function play() {
+      if (EXPORT) return;
+      if (step > 0) { if (timer) { clearInterval(timer); timer = null; } advance(); return; }
+      setStep(1);
+      timer = setInterval(() => { if (step >= 5) { clearInterval(timer); timer = null; return; } advance(); }, 2800);
     }
     function build() {
       if (built) return; built = true;
-      const o = order();
-      $('#evTime').innerHTML = EVOLUTION.timeline.map((t) => `<li class="${t.on ? 'done' : ''}"><b>${esc(t.d)}</b><span>${esc(t.t)}</span></li>`).join('');
-      $('#evFrom').innerHTML = o.map((x) => `<button class="ev-n" type="button" role="option" data-id="${x.id}" style="top:${yAt(o.indexOf(x)) - 23}px;${cv(layerById(x.p.layer).colour)};--i:${o.indexOf(x)}">
-        <span class="ev-rk">${x.rank}</span><span class="ev-nm">${esc(x.p.name)}</span><span class="ev-pr">${x.pr.toFixed(1)}</span></button>`).join('');
-      $('#evTo').innerHTML = EVOLUTION.ends.map((e, i) => `<button class="ev-n end k-${e.kind}" type="button" data-id="${e.from}" style="top:${yAt(i) - 23}px;--i:${i}"><span class="ev-nm">${esc(e.title)}</span><span class="ev-tg">${esc(e.tag)}</span></button>`).join('');
-      const lines = $('#evLines');
-      EVOLUTION.ends.forEach((e, i) => {
-        const fi = o.findIndex((x) => x.id === e.from);
-        const y1 = yAt(fi), y2 = yAt(i), mx = (FROM_R + TO_L) / 2;
-        const p = svgEl('path', { d: `M${FROM_R},${y1} C${mx},${y1} ${mx},${y2} ${TO_L},${y2}`, stroke: KIND_C[e.kind], pathLength: 1, class: `ev-l k-${e.kind}`, 'data-id': e.from, style: `--i:${i}` });
-        lines.appendChild(p);
-      });
-      lines.appendChild(svgEl('circle', { id: 'evPulse', r: 5, fill: KIND_C.lead }));
-      $$('.ev-n', $('#evTrace')).forEach((n) => {
-        n.addEventListener('click', () => select(n.dataset.id));
-        n.addEventListener('pointerenter', () => select(n.dataset.id));
-        n.addEventListener('focus', () => select(n.dataset.id));
-      });
-      $('#evWalk').addEventListener('click', () => { if (walk) stopWalk(); else startWalk(); });
-      $('#evWhy').innerHTML = EVOLUTION.why.map((w, i) => `<div><b>${i + 1}</b><span><strong>${esc(w.t)}.</strong> ${esc(w.d)}</span></div>`).join('');
-      $('#evStayed').innerHTML = EVOLUTION.stayed.map((t) => `<li>${esc(t)}</li>`).join('');
-      $('#evUnknown').innerHTML = EVOLUTION.unknown.map((t) => `<li>${esc(t)}</li>`).join('');
-      select('adas', true);
+      const D = N();
+      subText = $('#nwSub').textContent;
+      $('#nwBand').innerHTML = D.check.map((c, i) => `<div class="nw-chk rv" style="--d:${3 + i}"><b class="nw-k"><i>${i + 1}</i>${esc(c.k)}</b><span class="nw-t">${esc(c.t)}</span><span class="nw-items${c.lines ? ' lines' : ''}">${c.items.map((t) => `<em>${esc(t)}</em>`).join('')}</span></div>`).join('') +
+        `<div class="nw-chk now rv" style="--d:5"><b class="nw-k"><i>3</i>Where we are now</b><button class="tog nw-play" id="nwPlay" type="button">▶ Play the story</button></div>`;
+      $('#nwRows').innerHTML = D.rows.map((r, i) => `<li class="nw-row ${r.to ? 'keep' : 'out'}${r.soft ? ' soft' : ''}" style="${cv(r.colour)};--i:${i}">
+        <button type="button" data-i="${i}" aria-label="${esc(r.name)}: ${esc(r.fate)}. ${esc(r.why)}. Opens the full story."><i class="nw-dot"></i>
+        <span class="nw-tx"><b class="nw-nm">${esc(r.name)}</b><span class="nw-fate">${esc(r.fate)}</span><span class="nw-why">${esc(r.why)}</span></span><span class="nw-more" aria-hidden="true">›</span></button></li>`).join('');
+      $('#nwCards').innerHTML = D.wedges.map((w, i) => { const x = wedge(w.id); return `<article class="nw-card ${w.id}" data-id="${w.id}" style="${cv(WC[w.id])};--i:${i}">
+        <small>${esc(w.k)}</small><h3>${esc(x.name || '')}</h3><p>${esc(w.edge)}</p></article>`; }).join('');
+      $$('.nw-row button', flow()).forEach((b) => b.addEventListener('click', () => dialog(D.rows[+b.dataset.i])));
+      $$('.nw-card', flow()).forEach((c) => { c.tabIndex = 0; c.setAttribute('role', 'link'); c.setAttribute('aria-label', `${c.querySelector('h3').textContent}: open the wedge hypotheses`);
+        const go = () => goId('s-wedges'); c.addEventListener('click', go); c.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); }); });
+      $('#nwPlay').addEventListener('click', play);
+      draw();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+      let t = null; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(draw, 120); });
     }
-    return { build, enter() { onSlide = true; select(cur, true); }, leave() { onSlide = false; stopWalk(); const p = $('#evPulse'); if (p) p.innerHTML = ''; } };
+    return { build, enter() { stop(); $('#ev').classList.remove('nw-played'); draw(); }, leave() { stop(); } };
   })();
 
   // =================================================================== v7 · PERSONAS
@@ -2478,16 +2519,27 @@
       const d = $('#peDlg');
       $('img', d).src = p.img; $('img', d).alt = `Full persona card: ${p.name}, a fictional archetype`;
       $('a', d).href = p.img;
+      $('.pe-dlg-t', d).innerHTML = `<b>${esc(p.code)} · ${esc(p.name)}</b><span class="arch">Archetype</span><small>A fictional persona built from public job postings; the quote is imagined. Scroll to read the whole card.</small>`;
       d.showModal();
+      d.scrollTop = 0;
     }
     function build() {
+      // v15: the persona slide merged into "Who we will interview"; only the dialog is built here
+      const d = document.createElement('dialog');
+      d.id = 'peDlg'; d.className = 'pe-dlg'; d.setAttribute('aria-label', 'Full persona card');
+      d.innerHTML = '<div class="pe-dlg-h"><div class="pe-dlg-t"></div><a target="_blank" rel="noopener">Open full size ↗</a><button type="button" class="tog">Close</button></div><img alt="">';
+      document.body.appendChild(d);
+      $('button', d).addEventListener('click', () => d.close());
+      d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+    }
+    function buildOld() {
       $('#peLegend').innerHTML = Object.values(CO).map(([n, c]) => `<span><i style="background:${c}"></i>${esc(n)}</span>`).join('');
       $('#peGrid').innerHTML = PERSONAS.map((p, k) => `<button type="button" class="pc rv${p.near ? ' near' : ''}" data-i="${k}" style="--k:${CO[p.co][1]};--d:${3 + k * .6}">
         <span class="pc-av">${esc(p.ini)}<small>${esc(p.code)}</small></span>
         <span class="pc-m"><b>${esc(p.name)}</b><span>${esc(p.title)} · ${esc(p.company)}</span></span>
         <span class="pc-tags"><em class="${p.prime ? 'prime' : ''}">${esc(p.tag)}</em><i>Interview #${p.rank}</i></span>
         <span class="pc-role">${esc(p.role)}</span>
-        <q>${esc(p.quote)}</q></button>`).join('');
+        <small class="pc-qtag">Imagined quote</small><q>${esc(p.quote)}</q></button>`).join('');
       $$('.pc', $('#peGrid')).forEach((b) => b.addEventListener('click', () => open(PERSONAS[+b.dataset.i])));
       $('#peIns').innerHTML = PERSONA_INSIGHTS.map((x) => `<div><b>${esc(x.t)}</b><span>${esc(x.d)}</span></div>`).join('');
       const d = document.createElement('dialog');
@@ -2497,22 +2549,573 @@
       $('button', d).addEventListener('click', () => d.close());
       d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
     }
+    return { build, open };
+  })();
+
+  // =================================================================== v8 · WEDGE HYPOTHESES (B-2.3.4)
+  const wedgeSlide = (() => {
+    const W = WEDGES;
+    let sel = 'all';
+    const G = { D: 'Desirability', F: 'Feasibility', V: 'Viability' };
+    const col = { w1: 3, w2: 4, w3: 5 };
+    const fmt = (n) => String(Math.round(n * 100) / 100);
+    function totals() {
+      const max = { D: 0, F: 0, V: 0 };
+      const out = W.list.map(() => ({ D: 0, F: 0, V: 0 }));
+      W.dfv.forEach((r) => {
+        max[r[0]] += 5 * r[2];
+        W.list.forEach((w, i) => { out[i][r[0]] += r[col[w.id]] * r[2]; });
+      });
+      const fvMax = max.F + max.V;
+      out.forEach((t) => { t.T = t.D + t.F + t.V; t.pos = (t.D / max.D + (t.F + t.V) / fvMax) / 2; });
+      return { max, out, T: max.D + fvMax };
+    }
+    const scoreTable = (cls = 'wd-tb') => `<table class="${cls}"><thead><tr><th>Criterion (weight)</th>${W.list.map((w) => `<th class="n">${w.code}</th>`).join('')}<th>Basis</th></tr></thead><tbody>${
+      ['D', 'F', 'V'].map((g) => `<tr class="wd-g"><td colspan="5">${G[g]}</td></tr>${W.dfv.filter((r) => r[0] === g).map((r) => `<tr><td>${esc(r[1])} <small>${r[2]}</small></td><td class="n">${r[3]}</td><td class="n">${r[4]}</td><td class="n">${r[5]}</td><td class="b">${esc(r[6])}</td></tr>`).join('')}`).join('')
+    }</tbody></table>`;
+    const resultTable = (cls = 'wd-tb') => {
+      const t = totals();
+      const row = (l, k) => `<tr><td>${l}</td>${t.out.map((x) => `<td class="n">${fmt(x[k])}</td>`).join('')}<td class="n">${fmt(t.max[k])}</td></tr>`;
+      return `<table class="${cls} wd-res"><thead><tr><th>Result</th>${W.list.map((w) => `<th class="n">${w.code}</th>`).join('')}<th class="n">Max</th></tr></thead><tbody>${row('Desirability', 'D')}${row('Feasibility', 'F')}${row('Viability', 'V')}
+        <tr class="wd-tot"><td>Total</td>${t.out.map((x) => `<td class="n">${fmt(x.T)}</td>`).join('')}<td class="n">${fmt(t.T)}</td></tr>
+        <tr><td>Position in range</td>${t.out.map((x) => `<td class="n">${Math.round(x.pos * 100)}%</td>`).join('')}<td class="n">Middle: 45–70%</td></tr></tbody></table>`;
+    };
+    const marketTable = (w, cls = 'wd-tb') => `<table class="${cls}"><thead><tr><th>Level</th><th>Arithmetic</th><th class="n">${w.marketHead[0]}</th><th class="n">${w.marketHead[1]}</th></tr></thead><tbody>${w.market.map((m) => `<tr><td><b>${esc(m[0])}</b></td><td>${rich(m[1])}</td><td class="n">${esc(m[2])}</td><td class="n">${esc(m[3])}</td></tr>`).join('')}</tbody></table>`;
+    const planTable = (w, cls = 'wd-tb') => `<table class="${cls}"><thead><tr><th>Hypothesis</th><th>Type</th><th>Test</th><th>Fails if</th><th>Evidence source</th></tr></thead><tbody>${w.plan.map((p) => `<tr><td><b>${esc(p[0])}</b></td><td>${esc(p[1])}</td><td>${esc(p[2])}</td><td>${esc(p[3])}</td><td>${esc(p[4] || '')}</td></tr>`).join('')}</tbody></table>`;
+    const painTable = (w, cls = 'wd-tb') => `<table class="${cls}"><thead><tr><th>Persona</th><th>Their pain</th><th>How this wedge answers it</th></tr></thead><tbody>${w.pains.map((p) => `<tr><td><b>${esc(p[0])}</b></td><td>${esc(p[1])}</td><td>${esc(p[2])}</td></tr>`).join('')}</tbody></table>`;
+    const card = (w) => [['End user', w.user], ['Pain', w.pain], ['Our narrow first foothold', w.wedge], ['Input', w.input], ['Output', w.output], ['What changes for the user', w.change], ['Workaround today', w.workaround], ['Budget owner', w.owner]];
+    // v16: the slide in plain English. Big tabs across the top; the default view shows all
+    // three wedges side by side with the desk scores as three plain questions (Strong /
+    // Medium / Weak dots); each wedge opens three blocks (the pain, a rough market size,
+    // the Studio 2 tests); "How we scored them" is a short explainer, criteria behind a toggle.
+    let more = false;
+    const LV = [['weak', 'Weak', 1], ['medium', 'Medium', 2], ['strong', 'Strong', 3]];
+    const level = (p) => (p >= W.levels.strong ? LV[2] : p >= W.levels.medium ? LV[1] : LV[0]);
+    const pcts = (i) => { const t = totals(); return { D: Math.round((t.out[i].D / t.max.D) * 100), F: Math.round((t.out[i].F / t.max.F) * 100), V: Math.round((t.out[i].V / t.max.V) * 100) }; };
+    const dots = (p, n0, withPct) => {
+      const [c, word, n] = level(p);
+      return `<span class="wx-lv ${c}" title="Desk score: ${p}% of the top possible score"><span class="wx-dots" aria-hidden="true">${[0, 1, 2].map((k) => `<i class="${k < n ? 'on' : ''}" style="--n:${n0 + k}"></i>`).join('')}</span><b>${word}</b>${withPct ? `<small>${p}%</small>` : ''}</span>`;
+    };
+    const check = (i) => { const p = pcts(i); return `<ul class="wx-check">${W.qs.map(([k, q], r) => `<li class="${level(p[k])[0]}"><span>${esc(q)}</span>${dots(p[k], r * 3)}</li>`).join('')}</ul>`; };
+    const wStyle = (w, c) => `--k:var(--${w.colour}-m);--kl:var(--${w.colour}-l);--c:${c}`;
+    function allHtml() {
+      return `<div class="wx-all">${W.list.map((w, i) => {
+        const s = w.slide, weak = w.id === 'w2';
+        return `<button type="button" class="wx-card${weak ? ' weak' : ''}" data-w="${w.id}" style="${wStyle(w, i)}" aria-label="${esc(w.code)}: ${esc(w.name)}. Open its market and test plan">
+          <header><i>${esc(w.code)}</i><b>${esc(w.name)}</b>${weak ? '<em>Weakest</em>' : ''}</header>
+          <p class="wx-for"><span>For:</span> ${esc(w.who)}</p>
+          <p><span>The problem:</span> ${esc(w.plain)}</p>
+          <p><span>We would offer:</span> ${esc(s.offer)}</p>
+          <p class="wx-test"><span>We test it by:</span> ${esc(s.test)}</p>
+          <p class="wx-drop"><span>We drop it if:</span> ${esc(s.drop)}</p>
+          <div class="wx-ck"><small>Desk check, before interviews<u>Open →</u></small>${check(i)}</div></button>`;
+      }).join('')}</div>`;
+    }
+    function wedgeHtml(w) {
+      const i = W.list.indexOf(w), s = w.slide, p = pcts(i), m = s.market, top = m.rows[0].n;
+      const sq = m.rows.map((r, k) => `<i class="l${k}" style="--a:${Math.sqrt(r.n / top).toFixed(3)};--q:${k}"></i>`).join(''); // side ∝ √value, so area is to scale
+      const rows = m.rows.map((r, k) => `<li class="l${k}" style="--q:${k}"><b>${esc(r.v)}</b><span><em>${esc(r.k)}.</em> ${rich(r.t)}</span></li>`).join('');
+      const tests = W.qs.map(([k, q], r) => { const [t, d] = s.tests[k]; return `<li class="${level(p[k])[0]}" style="--r:${r}"><header><b>${esc(q)}</b>${dots(p[k], r * 3)}</header><p>${esc(t)}</p><p class="wx-drop"><span>Drop it if:</span> ${esc(d)}</p></li>`; }).join('');
+      return `<div class="wx-one${w.id === 'w2' ? ' weak' : ''}" style="${wStyle(w, 0)}">
+        <div class="wx-blocks">
+          <section class="wx-b" style="--c:0"><h3>The pain &amp; who has it<em>${esc(w.id === 'w2' ? 'Weakest' : w.tag)}</em></h3>
+            <p class="wx-2"><span>For:</span> ${esc(w.who)}</p><p><span>The problem:</span> ${esc(w.plain)}</p><p><span>We would offer:</span> ${esc(s.offer)}</p><p class="wx-2"><span>Today they:</span> ${esc(s.today)}</p><p class="wx-bet"><span>Biggest technical bet:</span> ${esc(s.bet)}</p></section>
+          <section class="wx-b wx-mk" style="--c:1"><h3>Market <small>rough, top-down, ${esc(m.year)}</small></h3>
+            <div class="wx-mkv"><div class="wx-sq" aria-hidden="true">${sq}</div><ul>${rows}</ul></div><p class="wx-how">${rich(m.how)}</p></section>
+          <section class="wx-b wx-tp" style="--c:2"><h3>How we test it in Studio 2<button type="button" class="wx-more" data-more="1" title="All technical assumptions, the full test plan, persona pains and the market arithmetic">Full detail →</button></h3><ol>${tests}</ol></section>
+        </div></div>`;
+    }
+    function wedgeMore(w) {
+      return `<div class="wx-det" style="${wStyle(w, 0)}"><header class="wx-dh"><button type="button" class="wx-back" data-more="0">← Back</button><b>${esc(w.code)}. ${esc(w.name)}: the full detail</b></header>
+        <h4>Technical assumptions</h4><ul>${w.assume.map((a) => `<li>${rich(a)}</li>`).join('')}</ul>
+        <h4>The assumption most likely to fail</h4><p>${esc(w.weakTech)}</p>
+        <h4>Full Studio 2 test plan</h4><div class="wx-scroll">${planTable(w, 'wx-tb')}</div>
+        <h4>Who has the pain (persona codes)</h4><div class="wx-scroll">${painTable(w, 'wx-tb')}</div>
+        <h4>Market arithmetic</h4><div class="wx-scroll">${marketTable(w, 'wx-tb')}</div><p>${rich(w.marketNote)}</p>
+        <h4>Still missing</h4><ul>${w.missing.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+    }
+    function dfvHtml() {
+      if (more) {
+        return `<div class="wx-det"><header class="wx-dh"><button type="button" class="wx-back" data-more="0">← Back</button><b>The 14 criteria, scored 1–5 from desk research</b></header>
+          <div class="wx-scroll"><table class="wx-tb wx-crit"><thead><tr><th>Criterion <small>(weight)</small></th>${W.list.map((w) => `<th class="n">${w.code}</th>`).join('')}<th>Why</th></tr></thead><tbody>${
+            W.qs.map(([g, q]) => `<tr class="wx-g"><td colspan="5">${esc(q)} <small>(${esc(G[g])})</small></td></tr>${W.dfv.filter((r) => r[0] === g).map((r) => `<tr><td>${esc(r[1])} <small>×${r[2]}</small></td><td class="n">${r[3]}</td><td class="n">${r[4]}</td><td class="n">${r[5]}</td><td>${esc(r[6])}</td></tr>`).join('')}`).join('')
+          }</tbody></table></div><p>${rich(W.dfvNote)}</p></div>`;
+      }
+      let n = 0;
+      const rows = W.qs.map(([k, q], r) => {
+        const crit = W.dfv.filter((x) => x[0] === k);
+        return `<div class="wx-dr" style="--r:${r}">
+          <div class="wx-crits">${crit.map((x) => `<i title="${esc(x[1])}" style="--n:${n++}"></i>`).join('')}<span>${crit.length} criteria</span></div>
+          <span class="wx-ar" aria-hidden="true"></span>
+          <b class="wx-q">${esc(q)}<small>${esc(G[k])}</small></b>
+          <span class="wx-ar" aria-hidden="true"></span>
+          ${W.list.map((w, i) => `<span class="wx-cell" style="--k:var(--${w.colour}-m)">${dots(pcts(i)[k], r * 3 + i, true)}</span>`).join('')}</div>`;
+      }).join('');
+      const keyPct = (c) => (c === 'strong' ? `${W.levels.strong}%+` : c === 'medium' ? `${W.levels.medium}–${W.levels.strong - 1}%` : `under ${W.levels.medium}%`);
+      return `<div class="wx-how-v">
+        <div class="wx-how-t">${W.howPlain.map((x) => `<p>${rich(x)}</p>`).join('')}</div>
+        <div class="wx-dg">
+          <div class="wx-dh2"><small>14 criteria, 1–5 each</small><span></span><small>3 questions</small><span></span>${W.list.map((w) => `<small class="wx-wc" style="--k:var(--${w.colour}-m)">${esc(w.code)}</small>`).join('')}</div>
+          ${rows}
+        </div>
+        <div class="wx-how-f"><span class="wx-key">${LV.slice().reverse().map(([c, word, k]) => `<span class="wx-lv ${c}"><span class="wx-dots">${[0, 1, 2].map((j) => `<i class="${j < k ? 'on' : ''}"></i>`).join('')}</span><b>${word}</b><small>${keyPct(c)}</small></span>`).join('')}</span>
+          <button type="button" class="wx-more" data-more="1">Show the 14 criteria →</button></div></div>`;
+    }
+    function body() {
+      if (sel === 'all') return allHtml();
+      if (sel === 'dfv') return dfvHtml();
+      const w = W.list.find((x) => x.id === sel);
+      return more ? wedgeMore(w) : wedgeHtml(w);
+    }
+    function moveInd() {
+      const on = $('#wxTabs .wx-t.on'), ind = $('#wxTabs .wx-ind');
+      if (!on || !ind) return;
+      ind.style.left = on.offsetLeft + 'px';
+      ind.style.width = on.offsetWidth + 'px';
+    }
+    function render() {
+      $$('#wxTabs .wx-t').forEach((b) => { const on = b.dataset.w === sel; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+      moveInd();
+      const p = $('#wxPanel');
+      p.className = `wx-panel rv v-${sel === 'all' || sel === 'dfv' ? sel : 'one'}${more ? ' more' : ''}`;
+      p.innerHTML = body();
+      hydrateCites();
+      p.scrollTop = 0;
+    }
+    function build() {
+      const items = [['all', '1–3', 'All three'], ...W.list.map((w) => [w.id, w.code, w.name, w.colour]), ['dfv', '?', 'How we scored them']];
+      $('#wxTabs').innerHTML = items.map(([id, c, n, k]) => `<button type="button" role="tab" class="wx-t${id === 'w2' ? ' weak' : ''}" data-w="${id}" style="--k:var(--${k || 'Lfive'}-m)"><i>${esc(c)}</i><b>${esc(n)}</b></button>`).join('') + '<span class="wx-ind" aria-hidden="true"></span>';
+      if (W.weakPlain) $('#wdSub').textContent = W.weakPlain;
+      render();
+      $('#wxTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-w]'); if (b) { sel = b.dataset.w; more = false; render(); } });
+      $('#wxPanel').addEventListener('click', (e) => {
+        const bw = e.target.closest('[data-w]'); if (bw) { sel = bw.dataset.w; more = false; render(); return; }
+        const b = e.target.closest('[data-more]'); if (b) { more = b.dataset.more === '1'; render(); }
+      });
+      addEventListener('resize', moveInd);
+    }
+    function readerHtml(sec) {
+      const t = 'r-table';
+      return sec('r-wedges', 'B-2.3.4 · Candidate wedge hypotheses', 'Three wedges, each with a test that could kill it',
+        `<p>${esc(W.focus)} ${esc(W.intro)}</p>${W.list.map((w) => `<article class="r-wd" id="r-wedge-${w.id}" style="--k:var(--${w.colour}-m)"><h3>${esc(w.code)}. ${esc(w.name)} <em>${esc(w.tag)} · Confidence: Low</em></h3>
+          <p><b>Problem.</b> ${esc(w.problem)}</p><p class="r-wd-h">${esc(w.hyp)}</p><p class="r-dim">${esc(w.origin)}</p>
+          <div class="r-scroll"><table class="${t}"><tbody>${card(w).map(([k, x]) => `<tr><th scope="row">${k}</th><td>${esc(x)}</td></tr>`).join('')}<tr><th scope="row">Part of EcoCAR it addresses</th><td>Driverless Mobility (GM). ${esc(w.fit)}</td></tr></tbody></table></div>
+          <h4>Persona pains this wedge answers</h4><div class="r-scroll">${painTable(w, t)}</div>
+          <p class="r-weak"><b>Weakest technical assumption:</b> ${esc(w.weakTech)}</p>
+          <h4>Early top-down market proxy</h4><div class="r-scroll">${marketTable(w, t)}</div><p class="r-dim">${rich(w.marketNote)}</p>
+          <h4>What is still missing</h4><ul>${w.missing.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
+          <h4>Technical assumptions</h4><ul>${w.assume.map((a) => `<li>${rich(a)}</li>`).join('')}</ul>
+          <h4>Studio 2 validation plan</h4><div class="r-scroll">${planTable(w, t)}</div>
+          <p class="r-note"><b>Personas:</b> ${esc(w.personas)}. <b>Weakest link:</b> ${esc(w.weak)}.</p></article>`).join('')}
+         <h3>DFV scoring</h3><div class="r-scroll">${scoreTable(t)}</div><div class="r-scroll">${resultTable(t)}</div><p class="r-note">${rich(W.dfvNote)} ${esc(W.weakest)}</p>`,
+        'Who has the problem, what we would offer, how big it could be, and how Studio 2 tests it. We describe our approach in general terms and keep the method private.');
+    }
+    const pct = () => totals().out.map((x) => Math.round(x.pos * 100));
+    function show(id) { sel = id; more = false; render(); goId('s-wedges'); }
+    return { build, enter: render, readerHtml, pct, show };
+  })();
+
+  // =================================================================== v12 · CONTENTS, OUTREACH, SOCIETY, RISKS, ASKS
+  // Replaces the v10 reviewer guide and the v3 risks + plan slide. The scorecard
+  // map is kept, one click away, in a dialog on the contents slide.
+  const extra = (() => {
+    const slides = () => [...document.querySelectorAll('#deck > .slide')];
+    const no = (id) => slides().findIndex((s) => s.id === id) + 1;
+    const nm = (id) => { const s = document.getElementById(id); return s ? s.dataset.title : id; };
+    const rid = (id) => (id === 's-fc' ? 'r-audit' : id.replace(/^s-/, 'r-'));
+    const inCh = (cid) => slides().filter((s) => s.dataset.ch === cid);
+    const chName = (cid) => { const c = CHAPTERS.find((x) => x.id === cid); return c.n === 'A' ? c.name : `${c.n} · ${c.short || c.name}`; };
+    const chRange = (ids) => { const ns = ids.map((id) => CHAPTERS.find((c) => c.id === id).n); return ns.length > 1 ? `Chapters ${ns[0]}–${ns[ns.length - 1]}` : `Chapter ${ns[0]}`; };
+    const pipeRows = () => PIPELINE.rows.slice().sort((a, b) => (a.n === 'Parked') - (b.n === 'Parked'));
+    const ST = { 'In progress': 'on', Parked: 'park', 'Not started': 'new' };
+
+    const guide = (link) => `<div class="gd">${GUIDE.groups.map((g) => `<section class="gd-g"><h5>${esc(g.cat)}</h5>${g.rows.map((r) => `<div class="gd-r"><span class="gd-q">${esc(r.q)}</span><span class="gd-w">${r.where.map(([id, x]) => link(id, x)).join('')}</span></div>`).join('')}</section>`).join('')}</div>`;
+    const pipeTable = (cls) => `<table class="${cls}"><thead><tr><th class="n">#</th><th>Persona</th><th>Who we look for</th><th class="n">Wedges</th><th>Channel</th><th>Status and next step</th></tr></thead><tbody>${pipeRows().map((r, i) => `<tr><td class="n">${i + 1}</td><td><b>${esc(r.p)}</b></td><td>${esc(r.who)}</td><td class="n">${esc(r.w)}</td><td>${esc(r.ch)} <span class="pl-k k-${r.kind.toLowerCase()}">${esc(r.kind)}</span></td><td><span class="pl-st st-${ST[r.n] || 'on'}">${esc(r.n)}</span> ${esc(r.next)}</td></tr>`).join('')}</tbody></table>`;
+    const socTable = (cls) => `<table class="${cls}"><thead><tr><th></th><th>What could go wrong</th><th>What we do about it</th><th>Still open</th></tr></thead><tbody>${SOCIETY.rows.map((r) => `<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('')}</tbody></table>`;
+    const gapTable = (cls) => `<table class="${cls}"><thead><tr><th>Area</th><th>Gap</th><th>Action</th><th class="n">When</th></tr></thead><tbody>${GAPS.map((g) => `<tr><td><b>${esc(g[0])}</b></td><td>${esc(g[1])}</td><td>${esc(g[2])}</td><td class="n">${esc(g[3])}</td></tr>`).join('')}</tbody></table>`;
+    const indep = PIPELINE.rows.filter((r) => r.kind !== 'Sponsor').length;
+
+    function scorecard() {
+      let d = $('#scDlg');
+      if (!d) {
+        d = document.createElement('dialog');
+        d.id = 'scDlg'; d.className = 'sc-dlg'; d.setAttribute('aria-labelledby', 'scDlgH');
+        d.innerHTML = `<header><div><small>Check-In 1 scorecard</small><h3 id="scDlgH">Where each scorecard question is answered</h3></div><button type="button" class="tog" data-close>Close</button></header>`
+          + guide((id, x) => `<button type="button" data-gs="${id}"><em>${no(id)}</em>${esc(nm(id))}${x ? `<small>${esc(x)}</small>` : ''}</button>`)
+          + `<p class="sc-note">You do not need this to follow the portfolio: the chapters already answer these questions in order. It is here for reviewers checking coverage.</p>`;
+        document.body.appendChild(d);
+        d.addEventListener('click', (e) => {
+          if (e.target === d || e.target.closest('[data-close]')) { d.close(); return; }
+          const b = e.target.closest('[data-gs]'); if (b) { d.close(); goId(b.dataset.gs); }
+        });
+      }
+      d.showModal();
+    }
+
+    function build() {
+      // contents: one card per chapter
+      $('#mpGrid').innerHTML = CHAPTERS.filter((c) => typeof c.n === 'number').map((c, k) => `<article class="mp-ch rv" style="--d:${3 + k}">
+          <header><b>${c.n}</b><span>${esc(c.name)}</span>${c.code ? `<i>${esc(c.code)}</i>` : ''}</header>
+          <p>${esc(c.q)}</p>
+          <ol>${inCh(c.id).map((s) => `<li><button type="button" data-gs="${s.id}"><em>${no(s.id)}</em>${esc(s.dataset.title)}</button></li>`).join('')}</ol></article>`).join('');
+      $('#mpCheck').innerHTML = `<div class="mp-ci"><span class="mp-k">Check-In 1 asks for</span>${CHECKIN.map((x) => `<button type="button" data-gs="${inCh(x.ch[0])[0].id}"><b>${esc(x.code)}</b><span>${esc(x.t)}</span><small>${chRange(x.ch)}</small></button>`).join('')}</div>
+        <p class="mp-terms"><span>Key terms</span>${KEY_TERMS.map(([t, d]) => `<b>${esc(t)}</b> ${esc(d)}`).join(' · ')}. Full glossary in the evidence audit.</p>
+        <div class="mp-tools"><button type="button" class="tog" id="mpScore">Scorecard map</button><span class="mp-appx">Appendix: ${inCh('appx').map((s) => `<button type="button" data-gs="${s.id}">${esc(s.dataset.title)}</button>`).join(' · ')}</span></div>`;
+      $('#s-map').addEventListener('click', (e) => { const b = e.target.closest('[data-gs]'); if (b) goId(b.dataset.gs); });
+      $('#mpScore').addEventListener('click', scorecard);
+
+      // outreach plan
+      $('#plBody').innerHTML = `${pipeTable('wd-tb x-tb pl-tb')}
+        <div class="pl-sum"><div><b>~10</b><span>${esc(PIPELINE.aimShort)}</span></div><div><b>${indep} of ${PIPELINE.rows.length}</b><span>channels use independent outreach (one alongside a sponsor contact), so at least half of our interviews can come from independent outreach, as Studio 2 requires</span></div></div>
+        <div class="pl-rules"><p><b>How we reach out</b> ${PIPELINE.rules.map(esc).join(' · ')}</p><p><b>How we interview</b> ${PLAN.rules.map(esc).join(' · ')}</p></div>`;
+
+      // innovation in society: one card per area
+      $('#soBody').innerHTML = SOCIETY.rows.map((r, k) => `<article class="so-c rv" style="--d:${3 + k}"><h4>${esc(r[0])}</h4>
+          <h5>Could go wrong</h5><p>${esc(r[1])}</p><h5 class="do">What we do</h5><p class="do">${esc(r[2])}</p><h5 class="op">Still open</h5><p class="op">${esc(r[3])}</p></article>`).join('')
+        + `<p class="so-note rv" style="--d:9">${esc(SOCIETY.note)}</p>`;
+
+      // risks & gaps
+      $('#riskCards').innerHTML = RISKS.map((r, k) => `<article class="rg rv" style="--d:${3 + k}"><div class="rg-k">${esc(r.k)}</div><div class="rg-n">${esc(r.n)}</div><p>${esc(r.t)}</p>
+          <div class="rg-do"><h5>What we do</h5><p>${esc(r.act)}</p><span class="rg-by">By ${esc(r.by)}</span></div></article>`).join('');
+      $('#gpBody').innerHTML = `<h5>Smaller gaps we are closing</h5>${gapTable('wd-tb x-tb')}`;
+
+      // questions for reviewers
+      $('#askList').innerHTML = ASKS.map((q, k) => `<li class="rv" style="--d:${3 + k}"><b>${k + 1}</b><span>${esc(q)}</span></li>`).join('');
+      $('#askEnd').innerHTML = `<span>That is the end of the main story. The appendix has the detail behind it:</span>${inCh('appx').map((s) => `<button type="button" class="tog" data-gs="${s.id}">${esc(s.dataset.title)}</button>`).join('')}`;
+      $('#askEnd').addEventListener('click', (e) => { const b = e.target.closest('[data-gs]'); if (b) goId(b.dataset.gs); });
+    }
+
+    function readerMap(sec) {
+      return sec('r-map', 'Contents', 'Five chapters, in the order of the Studio 1 brief',
+        `<ol class="r-chs">${CHAPTERS.filter((c) => typeof c.n === 'number').map((c) => `<li><b>${c.n}. ${esc(c.name)}</b>${c.code ? ` <small>${esc(c.code)}</small>` : ''}<span>${esc(c.q)}</span><span class="r-dim">${inCh(c.id).map((s) => `<a href="#${rid(s.id)}">${esc(s.dataset.title)}</a>`).join(' · ')}</span></li>`).join('')}</ol>
+         <p class="r-note"><b>Check-In 1:</b> ${CHECKIN.map((x) => `${esc(x.code)} ${esc(x.t)} (${chRange(x.ch).toLowerCase()})`).join('; ')}. Appendix: ${inCh('appx').map((s) => `<a href="#${rid(s.id)}">${esc(s.dataset.title)}</a>`).join(' · ')}.</p>
+         <details class="r-score"><summary>Scorecard map: where each Check-In question is answered</summary>${guide((id, x) => `<a href="#${rid(id)}">${esc(nm(id))}</a>${x ? ` <small>(${esc(x)})</small>` : ''} `)}</details>`);
+    }
+    function readerRest(sec) {
+      return sec('r-pipeline', 'Chapter 5 · Next steps · Outreach pipeline', 'Who we will interview first, and how we reach them',
+          `<div class="r-scroll">${pipeTable('r-table')}</div><p class="r-note"><b>Aim:</b> ${esc(PIPELINE.aim)} ${esc(PIPELINE.note)}</p><p><b>How we reach out:</b> ${PIPELINE.rules.map(esc).join(' · ')}.</p><p><b>How we interview:</b> ${PLAN.rules.map(esc).join(' · ')}.</p><p class="r-note">${esc(PLAN.after)}</p>`)
+        + sec('r-society', 'Chapter 5 · Next steps · Innovation in society', 'What could go wrong for people, and what we do about it',
+          `<div class="r-scroll">${socTable('r-table')}</div><p class="r-note">${esc(SOCIETY.note)}</p>`)
+        + sec('r-gaps', 'Chapter 5 · Next steps · Our gaps', 'What could prove us wrong, and what we do about it',
+          `<div class="r-cards c4">${RISKS.map((r) => `<article><h4>${esc(r.k)}</h4><b class="r-big">${esc(r.n)}</b><p>${esc(r.t)}</p><p class="r-dim"><b>What we do:</b> ${esc(r.act)}</p></article>`).join('')}</div>
+           <h3>Smaller gaps we are closing</h3><div class="r-scroll">${gapTable('r-table')}</div>
+           <h3>What we still don’t know</h3><ul>${EVOLUTION.unknown.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`)
+        + sec('r-asks', 'Chapter 5 · Next steps · Questions for reviewers', 'Where your advice would change what we do next',
+          `<ol class="r-asks">${ASKS.map((q, k) => `<li>${esc(q)}${window.ASK_WHY && ASK_WHY[k] ? `<br><span class="r-dim">Why we ask: ${esc(ASK_WHY[k])}</span>` : ''}</li>`).join('')}</ol>`);
+    }
+    return { build, readerMap, readerRest, scorecard };
+  })();
+
+  // =================================================================== v13 · ORGANIZER VALUE CHAIN, FATES, WHERE NUMBERS COME FROM
+  const v13 = (() => {
+    const ZK = { covered: 'z-cov', adjacent: 'z-adj', discovery: 'z-disc' };
+    const wd = (id) => WEDGES.list.find((w) => w.id === id);
+    const wChip = (id) => { const w = wd(id); return `<span class="ch-w" style="--k:var(--${w.colour}-m)">${w.code}</span>`; };
+
+    // v15: the main slide shows three rows (Does, Example challenge, Where we sit) and no layer codes;
+    // the appendix crosswalk shows all six rows with our L01–L08 layers under each stage.
+    function chain(sel = '#chBody', full = false) {
+      const C = CHAIN, S = C.stages;
+      const rowsShown = full ? C.rows : C.rows.filter(([k]) => (C.mainRows || C.rows.map((r) => r[0])).includes(k));
+      const disc = S.filter((s) => s.zone === 'discovery');
+      let h = `<div class="ch-grid${full ? ' full' : ' main'}">
+        <div class="ch-zone" style="grid-row:1;grid-column:${disc[0].n + 1} / ${disc[disc.length - 1].n + 2}"><span>EcoCAR discovery zone</span></div>
+        <div class="ch-corner" style="grid-row:2;grid-column:1">${full ? '<small>Click a row name to focus on it</small>' : ''}</div>`
+        + S.map((st) => `<div class="ch-head ${ZK[st.zone]}" style="grid-row:2;grid-column:${st.n + 1}"><b>${st.n}. ${esc(st.name)}</b>${full ? `<span class="ch-ours">${st.ours.length ? st.ours.map((n) => `<i>L0${n}</i>`).join('') : '<i class="none">not one of our layers</i>'}</span>` : ''}</div>`).join('');
+      rowsShown.forEach(([k, label], r) => {
+        h += `<button type="button" class="ch-rl${k === 'us' ? ' us' : ''}" style="grid-row:${r + 3};grid-column:1" data-row="${k}">${esc(label)}</button>`
+          + S.map((st) => {
+            let inner = `<span>${rich(st[k])}</span>`;
+            if (k === 'us') inner = `${(st.w || []).map(wChip).join('')}${st.drop ? '<span class="ch-x">Dropped</span>' : ''}${inner}`;
+            return `<div class="ch-c ${ZK[st.zone]}${k === 'us' ? ' us' : ''}" style="grid-row:${r + 3};grid-column:${st.n + 1}" data-row="${k}">${inner}</div>`;
+          }).join('');
+      });
+      h += `</div><div class="ch-legend">${Object.entries(C.zones).map(([z, t]) => `<span><i class="${ZK[z]}"></i>${esc(t)}</span>`).join('')}<span class="ch-src">Format and zones from the organizers’ example; content is our research.${full ? '' : ' All six rows, mapped to our layers, are in the appendix.'}</span></div>`;
+      const box = $(sel);
+      box.innerHTML = h;
+      box.addEventListener('click', (e) => {
+        const b = e.target.closest('.ch-rl'); if (!b) return;
+        const on = b.classList.contains('on');
+        $$('.ch-rl', box).forEach((x) => x.classList.toggle('on', !on && x === b));
+        $('.ch-grid', box).classList.toggle('focus', !on);
+        $$('.ch-c', box).forEach((c) => c.classList.toggle('hot', !on && c.dataset.row === b.dataset.row));
+      });
+    }
+
+    function fates() {
+      // dots: what happened to each Round 1 pick, and where W1 and W3 grew from
+      $$('#dots .wd').forEach((el, k) => {
+        const d = DOTS[k];
+        if (d.cand) {
+          const c = CANDIDATES.find((x) => x.n === d.cand), f = CAND_FATE[c.id];
+          el.classList.add('fate-' + f.k);
+          el.insertAdjacentHTML('beforeend', `<em class="wd-fate">${esc(f.tag)}</em>`);
+        }
+        if (d.label === 'L2+ ADAS stacks') { el.classList.add('fate-grew'); el.insertAdjacentHTML('beforeend', '<em class="wd-fate">W1 and W3 grew from a narrow niche here</em>'); }
+      });
+      // cards: one reason each; SBOM gets the two-round explanation
+      $$('#cands .cand').forEach((el) => {
+        const c = CANDIDATES.find((x) => x.n === +el.dataset.n), f = CAND_FATE[c.id];
+        el.classList.add('fate-' + f.k);
+        const now = $('.c-now', el);
+        now.innerHTML = `<b class="fate-tag">${esc(f.tag)}</b>${c.id === 'sbom' ? ' Real need, weak fit, in both rounds:' : ' ' + esc(f.why)}`;
+        if (c.id === 'sbom') now.insertAdjacentHTML('afterend', `<div class="sb-why">${SBOM_WHY.steps.map(([w, t, d]) => `<div><small>${esc(w)}</small><b>${esc(t)}</b><p>${esc(d)}</p></div>`).join('')}</div><p class="sb-keep">${esc(SBOM_WHY.keep)}</p>`);
+      });
+    }
+
+    function scoreNotes() {
+      const H = SCORE_HOW.round2;
+      $('#r2Foot').innerHTML = `<div class="r2-how"><b class="r2-h">${esc(H.head)}</b><p>${esc(H.intro)}</p>
+        <ol><li class="lbl">Bars in each cell, left to right:</li>${H.q.map(([k, q], i) => `<li><em>${i + 1}</em><b>${esc(k)}</b> ${esc(q)}</li>`).join('')}</ol>
+        <p class="r2-rule"><b>Pass</b> = at least 17 of 25, with Fit and Access each at least 3. Differentiation of 2 or less makes a pass conditional.${citeHtml('b133v2')}</p></div>`;
+      $('#scNote').innerHTML = `<span class="ll-star">★</span> shortlisted on the map. <b>${esc(SCORE_HOW.round1.split('. ')[0])}.</b> ${esc(SCORE_HOW.round1.split('. ').slice(1).join('. '))}${citeHtml('b133')}`;
+    }
+
+    function bmcStages() {
+      $$('#bmGrid .bmc').forEach((el, k) => {
+        const b = BMCS[k], on = BMC_STAGES[b.id] || [];
+        $('.bmc-what', el).insertAdjacentHTML('afterend', `<div class="bmc-st"><span>Where it plays</span><ol>${CHAIN.stages.map((st) => `<li class="${on.includes(st.n) ? 'on' : ''}${st.zone === 'discovery' ? ' dz' : ''}" title="${esc(st.n + '. ' + st.name)}">${st.n}</li>`).join('')}</ol><em>${on.map((n) => esc(CHAIN.stages[n - 1].name)).join(' · ')}</em></div>`);
+      });
+    }
+
+    function pipeBar() {
+      const box = $('#plBody .pl-sum > div:last-child');
+      if (!box) return;
+      const kinds = [['Sponsor', 'sponsor'], ['Both', 'both'], ['Independent', 'independent']].map(([k, c]) => [k, c, PIPELINE.rows.filter((r) => r.kind === k).length]);
+      box.classList.add('pl-mix');
+      box.innerHTML = `<div class="pl-bar">${kinds.map(([k, c, n]) => `<i class="k-${c}" style="flex:${n}">${n} ${k.toLowerCase()}</i>`).join('')}</div><span>Channels for our 7 personas. 5 of 7 use independent outreach, so at least half of our interviews can come from it, as Studio 2 requires.</span>`;
+    }
+
+    function build() { chain(); chain('#chxBody', true); fates(); scoreNotes(); bmcStages(); pipeBar(); }
+
+    function readerChain(sec) {
+      const S = CHAIN.stages;
+      return sec('r-chain', 'Value chain · the organizers’ format', 'All three wedges sit inside the EcoCAR discovery zone',
+        `<div class="r-scroll"><table class="r-table r-chain"><thead><tr><th></th>${S.map((st) => `<th class="${ZK[st.zone]}">${st.n}. ${esc(st.name)}<small>${st.zone === 'discovery' ? 'Discovery zone' : st.zone === 'adjacent' ? 'Adjacent' : 'OEM has it covered'}${st.ours.length ? ' · our layers ' + st.ours.map((n) => 'L0' + n).join(', ') : ''}</small></th>`).join('')}</tr></thead>
+         <tbody>${CHAIN.rows.map(([k, l]) => `<tr><th scope="row">${esc(l)}</th>${S.map((st) => `<td>${k === 'us' ? (st.w || []).map((id) => `<b>${wd(id).code}</b> `).join('') : ''}${rich(st[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+         <p class="r-note">Format and zones from the organizers’ example; content is our research. The positions we dropped (zonal migration, OTA, SBOM) all sat outside the discovery zone.</p>`,
+        'The organizers’ seven-stage value chain, filled in with our research.');
+    }
+    function readerSbom() {
+      return `<div class="r-sbom"><h3>${esc(SBOM_WHY.title)}</h3><p>${rich(SBOM_WHY.need)}</p><ol>${SBOM_WHY.steps.map(([w, t, d]) => `<li><b>${esc(w)}: ${esc(t)}.</b> ${esc(d)}</li>`).join('')}</ol><p>${esc(SBOM_WHY.keep)}</p></div>`;
+    }
+    return { build, readerChain, readerSbom };
+  })();
+
+  // =================================================================== v14 · CALMER LATE SLIDES
+  // Outreach as a contact sequence, society as five guardrail cards, risks on one
+  // timeline, questions linked to their evidence, and lighter appendix notes.
+  const v14 = (() => {
+    const wd = (id) => WEDGES.list.find((w) => w.id === id);
+    const wChips = (s) => s.split(/,\s*/).map((c) => { const w = WEDGES.list.find((x) => x.code === c.trim()); return w ? `<i class="v-w" style="--k:var(--${w.colour}-m)">${w.code}</i>` : ''; }).join('');
+    const nm = (id) => { const e = document.getElementById(id); return e ? e.dataset.title : id; };
+    const PATHS = {
+      shield: 'M12 2 4 5v6c0 5.2 3.4 9.6 8 11 4.6-1.4 8-5.8 8-11V5zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.9-4.9 1.4 1.4z',
+      lock: 'M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z',
+      eye: 'M12 5C6 5 2 12 2 12s4 7 10 7 10-7 10-7-4-7-10-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm0-2a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+      people: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM1 21v-2c0-3 4-5 8-5s8 2 8 5v2zm17 0v-2c0-1.6-.6-2.9-1.7-3.9C19.6 15.4 23 16.8 23 19v2z',
+      leaf: 'M21 3C10 3 4 8 4 15.5c0 1.6.4 3 1 4.2L3 21.6 4.4 23l2-2c1.2.6 2.6 1 4.1 1C17 22 22 16 21 3zM8.5 18.5c1.5-4.2 4.4-7.5 8.5-9.5-3 2.8-5 6-6.2 9.8z',
+    };
+    const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS[k]}"/></svg>`;
+    const ST = { 'In progress': 'on', Parked: 'park', 'Not started': 'new' };
+
+    function rulesDialog() {
+      let d = $('#poDlg');
+      if (!d) {
+        d = document.createElement('dialog');
+        d.id = 'poDlg'; d.className = 'sc-dlg po-dlg'; d.setAttribute('aria-labelledby', 'poDlgH');
+        d.innerHTML = `<header><div><small>Outreach plan</small><h3 id="poDlgH">How we reach out, and how we interview</h3></div><button type="button" class="tog" data-close>Close</button></header>
+          <div class="po-rl"><section><h5>Reaching out</h5><ul>${PIPELINE.rules.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></section>
+          <section><h5>In the interview</h5><ul>${PLAN.rules.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></section></div>`;
+        document.body.appendChild(d);
+        d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+      }
+      d.showModal();
+    }
+
+    function pipeline() {
+      const rows = PIPELINE.rows.slice().sort((a, b) => (a.n === 'Parked') - (b.n === 'Parked'));
+      const kinds = [['Sponsor', 'sponsor'], ['Both', 'both'], ['Independent', 'independent']].map(([k, c]) => [k, c, PIPELINE.rows.filter((r) => r.kind === k).length]);
+      const indep = PIPELINE.rows.filter((r) => r.kind !== 'Sponsor').length;
+      const maxC = Math.max(...PIPELINE.convs.map((c) => c[1]));
+      const box = $('#plBody');
+      box.className = 'po rv';
+      box.innerHTML = `<ol class="po-track">${rows.map((r, i) => `<li class="po-c st-${ST[r.n] || 'on'} rv" style="--d:${3 + i * 0.5}">
+          <header><em>${i + 1}</em><b>${esc(r.p)}</b><span class="pl-st st-${ST[r.n] || 'on'}">${esc(r.n)}</span></header>
+          <p>${esc(r.who)}</p><div class="po-w">${wChips(r.w)}</div>
+          <div class="po-ch"><span class="pl-k k-${r.kind.toLowerCase()}">${esc(r.kind)}</span><span>${esc(r.ch)}</span></div>
+          <footer>${esc(r.next)}</footer></li>`).join('')}</ol>
+        <div class="po-sum">
+          <div class="po-t"><b>~10</b><span>people to interview. Many speak to two wedges, so we expect about this many conversations per wedge:</span>
+            <div class="po-cv">${PIPELINE.convs.map(([id, n]) => { const w = wd(id); return `<span style="--k:var(--${w.colour}-m)"><em>${w.code}</em><i><u style="width:${(n / maxC) * 100}%"></u></i><b>${n}</b></span>`; }).join('')}</div></div>
+          <div class="po-t"><b>${indep} of ${PIPELINE.rows.length}</b><span>personas we can reach through independent outreach, so at least half of our interviews can come from it, as Studio 2 requires</span>
+            <div class="pl-bar">${kinds.map(([k, c, n]) => `<i class="k-${c}" style="flex:${n}">${n} ${k.toLowerCase()}</i>`).join('')}</div></div>
+          <div class="po-t po-go"><b>15 Dec</b><span>licence and data access confirmed, and a named Applied Intuition contact</span><button type="button" class="tog" id="poRules">How we reach out and interview</button></div>
+        </div>`;
+      $('#poRules').addEventListener('click', rulesDialog);
+    }
+
+    function society() {
+      const box = $('#soBody');
+      box.className = 'so2';
+      box.innerHTML = SOCIETY.cards.map((c, k) => `<article class="so2-c rv" style="--d:${3 + k}">
+          <header><span class="so2-i">${svg(c.icon)}</span><h4>${esc(c.k)}</h4></header>
+          <p class="so2-r"><small>Could go wrong</small>${esc(c.risk)}</p>
+          <div class="so2-g"><small>What we do</small><ul>${c.guard.map((g) => `<li>${esc(g)}</li>`).join('')}</ul></div>
+          <p class="so2-o"><small>Still open</small>${esc(c.open)}</p></article>`).join('')
+        + `<p class="so2-note rv" style="--d:9">${esc(SOCIETY.note)}</p>`;
+    }
+
+    function gaps() {
+      const RC = ['#f87171', '#fbbf24', '#22d3ee', '#a78bfa'];
+      $('#riskCards').innerHTML = RISKS.map((r, k) => `<article class="rg2 rv" style="--d:${3 + k};--rc:${RC[k]}"><div class="rg-k">${esc(r.k)}</div><div class="rg-n">${esc(r.n)}</div><p>${esc(r.t)}</p></article>`).join('');
+      $('#gpBody').innerHTML = `<h5>What we do about it, and by when <small>(stops in date order, not to scale)</small></h5>
+        <ol class="tl">${GAP_TIMELINE.map((st) => `<li${st.r.length + st.g.length > 2 ? ' class="tl-wide"' : ''}><b class="tl-d">${esc(st.when)}</b><i class="tl-dot"></i>
+          ${st.r.map((i) => `<div class="tl-a" style="--rc:${RC[i]}"><small>${esc(RISKS[i].k)}</small>${esc(RISKS[i].act)}</div>`).join('')}
+          ${st.g.map((i) => `<div class="tl-a gap" title="${esc(GAPS[i][1])}"><small>${esc(GAPS[i][0])}</small>${esc(GAPS[i][2])}</div>`).join('')}</li>`).join('')}</ol>`;
+    }
+
+    function asks() {
+      const list = $('#askList');
+      list.innerHTML = ASKS.map((q, k) => { const [tag, id] = ASK_TAGS[k]; return `<li class="rv" style="--d:${3 + k}"><b>${k + 1}</b><span>${esc(q)}</span><button type="button" class="ask-tag" data-gs="${id}"><em>${esc(tag)}</em>${esc(nm(id))} →</button></li>`; }).join('');
+      list.addEventListener('click', (e) => { const b = e.target.closest('[data-gs]'); if (b) goId(b.dataset.gs); });
+    }
+
+    function appendix() {
+      // Round 1 scoring: chevron notes and weight descriptions become tooltips; the method note folds away
+      $$('#funnel .fn').forEach((li) => { const n = $('.fn-note', li); if (n) li.title = n.textContent; });
+      $$('#weights .wt').forEach((l) => { const d = $('.wt-d', l); if (d) l.title = d.textContent; });
+      const sc = $('#scNote');
+      if (sc && !sc.querySelector('details')) sc.innerHTML = `<details class="v14-how"><summary>Where these numbers come from</summary><div>${sc.innerHTML}</div></details>`;
+      // evidence audit: shorter subtitle (the counts are on the left)
+      // v15: the audit subtitle is set by fc.build (counts that add up)
+    }
+
+    function build() { pipeline(); society(); gaps(); asks(); appendix(); }
     return { build };
   })();
 
-  // =================================================================== v3 · RISKS + RESEARCH PLAN SLIDE
-  const planSlide = {
-    build() {
-      $('#nextTests').innerHTML = EXEC.tests.map((t) => `<li>${esc(t)}</li>`).join('');
-      $('#planRules').innerHTML = PLAN.rules.map((r) => `<span>${esc(r)}</span>`).join('');
-      $('#plan').innerHTML = PLAN.order.map((o, i) => `<li><b>${i + 1}</b><span><strong>${esc(o.who)}</strong><small>${esc(o.why)}</small></span></li>`).join('');
-      $('#planAim').innerHTML = `<b>Aim:</b> ${esc(PLAN.aim)}. Results update the Hypothesis &amp; Assumptions Registry and feed B-1.3.4.`;
-    },
-  };
+  // =================================================================== v15 · REVIEW FIXES
+  // Contents as chapter cards with their Check-In codes; one growth callout; a static
+  // company-screen legend with the sponsor check; personas merged into the interview plan;
+  // risks with their dated actions; and progress since 10 Nov.
+  const v15 = (() => {
+    const wd = (id) => WEDGES.list.find((w) => w.id === id);
+    const wChips = (s) => s.split(/,\s*/).map((c) => { const w = WEDGES.list.find((x) => x.code === c.trim()); return w ? `<i class="v-w" style="--k:var(--${w.colour}-m)">${w.code}</i>` : ''; }).join('');
+    const sl = () => [...document.querySelectorAll('#deck > .slide')];
+    const no = (id) => sl().findIndex((s) => s.id === id) + 1;
+    const inCh = (cid) => sl().filter((s) => s.dataset.ch === cid);
+
+    function contents() {
+      const ck = (cid) => CHECKIN.filter((x) => x.ch.includes(cid)).map((x) => `<em title="${esc(x.t)}">Check-In ${esc(x.code)}</em>`).join('');
+      $('#mpGrid').innerHTML = CHAPTERS.filter((c) => typeof c.n === 'number').map((c, k) => `<article class="mp-ch rv" style="--d:${3 + k}">
+          <header><b>${c.n}</b><span>${esc(c.name)}</span></header>
+          <div class="mp-tags">${c.code ? `<i>Brief ${esc(c.code)}</i>` : ''}${ck(c.id)}</div>
+          <p>${esc(c.q)}</p>
+          <ol>${inCh(c.id).map((s) => `<li><button type="button" data-gs="${s.id}"><em>${no(s.id)}</em>${esc(s.dataset.title)}</button></li>`).join('')}</ol></article>`).join('');
+      $('#mpCheck').innerHTML = `<div class="mp-tools"><span class="mp-appx">Appendix: ${inCh('appx').map((s) => `<button type="button" data-gs="${s.id}">${esc(s.dataset.title)}</button>`).join(' · ')}</span>
+        <button type="button" class="tog" id="mpGloss">Glossary of terms</button><button type="button" class="tog" id="mpScore2">Scorecard map</button></div>`;
+      $('#mpScore2').addEventListener('click', () => extra.scorecard());
+      $('#mpGloss').addEventListener('click', () => { goId('s-fc'); setTimeout(() => { const b = $('#tab-glossary'); if (b) b.click(); }, 150); });
+    }
+
+    function grow() { /* v16: the growth callout is built by the v16:grow module */ }
+
+    function screenLegend() {
+      const H = SCORE_HOW.round2;
+      $('#r2Foot').innerHTML = `<div class="r2-key"><span class="r2-k1"><b>Each cell</b> = five team scores, 1–5 each, from public evidence (bars, left to right):</span>
+          ${H.q.map(([k], i) => `<span><em>${i + 1}</em>${esc(k)}</span>`).join('')}
+          <span class="r2-k2"><b>Pass</b> = 17+ of 25, with Fit and Access at least 3${citeHtml('b133v2')}</span></div>
+        <p class="r2-sponsor">${esc(ROUND2.sponsorCheck)}</p>`;
+      // label the five bars on the first cell only, so the reader learns the code once
+      const first = $('#r2Matrix .r2c');
+      if (first && !first.querySelector('.r2c-lab')) first.insertAdjacentHTML('beforeend', `<span class="r2c-lab" aria-hidden="true">${ROUND2.criteria.map((c) => `<i>${esc(c.short)}</i>`).join('')}</span>`);
+    }
+
+    function interview() {
+      const ST = (n) => (/match/.test(n) ? 'found' : n === 'Parked' ? 'park' : n === 'Not started' ? 'new' : 'on');
+      const P = Object.fromEntries(PERSONAS.map((p) => [p.code, p]));
+      const indep = PIPELINE.rows.filter((r) => r.kind !== 'Sponsor').length;
+      const kinds = [['Sponsor', 'sponsor'], ['Both', 'both'], ['Independent', 'independent']].map(([k, c]) => [k, c, PIPELINE.rows.filter((r) => r.kind === k).length]);
+      const maxC = Math.max(...PIPELINE.convs.map((c) => c[1]));
+      const F = PIPELINE.found;
+      const box = $('#plBody');
+      box.className = 'iv rv';
+      box.innerHTML = `<ol class="iv-track">${PIPELINE.rows.map((r, i) => {
+          const p = P[r.p];
+          return `<li class="iv-c st-${ST(r.n)} rv" style="--d:${3 + i * 0.4}">
+          <button type="button" class="iv-b" ${p ? `data-p="${esc(r.p)}"` : 'disabled'} aria-label="${esc(r.p)}: ${esc(r.who)}${p ? '. Open the full persona' : ''}">
+            <header><em>${i + 1}</em><span class="iv-code">${esc(r.p)}</span><span class="arch">${p ? 'Archetype' : 'To draft'}</span></header>
+            ${p ? `<b class="iv-n">${esc(p.name)}</b>` : '<b class="iv-n">Persona to draft</b>'}
+            <p class="iv-who">${esc(r.who)}</p>
+            <div class="iv-w">${wChips(r.w)}</div>
+            <div class="iv-st"><span class="pl-st st-${ST(r.n)}">${esc(r.n)}</span>${r.found ? `<span class="iv-dots" title="${r.found} real ${r.found > 1 ? 'people' : 'person'} matched; names kept private">${'<i></i>'.repeat(r.found)}</span>` : ''}</div>
+            <div class="iv-ch"><span class="pl-k k-${r.kind.toLowerCase()}">${esc(r.kind)}</span></div>
+            <p class="iv-chx">${esc(r.ch)}</p>
+            <footer><small>Next</small>${esc(r.next)}</footer>
+          </button></li>`;
+        }).join('')}</ol>
+        <div class="iv-sum">
+          <div class="po-t"><b>${F.people} real people</b><span>matched to ${F.personas} of our ${F.of} written personas on ${esc(F.date.replace(' 2026', ''))}. Names stay in our private tracker; no one contacted yet.</span></div>
+          <div class="po-t"><b>~10</b><span>interviews. Many people speak to two wedges, so about this many conversations per wedge:</span>
+            <div class="po-cv">${PIPELINE.convs.map(([id, n]) => { const w = wd(id); return `<span style="--k:var(--${w.colour}-m)"><em>${w.code}</em><i><u style="width:${(n / maxC) * 100}%"></u></i><b>${n}</b></span>`; }).join('')}</div></div>
+          <div class="po-t"><b>${indep} of ${PIPELINE.rows.length}</b><span>reachable without a sponsor, so at least half of our interviews can be independent, as Studio 2 requires</span>
+            <div class="pl-bar">${kinds.map(([k, c, n]) => `<i class="k-${c}" style="flex:${n}">${n} ${k.toLowerCase()}</i>`).join('')}</div></div>
+          <div class="po-t po-go"><b>15 Dec</b><span>licence access confirmed and a named Applied Intuition contact</span><button type="button" class="tog" id="poRules">How we reach out and interview</button></div>
+        </div>`;
+      box.addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (b) personaSlide.open(P[b.dataset.p]); });
+      $('#poRules').addEventListener('click', () => { const d = $('#poDlg'); if (d) d.showModal(); else v14rules(); });
+    }
+    // the outreach-rules dialog from v14, built on demand
+    function v14rules() {
+      const d = document.createElement('dialog');
+      d.id = 'poDlg'; d.className = 'sc-dlg po-dlg'; d.setAttribute('aria-labelledby', 'poDlgH');
+      d.innerHTML = `<header><div><small>Who we will interview</small><h3 id="poDlgH">How we reach out, and how we interview</h3></div><button type="button" class="tog" data-close>Close</button></header>
+        <div class="po-rl"><section><h5>Reaching out</h5><ul>${PIPELINE.rules.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></section>
+        <section><h5>In the interview</h5><ul>${PLAN.rules.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></section></div>`;
+      document.body.appendChild(d);
+      d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+      d.showModal();
+    }
+
+    function gaps() {
+      const RC = ['#f87171', '#fbbf24', '#22d3ee', '#a78bfa'];
+      $('#riskCards').innerHTML = RISKS.map((r, k) => `<article class="rg3 rv" style="--d:${3 + k};--rc:${RC[k]}"><div class="rg-k">${esc(r.k)}</div><div class="rg-n">${esc(r.n)}</div><p>${esc(r.t)}</p>
+          <div class="rg-act"><small>What we do · by ${esc(r.by)}</small><p>${esc(r.act)}</p></div></article>`).join('');
+      $('#gpBody').innerHTML = `<div class="rg-line"><h5>Done since 10 Nov</h5><ul>${DONE.map(([k, t, d]) => `<li class="done"><b>${esc(k)}</b>${esc(t)}<em>${esc(d)}</em></li>`).join('')}</ul></div>
+        <div class="rg-line"><h5>Smaller gaps we are closing</h5><ul>${GAPS.map(([k, , a, d]) => `<li><b>${esc(k)}</b>${esc(a)}<em>${esc(d)}</em></li>`).join('')}</ul></div>`;
+    }
+
+    function society() {
+      const n = $('.so2-note'); if (n) n.innerHTML = `<b>${esc(SOCIETY.summary)}</b> ${esc(SOCIETY.note)}`;
+    }
+
+    function dossierAlt() {
+      // W1's dossier: what today's tools show, what they miss, and what W1 adds (general terms)
+      // v16: the dossier slide renders this itself (DOSSIERS[].story.today), so nothing to add
+      if (!$('#dpBody')) return;
+      const add = () => {
+        const wk = $('#dpBody .ds-case .wk');
+        if (!wk || wk.dataset.v15) return;
+        wk.dataset.v15 = '1';
+        wk.innerHTML = `<h4>What they use today, and what it misses</h4><table class="alt"><thead><tr><th>Today</th><th>Shows</th><th>Misses</th></tr></thead><tbody>${ALTERNATIVES.map(([a, b, c]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td><td>${esc(c)}</td></tr>`).join('')}</tbody></table><p class="alt-add">${esc(ALT_ADDS)}</p>`;
+      };
+      new MutationObserver(() => { if ($('#doPanel').getAttribute('aria-labelledby') === 'dt-ml') add(); }).observe($('#dpBody'), { childList: true });
+      add();
+    }
+
+    function titles() {
+      // long action titles drop to a smaller size so they stay on one or two lines
+      $$('.head .title').forEach((t) => t.classList.toggle('long', t.textContent.trim().length > 48));
+    }
+    function build() { contents(); grow(); screenLegend(); interview(); gaps(); society(); dossierAlt(); titles(); }
+    return { build };
+  })();
 
   // =================================================================== v3 · READING MODE
   // A responsive, scrolling document generated from the same data: works on
   // phones and small laptops, prints to PDF, and needs no 1600×900 stage.
+  let reader18 = () => {};   // v18: reading-mode fixes, set by the v18:asks module
   const reader = (() => {
     const root = $('#reader');
     let built = false;
@@ -2521,22 +3124,24 @@
     const ul = (arr, cls = '') => `<ul class="${cls}">${arr.map((t) => `<li>${rich(t)}</li>`).join('')}</ul>`;
     function build() {
       const who = [TEAM.name, TEAM.university].filter(Boolean).join(' · ');
-      const toc = [['r-exec', 'Summary'], ['r-why', 'Why SDVs'], ['r-eco', 'Ecosystem'], ['r-vc', 'Value chain'], ['r-grow', 'Growth'], ['r-ws', 'Round 1'], ['r-bmc', 'Business models'], ['r-round2', 'Round 2'], ['r-evolve', 'What changed'], ['r-dossier', 'Candidates'], ['r-people', 'Personas'], ['r-next', 'Risks & plan'], ['r-audit', 'Evidence']];
+      const toc = [['r-exec', 'Summary'], ['r-map', 'Contents'], ['r-why', '1 Market'], ['r-eco', 'Ecosystem'], ['r-chain', 'Value chain map'], ['r-vc', 'Value chain'], ['r-grow', 'Growth'], ['r-bmc', '2 Business models'], ['r-evolve', '3 Where we fit'], ['r-people', 'Personas'], ['r-wedges', '4 Wedges'], ['r-pipeline', '5 Outreach'], ['r-society', 'Society'], ['r-gaps', 'Risks & gaps'], ['r-asks', 'Questions'], ['r-ws', 'Appendix'], ['r-audit', 'Evidence']];
       const tg = DOSSIERS.filter((d) => d.focus);
       let h = `<nav class="r-toc" aria-label="Contents">${toc.map(([id, t]) => `<a href="#${id}" data-r="${id}">${t}</a>`).join('')}</nav><div class="r-wrap">`;
 
       // cover
-      h += `<header class="r-cover" id="r-top"><div class="r-k">${esc(TEAM.program)} · ${esc(TEAM.track)} · B-1.3.1 to B-1.3.3</div>${who ? `<div class="r-team">${esc(who)}</div>` : ''}
+      h += `<header class="r-cover" id="r-top"><div class="r-k">${esc(TEAM.program)} · ${esc(TEAM.track)} · Check-In 1 (B-1.3.1 to B-1.3.3) · Studio 1 (B-2.3.1 to B-2.3.4)</div>${who ? `<div class="r-team">${esc(who)}</div>` : ''}
         <h1>${esc(EXEC.thesis)}</h1><p class="r-lead">${esc(EXEC.sub)}</p>
-        <div class="r-stats"><div><b>9</b>actor groups</div><div><b>8</b>value-chain layers</div><div><b>${CLAIMS.length}</b>claims audited</div><div class="hl"><b>2</b>candidates for customer discovery</div></div>
-        <p class="r-asof">Market research ${esc(TEAM.asOf)} · company screen ${esc(ROUND2.date)} · <button class="r-present" type="button">Present fullscreen ▸</button></p></header>`;
+        <div class="r-stats"><div><b>8</b>value-chain layers mapped</div><div><b>15</b>company tests: 5 ideas × 3 companies</div><div class="hl"><b>3</b>wedges to test in Studio 2</div></div>
+        <p class="r-map"><b>How it is organized:</b> five chapters that follow the Studio 1 brief, then an appendix. <a href="#r-map">See the contents and the Check-In map</a>.</p>
+        <p class="r-asof">${esc(TEAM.submission)} · as of ${esc(TEAM.updated)} <button class="r-present" type="button">Present fullscreen ▸</button></p></header>`;
+
 
       // executive summary
-      h += sec('r-exec', 'Executive summary', 'The opening is the work every OEM must finish before launch',
+      h += sec('r-exec', 'Executive summary', 'Our opening is the evidence work every OEM must finish before launch',
         `<p class="r-bl">${esc(EXEC.bottomLine)}</p><div class="r-facts">${EXEC.facts.map((f) => `<div><b>${esc(f.v)}</b><span>${rich(f.t)}</span></div>`).join('')}</div>
-         <h3>Two candidates</h3><ol class="r-targets">${tg.map((d) => `<li style="${cv(d.colour)}"><a href="#r-dossier-${d.id}"><b>${esc(d.title)}</b></a><span>${esc(d.role)} · ${d.r2[0][1]}/25 with ${esc(d.r2[0][0])} · ${esc(d.short)} · confidence ${esc(d.confidence.level.toLowerCase())}</span></li>`).join('')}</ol>
-         <p class="r-note">Our first screen pointed to HIL, zonal and OTA. Testing them against real companies dropped zonal and OTA and narrowed HIL. <a href="#r-evolve">See how our thinking changed.</a></p>
-         <h3>First claims we test</h3><ol>${EXEC.tests.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>`);
+         <h3>Three wedges for customer discovery</h3><ol class="r-targets">${WEDGES.list.map((w, k) => `<li style="${cv(w.colour)}"><a href="#r-wedge-${w.id}"><b>${esc(w.code)} · ${esc(w.name)}</b></a><span>${esc(w.tag)} · ${esc(w.from)} · DFV ${wedgeSlide.pct()[k]}% · confidence low</span></li>`).join('')}</ol>
+         <p class="r-note"><b>Weakest:</b> ${esc(WEDGES.weakestShort)} Our first screen pointed to HIL, zonal and OTA; testing them against real companies dropped zonal and OTA and narrowed HIL. <a href="#r-evolve">How we narrowed.</a></p><p class="r-note">${esc(EXEC.howToRead)}</p>
+         <h3>First claim we test for each wedge</h3><ol>${EXEC.tests.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>`);
 
       // why
       h += sec('r-why', 'Why the market is changing', 'Why companies are betting on SDVs',
@@ -2579,28 +3184,28 @@
               <h5>What winning looks like</h5>${ul(l.winning)}<p class="r-dim"><b>KPIs:</b> ${esc(l.kpis)}</p>
               <h5>Moats &amp; growth drivers</h5>${ul(l.moats)}
               <h5>Critical, and where competition is low</h5>${ul(l.critical)}${l.critPocket ? pocket(l.critPocket) : ''}
-              <h5>Engineering pain points</h5>${ul(l.pain)}</details></article>`;
+              <h5>Engineering pain points</h5>${ul(l.pain)}${LAYER_FIT[l.id] ? `<p class="r-dim"><b>Where our skills fit:</b> ${esc(LAYER_FIT[l.id])}</p>` : ''}</details></article>`;
         }).join('')}</div>`,
-        'Competition ratings and open pockets are team hypotheses. Lead and 2nd mark our current candidates; dropped marks earlier targets.');
+        'Competition ratings and open pockets are team hypotheses. W1 and W2 mark where two of our wedges sit (W3 sits with W1 in the ADAS layer); dropped marks earlier targets.');
 
       // growth
       h += sec('r-grow', 'Value capture', 'Where the money grows',
         `<div class="r-pools">${POOLS.slice().sort((a, b) => b.to - a.to).map((p) => `<div class="r-pool"><span class="r-pn">${esc(p.name)} <small>${esc(p.years)} · ${esc(COMP_LABEL[layerById(p.layer).comp].toLowerCase())}</small></span>
             <span class="r-pt"><i style="left:${(p.from / 55) * 100}%;width:${((p.to - p.from) / 55) * 100}%"></i></span><span class="r-pv">${p.approx ? '~' : ''}$${p.from}B → <b>${p.approx ? '~' : ''}$${p.to}B</b> · ${p.cagr.toFixed(1)}%/yr${p.computed ? ' (computed)' : ''}</span></div>`).join('')}</div>
-         <p class="r-note">Every pool ends in 2035, so end values compare like with like; start years differ (2025 or 2030). Source: McKinsey${citeHtml('mck')}. All four sit in layers we rate crowded; our candidates are evidence work beside them, not rivals in them. McKinsey gives no comparable pool for telematics, data or OTA.</p>
+         <p class="r-note">Every pool ends in 2035, so end values compare like with like; start years differ (2025 or 2030). Source: McKinsey${citeHtml('mck')}. All four sit in layers we rate crowded; our wedges are evidence work beside them, not rivals in them. McKinsey gives no comparable pool for telematics, data or OTA.</p>
          <div class="r-cards c2">
           <article><h4>Every month: telematics, data &amp; cloud</h4><p>Smaller, but still growing: GM guides OnStar to ~$3.1B in 2026, +15%${citeHtml('gm-q1')}; Samsara’s ARR is up 30% a year${citeHtml('samsara')}.</p></article>
-          <article><h4>Integration and V&amp;V: 11.4%/yr</h4><p>The fastest-growing slice of auto software spend, in McKinsey’s cut by activity rather than domain${citeHtml('mck')}. Both of our current candidates are validation work.</p></article></div>`,
+          <article><h4>Integration and V&amp;V: 11.4%/yr</h4><p>The fastest-growing of McKinsey’s top-level auto software segments, growing 11.4% a year through 2035, about 2.5 times the 4.5% of the whole software and electronics market${citeHtml('mck')}. Split by function instead, ADAS software grows faster, in a crowded layer. All three of our wedges are validation work.</p></article></div>`,
         'The biggest pools are per-vehicle software and compute, in crowded layers; recurring services are smaller but growing.');
 
       // whitespace
-      const quad = (fx) => DOTS.filter(fx).map((d) => `<li style="${cv(d.colour)}">${d.cand ? `<b>${candMark(d.cand)}</b> ` : ''}${esc(d.label)}</li>`).join('');
-      h += sec('r-ws', 'Round 1 · Cross-layer synthesis', 'Four problem-space hypotheses worth testing',
+      const quad = (fx) => DOTS.filter(fx).map((d) => `<li style="${cv(d.colour)}">${d.cand ? '<b>★</b> ' : ''}${esc(d.label)}</li>`).join('');
+      h += sec('r-ws', 'Round 1 · Cross-layer synthesis', 'Round 1 pointed to four whitespace pockets',
         `<div class="r-quads"><div class="ws"><h4>Engineering whitespace</h4><small>critical, fragmented</small><ul>${quad((d) => d.y >= 0.5 && d.x < 0.5)}</ul></div>
           <div><h4>Crowded core</h4><small>critical, crowded</small><ul>${quad((d) => d.y >= 0.5 && d.x >= 0.5)}</ul></div>
           <div><h4>Unproven</h4><small>less critical, fragmented</small><ul>${quad((d) => d.y < 0.5 && d.x < 0.5)}</ul></div>
           <div><h4>Commodity</h4><small>less critical, crowded</small><ul>${quad((d) => d.y < 0.5 && d.x >= 0.5)}</ul></div></div>
-         <div class="r-cards c2">${CANDIDATES.map((c) => `<article style="${cv(c.colour)}" class="${c.screened ? 'r-scr' : ''}"><h4>${c.screened ? '✕' : c.n + '.'} ${esc(c.title)} ${c.target ? `<em>Round 1 target #${c.target}</em>` : c.screened ? '<em>screened out in Round 1</em>' : ''}</h4><p>${rich(c.text)}</p><p class="r-dim"><b>Personas:</b> ${esc(c.personas)}</p><p><b>${esc(c.now)}</b></p></article>`).join('')}</div>`,
+         <div class="r-cards c2">${CANDIDATES.map((c) => `<article style="${cv(c.colour)}" class="${c.screened ? 'r-scr' : ''}"><h4>${esc(c.title)} ${c.screened ? '<em>cut in Round 1</em>' : ''}</h4><p>${rich(c.text)}</p><p class="r-dim"><b>Personas:</b> ${esc(c.personas)}</p><p><b>${esc(c.now)}</b></p></article>`).join('')}</div>`,
         'Placed by criticality to launch and competitive intensity: team assessments, not measurements.');
 
       // funnel + scores
@@ -2608,93 +3213,106 @@
         `<ol class="r-funnel">${FUNNEL.map((f) => `<li><b>${esc(String(f.n))}</b> ${esc(f.label)} <small>${esc(f.stage)} · ${esc(f.note)}</small></li>`).join('')}</ol>
          <div class="r-scroll"><table class="r-table"><thead><tr><th>Position</th>${SCREEN.criteria.map((c) => `<th>${esc(c.label)}<small>${c.w}%</small></th>`).join('')}<th>Feasibility</th><th>Market</th><th>Priority</th></tr></thead>
          <tbody>${ranking().map(({ p, f, pr }, i) => `<tr class="${i < 3 ? 'top' : ''}"><td>${i + 1}. ${esc(p.name)}${SHORTLISTED.has(p.id) ? ' ★' : ''}</td>${SCREEN.criteria.map((c) => `<td>${p.s[c.id]}</td>`).join('')}<td><b>${f.toFixed(2)}</b></td><td>${p.market.toFixed(1)}</td><td><b>${pr.toFixed(1)}</b></td></tr>`).join('')}</tbody></table></div>
-         <p class="r-note">★ shortlisted in B-1.3.1. All seven open pockets were re-scored, so the shortlist could be overturned. ${rich(SCREEN.note)} ${esc(SCREEN.capabilities)}</p>
+         <p class="r-note">★ shortlisted in B-2.3.1. All seven open pockets were re-scored, so the shortlist could be overturned. ${rich(SCREEN.note)} ${esc(SCREEN.capabilities)}</p>
          <h3>How market attractiveness was judged</h3><p>${esc(SCREEN.marketNote)}</p>
          <div class="r-scroll"><table class="r-table r-market"><thead><tr><th>Position</th><th>Criticality to launch or approval</th><th>Competition</th><th>Market</th></tr></thead>
          <tbody>${ranking().map(({ p }) => `<tr><td>${esc(p.name)}</td><td><b>${esc(p.crit[0])}</b>: ${esc(p.crit[1])}</td><td><b>${esc(p.comp[0])}</b>: ${esc(p.comp[1])}</td><td>${p.market.toFixed(1)}</td></tr>`).join('')}</tbody></table></div>
          <h3>How sensitive is the ranking?</h3><p class="r-robust">${sensitivityHtml(sensitivity())}</p>`,
-        'Priority = team feasibility (skill, assets, prototype, access, edge) × market attractiveness from the B-1.3.1 map.');
+        'Priority = team feasibility (skill, assets, prototype, access, edge) × market attractiveness from the B-2.3.1 map.');
 
-      // v7: business models, company screen, how the thinking changed
-      h += sec('r-bmc', 'B-1.3.2 · Incumbent business models', 'Then we studied how real companies make money',
-        `<div class="r-cards c3">${BMCS.map((b) => `<article><h4>${esc(b.name)} <em>${esc(b.result)}</em></h4><p class="r-dim">${esc(b.what)}${citeHtml(b.src)}</p>
+      // v7: business models, company screen, how the thinking changed (v16: two canvases, sources behind a fold)
+      h += sec('r-bmc', 'B-2.3.2 · Incumbent business models', 'How two incumbents make money',
+        `<div class="r-cards c2">${BMC_PICK.map((id) => BMCS.find((b) => b.id === id)).map((b) => { const c = BMC_V16.cards[b.id], src = BMC_SOURCES[b.id]; return `<article><h4>${esc(b.name)}: ${esc(c.head[0].toLowerCase() + c.head.slice(1))}</h4><p class="r-dim">${esc(b.what)}</p>
+            <p>Where it sells on the organizers’ value chain: ${(BMC_STAGES[b.id] || []).map((n) => `stage ${n}, ${esc(CHAIN.stages[n - 1].name)}`).join('; ')}.</p>
             <p>${b.stats.map(([v, t]) => `<b>${esc(v)}</b> ${esc(t)}`).join(' · ')}</p>
-            <h5>How it makes money</h5>${ul(b.money.map(([g, t]) => `${t} (${({ core: 'core', growth: 'growth', future: 'future bet' })[g]})`))}
-            <h5>What protects it</h5><p>${esc(b.moat)}</p><p class="r-dim">${esc(b.watch)}</p>
-            <h5>What it taught us</h5><p>${esc(b.lesson)}</p><p><a href="${esc(b.file)}">Full canvas (PDF)</a></p></article>`).join('')}</div>
-         <p class="r-note">${esc(BMC_NOTE)}</p>`,
-        'Three canvases showed us who already holds the work we had targeted, and what they still lack.');
+            <h5>How it makes money</h5>${ul(c.money.map(([g, t]) => `${t} (${g === 'now' ? 'main income today' : 'newer, growing'})`))}
+            <h5>What protects it</h5><p>${esc(c.moat)}</p><p class="r-dim">${esc(b.watch)}</p>
+            <h5>What it taught us</h5><p>${esc(c.lesson)}</p>
+            <details><summary>Sources (${src.length})</summary><ol>${src.map(([p, t, dt, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t || p)}</a> <span class="r-dim">${t ? `${esc(p)} · ` : ''}${esc(dt)}</span></li>`).join('')}</ol></details>
+            <p><a href="${esc(b.file)}">Full canvas (PDF)</a></p></article>`; }).join('')}</div>
+         <p class="r-note">${esc(BMC_NOTE)} ${esc(BMC_V16.also.lead)} <a href="${esc(BMC_V16.also.file)}">${esc(BMC_V16.also.label)}</a>.</p>`,
+        'Two companies at different stages of the value chain. Why these two: both are where our wedges would sell or plug in. dSPACE sponsors the challenge; Applied Intuition does not, so it tests whether we can reach a company on our own.');
 
       const co = ROUND2.companies;
-      h += sec('r-round2', 'Round 2 · 26 Oct · Feasibility against real companies', 'Tested against real companies, 3 of 15 pairs pass',
+      h += sec('r-round2', 'Round 2 · 26 Oct · Feasibility against real companies', 'Tested against real companies, 3 of 15 company tests pass',
         `<div class="r-scroll"><table class="r-table"><thead><tr><th>Position</th>${co.map((c) => `<th>${esc(c.name)}</th>`).join('')}</tr></thead>
          <tbody>${ROUND2.positions.map((p) => `<tr><td><b>${esc(p.name)}</b><br><small>${esc(p.sub)}</small></td>${co.map((c) => { const x = r2Pair(p.id, c.id); return `<td><b>${r2Total(x)}</b> of 25<br><small>${esc(x.label)}</small></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
          <p class="r-note">${esc(ROUND2.rule)} ${esc(ROUND2.notes)}${citeHtml('b133v2')}</p>
-         <h3>All 15 pairs, and what decides each</h3>
-         <div class="r-scroll"><table class="r-table"><thead><tr><th>Pair</th>${ROUND2.criteria.map((c) => `<th>${esc(c.short)}</th>`).join('')}<th>Total</th><th>What decides it</th></tr></thead>
+         <h3>All 15 company tests, and what decides each</h3>
+         <div class="r-scroll"><table class="r-table"><thead><tr><th>Company test</th>${ROUND2.criteria.map((c) => `<th>${esc(c.short)}</th>`).join('')}<th>Total</th><th>What decides it</th></tr></thead>
          <tbody>${ROUND2.positions.flatMap((p) => co.map((c) => ({ p, c, x: r2Pair(p.id, c.id) }))).sort((a, b) => r2Total(b.x) - r2Total(a.x)).map(({ p, c, x }) => `<tr><td>${esc(p.name)} × ${esc(c.name)}</td>${x.s.map((v) => `<td>${v}</td>`).join('')}<td><b>${r2Total(x)}</b></td><td>${esc(x.decide)}${x.margin ? ` ${esc(x.margin)}` : ''}</td></tr>`).join('')}</tbody></table></div>`,
         'Can we do the work, can we reach them, and what can we add that they lack?');
 
-      const evo = ranking().map((x, i) => ({ id: x.p.id, rank: i + 1, name: x.p.name }));
-      h += sec('r-evolve', 'How our thinking changed', 'New evidence changed our answer',
-        `<ol class="r-time">${EVOLUTION.timeline.map((t) => `<li><b>${esc(t.d)}</b> ${esc(t.t)}</li>`).join('')}</ol>
-         <div class="r-scroll"><table class="r-table"><thead><tr><th>Round 1 · 5 Oct</th><th>After Round 2 · 26 Oct</th><th>What we learned</th></tr></thead>
-         <tbody>${evo.map((o) => { const e = EVOLUTION.ends.find((x) => x.from === o.id), s = EVOLUTION.stories[o.id]; return `<tr><td>#${o.rank} ${esc(o.name)}</td><td><b>${esc(e.tag)}</b>: ${esc(e.title)}</td><td>${esc(s.learned)} <small>${esc(s.caveat)}</small></td></tr>`; }).join('')}</tbody></table></div>
-         <h3>Why the reasoning changed</h3><ol>${EVOLUTION.why.map((w) => `<li><b>${esc(w.t)}.</b> ${esc(w.d)}</li>`).join('')}</ol>
+      // v16: no dates, scores or ranks; one plain reason per idea, then the story behind it
+      h += sec('r-evolve', 'How we narrowed', 'Two ideas survived the company check; W3 came after',
+        `<p><b>Team fit</b>, what we are good at: HIL test benches, CAV perception work, and verification research we reach through our faculty advisor. <b>Real-company check</b> against dSPACE, Applied Intuition and Mobileye: does one already do it, could we reach them, and would they pull our work?</p>
+         <div class="r-scroll"><table class="r-table"><thead><tr><th>Idea from our value chain map</th><th>What happened</th><th>Why</th></tr></thead>
+         <tbody>${NARROW.rows.map((r) => `<tr><td>${esc(r.name)}</td><td><b>${esc(r.fate)}</b></td><td>${esc(r.why)}. <small>${esc(r.learned)} ${esc(r.more)}</small></td></tr>`).join('')}
+         <tr><td>Added afterwards</td><td><b>W3</b></td><td>${esc(WEDGES.list.find((w) => w.id === 'w3').name)}: same focus area; not yet checked against companies.</td></tr></tbody></table></div>
+         <h3>Why the answer changed</h3><ol>${NARROW.why.map(([t, d]) => `<li><b>${esc(t)}.</b> ${esc(d)}</li>`).join('')}</ol>
          <div class="r-cards c2"><article><h4>What stayed the same</h4>${ul(EVOLUTION.stayed)}</article><article><h4>What we still don’t know</h4>${ul(EVOLUTION.unknown)}</article></div>
          <p class="r-note">${esc(EVOLUTION.caution)}</p>`,
-        'We kept the first answer on the record. It was reasonable on what we knew on 5 Oct, and here is what moved us.');
+        'Each open pocket from our value chain map was screened for team fit, then checked against dSPACE, Applied Intuition and Mobileye.');
 
       // dossiers
-      h += sec('r-dossier', 'Candidates and earlier targets', 'Two candidates, each with a way to be wrong',
+      h += sec('r-dossier', 'B-2.3.3 · Wedge dossiers', 'What today’s tools miss, and where W1 and W2 come in',
         DOSSIERS.map((d, di) => {
-          const p = d.focus ? null : screenPos(d.id);
-          const first = !d.focus && DOSSIERS[di - 1].focus ? '<h3 class="r-oldh">Earlier targets, kept on record</h3><p class="r-dim">Round 1 dossiers as written on 5 Oct, each with what changed.</p>' : '';
+          const first = !d.focus && DOSSIERS[di - 1].focus ? '<h3 class="r-oldh">Earlier targets, kept on record</h3><p class="r-dim">Our first four targets, each with why it was dropped or narrowed.</p>' : '';
           return `${first}<article class="r-dos${d.screened ? ' r-scr' : ''}" id="r-dossier-${d.id}" style="${cv(d.colour)}">
             <h3>${d.focus ? esc(d.role) : d.screened ? 'Screened out in Round 1' : 'Round 1 #' + d.rank} · ${esc(d.title)}</h3>
-            <p class="r-dim">${d.focus ? d.r2.map(([n, s, , t]) => `${esc(n)} ${s}/25 (${esc(t)})`).join(' · ') : `Feasibility ${feas(p).toFixed(2)}/5 × market ${p.market.toFixed(1)} = priority ${(feas(p) * p.market).toFixed(1)}`} · evidence confidence: <b>${esc(d.confidence.level)}</b>. ${esc(d.confidence.why)}</p>
-            ${d.was ? `<p class="r-changed"><b>What changed in Round 2: ${esc(d.was.status.toLowerCase())}.</b> ${esc(d.was.text)} ${esc(d.was.reopen)}</p>` : ''}
+            <p class="r-dim">Evidence confidence: <b>${esc(d.confidence.level)}</b>. ${esc(d.confidence.why)}</p>
+            ${d.was ? `<p class="r-changed"><b>What changed in Round 2: ${esc(d.was.status.toLowerCase())}.</b> ${esc(d.record ? d.record.line : d.was.text)} ${esc(d.was.reopen)}</p>` : ''}
             <p>${rich(d.problem)}</p><p><b>${d.screened ? 'Why screened out' : 'Our edge'}:</b> ${rich(d.edge)}</p>
             ${d.screened ? '' : `<dl class="r-who"><dt>Users</dt><dd>${esc(d.users)}</dd><dt>Budget owners</dt><dd>${esc(d.budget)}</dd><dt>Gatekeepers</dt><dd>${esc(d.gate)}</dd><dt>Influencers</dt><dd>${esc(d.influence)}</dd><dt>Workaround today</dt><dd>${esc(d.workaround)}</dd></dl>`}
-            <div class="r-ev"><div><h5 class="for">Evidence for</h5>${ul(d.forE)}</div><div><h5 class="against">Evidence against</h5>${ul(d.against)}</div></div>
-            ${d.screened ? '' : `<div class="r-ev"><div><h5>First test</h5><p>${esc(d.first)}</p><h5>We drop it if</h5>${ul(d.kill)}</div><div><h5>Open commercial questions → B-1.3.4</h5>${ul(d.biz)}</div></div>`}
+            <div class="r-ev"><div><h5 class="for">Evidence for</h5>${ul(d.forE)}</div><div><h5 class="against">Evidence against</h5>${ul(d.against.filter((t) => !/ of 25|scores only/.test(t)))}</div></div>
+            ${d.screened ? '' : `<div class="r-ev"><div><h5>First test</h5><p>${esc(d.first)}</p><h5>We drop it if</h5>${ul(d.story ? d.story.drop : d.kill)}</div><div><h5>Open commercial questions</h5>${ul(d.biz)}</div></div>`}
           </article>`;
         }).join(''),
-        'Confidence rubric: High needs external interviews and primary data, so no target can be High before Studio 1.');
+        'Confidence rubric: High needs external interviews and primary data, so nothing can be above Low before Studio 2 interviews.');
 
-      h += sec('r-people', 'B-1.3.3 · Engineering stakeholders', 'Six people we must convince',
-        `<div class="r-cards c2">${PERSONAS.map((p) => `<article><h4>${esc(p.name)} <em>${esc(p.code)} · ${esc(p.title)} · ${esc(p.company)}</em></h4><p><b>${esc(p.tag)}, interview #${p.rank}.</b> ${esc(p.role)}</p><p class="r-persona-q">“${esc(p.quote)}”</p><p><a href="${esc(p.img)}">Full persona card</a></p></article>`).join('')}</div>
+      h += sec('r-people', 'B-2.3.3 · Engineering personas', 'Six personas: fictional archetypes of the engineers we will interview',
+        `<div class="r-cards c2">${PERSONAS.map((p) => `<article><h4>${esc(p.code)} · ${esc(p.title)} <em>${esc(p.company)} · fictional archetype</em></h4><p><b>${esc(p.tag)}, interview #${p.rank}.</b> ${esc(p.role)}</p><p class="r-persona-q">“${esc(p.quote)}” <small>(imagined quote)</small></p><p><a href="${esc(p.img)}">Full persona card</a></p></article>`).join('')}</div>
          <p class="r-note">Every persona is a fictional archetype, not a real person, and every quote is illustrative. These replace the P1–P8 persona codes from Round 1. ${esc(PERSONA_INSIGHTS.map((x) => x.t + ': ' + x.d).join(' '))}${citeHtml('b133v2')}</p>`,
         'Ranked by who decides and who we can reach first.');
 
-      // risks + plan
-      h += sec('r-next', 'Risks & research plan', 'What could prove us wrong, and how we will find out',
-        `<div class="r-cards c4">
-          <article><h4>Execution</h4><b class="r-big">€2.4B</b><p>lost by VW’s Cariad in 2023, and again in 2024${citeHtml('cariad')}.</p></article>
-          <article><h4>Execution</h4><b class="r-big">FNV4</b><p>Ford scrapped its next zonal architecture in 2025${citeHtml('ford')}.</p></article>
-          <article><h4>Willingness to pay</h4><b class="r-big">30–40%</b><p>of Super Cruise owners keep paying after the 3 included years${citeHtml('gm-q4')}.</p></article>
-          <article><h4>Privacy</h4><b class="r-big">Opt-in</b><p>The FTC’s Jan 2026 GM order makes consent the gate for data revenue${citeHtml('ftc')}.</p></article></div>
-         <p class="r-note"><b>Our biggest risk:</b> formal ML evidence is absent, but no one has asked for it yet. <b>First claims we test:</b> ${esc(EXEC.tests.join(' '))}</p><h3>Studio 1 interview order</h3><ol>${PLAN.order.map((o) => `<li><b>${esc(o.who)}</b>: ${esc(o.why)}</li>`).join('')}</ol>
-         <p><b>Aim:</b> ${esc(PLAN.aim)}. <b>Rules:</b> ${esc(PLAN.rules.join(' · '))}.</p><p class="r-note">${esc(PLAN.after)}</p>`);
+      h += wedgeSlide.readerHtml(sec);
+
+      h += extra.readerRest(sec);
 
       // audit
       const COLORS = { verified: '#22c55e', corrected: '#f59e0b', forecast: '#a78bfa', estimate: '#38bdf8', hypothesis: '#94a3b8' };
       const cnt = fc.counts;
       h += sec('r-audit', 'Method & evidence appendix', 'Every material claim, audited and classified',
-        `<p>${CLAIMS.length} market claims audited against ${cnt.nSrc} sources on ${esc(TEAM.asOf)}: <b>${cnt.nVC}</b> verified or corrected; <b>${cnt.nFlag}</b> flagged as forecast, estimate, survey or hypothesis; <b>${OPEN_ITEMS.length}</b> items still need a manual check. <a href="fact-check-report.html">Full audit report</a>. The 26 Oct company screen and the BMCs have their own source lists and were not part of this audit.</p>
-         <h3>Still to confirm by hand</h3><ol>${OPEN_ITEMS.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>
-         <h3>Claims</h3><div class="r-claims">${CLAIMS.map((c) => { const s = SOURCES[c.src]; return `<div class="r-claim" style="--k:${COLORS[c.status]}"><span class="r-badge">${esc(STATUS[c.status].label)}</span><div><small>${esc(c.slide)}</small><p>${esc(c.claim)}</p>${c.v1 ? `<p class="r-v1">v1: ${esc(c.v1)}</p>` : ''}${c.pending ? `<p class="r-pend">To confirm: ${esc(c.pending)}</p>` : ''}<p class="r-src">[${srcNum(c.src)}] ${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.pub)}</a>` : esc(s.pub)} · ${esc(s.date)}</p></div></div>`; }).join('')}</div>
+        `<p>${CLAIMS.length} market claims audited against ${cnt.nSrc} sources on ${esc(TEAM.asOf)}: <b>${cnt.nVC}</b> verified or corrected and <b>${cnt.nFlag}</b> labelled as forecasts, estimates or team hypotheses (${cnt.nVC + cnt.nFlag} in all). <a href="fact-check-report.html">Full audit report</a>. The business model canvases have their own source lists and were not part of this audit.</p>
+         <h3>Claims</h3><div class="r-claims">${CLAIMS.map((c) => { const s = SOURCES[c.src]; return `<div class="r-claim" style="--k:${COLORS[c.status]}"><span class="r-badge">${esc(STATUS[c.status].label)}</span><div><small>${esc(c.slide)}</small><p>${esc(c.claim)}</p><p class="r-src">[${srcNum(c.src)}] ${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.pub)}</a>` : esc(s.pub)} · ${esc(s.date)}</p></div></div>`; }).join('')}</div>
          <h3>Sources</h3><ol class="r-sources">${SRC_IDS.map((id) => { const s = SOURCES[id]; return `<li id="r-src-${id}"><b>${esc(s.pub)}</b>, ${esc(s.title)} (${esc(s.date)}; ${esc(KIND[s.kind])})${s.url ? `. <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url.replace(/^https?:\/\//, '').slice(0, 70))}${s.url.length > 78 ? '…' : ''}</a>` : ''}</li>`; }).join('')}</ol>
          <h3>Glossary</h3><dl class="r-gloss">${GLOSSARY.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl>`);
 
       const vers = VERSION.showOlder ? `Versions: <b>v${VERSION.n}</b> (this)${VERSION.older.map(([t, u]) => ` · <a href="${esc(u)}">${t}</a>`).join('')}. ` : '';
       h += `<footer class="r-foot"><p>${vers}Logos are trademarks of their owners, shown for identification only. Public sources only; no OEM data (B-1.2).</p></footer></div>`;
+      h += v13.readerChain(sec);
       root.innerHTML = h;
+      { const ws = $('#r-ws', root); if (ws) ws.insertAdjacentHTML('beforeend', v13.readerSbom()); }
+      // v12: same chapter order and labels as the slides
+      const wrap = $('.r-wrap', root), foot = $('.r-foot', root);
+      const map = $('#r-map', root);
+      if (!map) { const tmp = document.createElement('div'); tmp.innerHTML = extra.readerMap(sec); wrap.insertBefore(tmp.firstElementChild, $('#r-why', root)); }
+      const R_ORDER = ['r-exec', 'r-map', 'r-why', 'r-eco', 'r-chain', 'r-vc', 'r-grow', 'r-bmc', 'r-evolve', 'r-people', 'r-wedges', 'r-pipeline', 'r-society', 'r-gaps', 'r-asks', 'r-ws', 'r-dossier', 'r-audit'];
+      // v16: the company-score grid and Round 1 scoring are no longer part of the portfolio
+      ['r-round2', 'r-funnel'].forEach((id) => { const el = document.getElementById(id); if (el) el.remove(); });
+      R_ORDER.forEach((id) => { const el = document.getElementById(id); if (el) wrap.insertBefore(el, foot); });
+      R_ORDER.forEach((id) => {
+        const el = document.getElementById(id), sl = document.getElementById(id === 'r-audit' ? 's-fc' : id.replace(/^r-/, 's-'));
+        if (!el || !sl) return;
+        const c = chOf(sl);
+        if (c.id === 'intro') return;
+        $('.r-k', el).textContent = c.id === 'appx' ? `Appendix · ${sl.dataset.title}` : `Chapter ${c.n} · ${c.short || c.name} · ${sl.dataset.title}`;
+      });
       hydrateCites(root);
       // printing (and ?print=1 for PDF export) expands every layer's details
       const openAll = () => $$('details', root).forEach((d) => { d.open = true; });
       if (new URLSearchParams(location.search).get('print')) openAll();
-      window.addEventListener('beforeprint', () => { if (!mode.is('read')) mode.set('read'); openAll(); });
+      window.addEventListener('beforeprint', () => { if (EXPORT) return; if (!mode.is('read')) mode.set('read'); openAll(); });
       $('.r-present', root).addEventListener('click', () => mode.set('present', true));
       // highlight the current section in the contents bar
       const links = $$('.r-toc a', root);
@@ -2703,6 +3321,7 @@
       }), { rootMargin: '-30% 0px -60% 0px' });
       $$('.r-sec', root).forEach((s) => io.observe(s));
       built = true;
+      reader18();
     }
     return {
       show() { if (!built) build(); },
@@ -2754,7 +3373,8 @@
         const q = new URLSearchParams(location.search).get('mode');
         let saved = null;
         try { saved = localStorage.getItem(KEY); } catch (e) { /* storage unavailable */ }
-        if (q === 'read' || q === 'present') { userSet = true; set(q); }
+        if (EXPORT) { userSet = true; set('present'); }
+        else if (q === 'read' || q === 'present') { userSet = true; set(q); }
         else if (saved === 'read' || saved === 'present') { userSet = true; set(saved); }
         else set(tooSmall() ? 'read' : 'present');
         $('#btnMode').addEventListener('click', () => set(m === 'read' ? 'present' : 'read', true));
@@ -2766,6 +3386,731 @@
     };
   })();
 
+  // ------------------------------------------------------------------ v16 SLIDE MODULES
+  /* v16:chain start */
+  // Value chain stages: seven chevrons with two short rows on the slide. Clicking a stage
+  // grows a panel out of its column with all six of the organizers' rows for that stage.
+  V16.push(() => {
+    const box = $('#chBody');
+    if (!box || !CHAIN.stages[0].short) return;
+    const C = CHAIN, S = C.stages;
+    const ZK = { covered: 'z-cov', adjacent: 'z-adj', discovery: 'z-disc' };
+    const wd = (id) => WEDGES.list.find((w) => w.id === id);
+    const badge = (id, k) => { const w = wd(id); return `<span class="c16-w" style="--k:var(--${w.colour}-m);--j:${k}" title="${esc(w.code + ': ' + w.name)}">${w.code}</span>`; };
+    const ROWS = [['does', 'Does'], ['us', 'Where we sit']];
+    const FULL = [['does', 'Does'], ['handoff', 'Handoff'], ['challenge', 'Example challenge'], ['stable', 'Stable'], ['motion', 'In motion'], ['us', 'Where we sit']];
+    const EXP = '<svg class="c16-exp" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v2H7.4l4.3 4.3-1.4 1.4L6 7.4V11H4zm16 16h-7v-2h3.6l-4.3-4.3 1.4-1.4 4.3 4.3V13h2z"/></svg>';
+    const PTR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v15.5l4-3.7 2.7 6.2 2.6-1.1-2.7-6.1H19z"/></svg>';
+    // consecutive stages in the same zone share one band above the chevrons
+    const bands = [];
+    S.forEach((st) => { const b = bands[bands.length - 1]; if (b && b.z === st.zone) b.to = st.n; else bands.push({ z: st.zone, from: st.n, to: st.n }); });
+
+    let h = '<div class="c16-grid">'
+      + bands.map((b) => `<div class="c16-zone ${ZK[b.z]}" style="grid-column:${b.from + 1} / ${b.to + 2};--i:${b.from - 1}" title="${esc(C.zones[b.z])}">${b.z === 'discovery' ? '<i class="c16-br l"></i><i class="c16-br t"></i><i class="c16-br r"></i>' : ''}<span>${esc(C.zoneShort[b.z])}</span></div>`).join('')
+      + S.map((st) => `<div class="c16-head ${ZK[st.zone]}" data-n="${st.n}" style="grid-column:${st.n + 1};--i:${st.n - 1}"><i>${st.n}</i><b>${esc(st.short.hd)}</b></div>`).join('');
+    ROWS.forEach(([k, label], r) => {
+      h += `<div class="c16-rl${k === 'us' ? ' us' : ''}" style="grid-row:${r + 3}">${esc(label)}</div>`;
+      h += S.map((st) => {
+        let inner = `<span class="c16-t">${esc(st.short[k])}</span>`;
+        if (k === 'us') {
+          const tags = (st.w || []).map(badge).join('') + (st.drop ? '<span class="c16-x">Dropped</span>' : '');
+          inner = (tags ? `<span class="c16-tags">${tags}</span>` : '') + inner + EXP;
+        }
+        return `<div class="c16-c ${ZK[st.zone]} r-${k}${st.drop ? ' drop' : ''}" data-n="${st.n}" style="grid-row:${r + 3};grid-column:${st.n + 1};--i:${st.n - 1};--r:${r}">${inner}</div>`;
+      }).join('');
+    });
+    h += S.map((st) => `<button type="button" class="c16-hit" data-n="${st.n}" style="grid-column:${st.n + 1};grid-row:2 / ${ROWS.length + 3}" aria-haspopup="dialog" aria-label="Stage ${st.n}, ${esc(st.name)}: open all six rows"></button>`).join('');
+    h += `</div><div class="c16-foot"><span class="c16-hint">${PTR}<span><b>Click any stage</b> to open all six rows</span></span><span class="c16-src">Format and zones: the organizers’ example</span></div>
+      <dialog class="c16-dlg" aria-labelledby="c16Title">
+        <div class="c16-dk"><span class="c16-dn"></span><span class="c16-dz"></span><div class="c16-ours"></div></div>
+        <div class="c16-dtop">
+          <h3 id="c16Title" tabindex="-1"></h3>
+          <div class="c16-nav" role="group" aria-label="Choose a stage">${S.map((st) => `<button type="button" class="${ZK[st.zone]}" data-n="${st.n}" aria-label="Stage ${st.n}: ${esc(st.name)}" title="${esc(st.n + '. ' + st.name)}">${st.n}</button>`).join('')}</div>
+          <button type="button" class="c16-close" aria-label="Close the stage detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.4 5 5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z"/></svg><span>Close</span></button>
+        </div>
+        <div class="c16-cards"></div>
+      </dialog>`;
+    box.innerHTML = h;
+
+    const grid = $('.c16-grid', box), dlg = $('.c16-dlg', box), cards = $('.c16-cards', dlg);
+    const instant = () => REDUCE || EXPORT;
+    let cur = 0, closing = 0;
+
+    // hovering or focusing a stage lights its whole column
+    const light = (n) => $$('.c16-head, .c16-c', grid).forEach((e) => e.classList.toggle('hov', e.dataset.n === String(n)));
+    $$('.c16-hit', grid).forEach((b) => {
+      b.addEventListener('pointerenter', () => light(b.dataset.n));
+      b.addEventListener('pointerleave', () => light(0));
+      b.addEventListener('focus', () => light(b.dataset.n));
+      b.addEventListener('blur', () => light(0));
+      b.addEventListener('click', () => open(+b.dataset.n));
+    });
+
+    function fill(n) {
+      const st = S[n - 1];
+      cur = n;
+      $('.c16-dn', dlg).textContent = `Stage ${n} of ${S.length}`;
+      const dz = $('.c16-dz', dlg);
+      dz.className = 'c16-dz ' + ZK[st.zone];
+      dz.textContent = C.zones[st.zone];
+      $('#c16Title', dlg).textContent = st.name;
+      $('.c16-ours', dlg).innerHTML = '<span>Our layers</span>' + (st.ours.length
+        ? st.ours.map((k) => { const L = LAYERS.find((l) => l.id === k); return `<i>L0${k} ${esc(L ? L.name : '')}</i>`; }).join('')
+        : '<i class="none">Not one of our eight layers</i>');
+      $$('.c16-nav button', dlg).forEach((b) => { const on = +b.dataset.n === n; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'true' : 'false'); });
+      dlg.classList.remove('z-cov', 'z-adj', 'z-disc');
+      dlg.classList.add(ZK[st.zone]);
+      cards.innerHTML = FULL.map(([k, label], i) => {
+        let body = `<p>${rich(st[k])}</p>`;
+        if (k === 'us') {
+          const ws = (st.w || []).map((id) => { const w = wd(id); return `<li><span class="c16-w" style="--k:var(--${w.colour}-m)">${w.code}</span>${esc(w.name)}</li>`; }).join('');
+          body = (st.drop ? '<span class="c16-x">Dropped</span>' : '') + (ws ? `<ul class="c16-wl">${ws}</ul>` : '') + body;
+        }
+        return `<div class="c16-card k-${k}" style="--j:${i}"><b>${esc(label)}</b>${body}</div>`;
+      }).join('');
+      // replay the card build on every stage change
+      cards.classList.remove('go'); void cards.offsetWidth; cards.classList.add('go');
+    }
+
+    function colRect(n) {
+      const b = $(`.c16-hit[data-n="${n}"]`, grid);
+      const W = box.offsetWidth, H = box.offsetHeight;
+      const t = b.offsetTop + grid.offsetTop, l = b.offsetLeft + grid.offsetLeft;
+      return `inset(${t}px ${W - l - b.offsetWidth}px ${H - t - b.offsetHeight}px ${l}px round 12px)`;
+    }
+    function open(n) {
+      clearTimeout(closing);
+      fill(n);
+      if (!dlg.open) {
+        dlg.show();
+        grid.inert = true;
+        if (!instant()) {
+          dlg.style.transition = 'none';
+          dlg.style.clipPath = colRect(n);
+          void dlg.offsetWidth;
+          dlg.style.transition = '';
+          dlg.style.clipPath = 'inset(0px 0px 0px 0px round 16px)';
+        } else dlg.style.clipPath = '';
+      }
+      box.classList.add('c16-open');
+      $('#c16Title', dlg).focus({ preventScroll: true });
+    }
+    function close(now) {
+      if (!dlg.open) return;
+      const n = cur;
+      box.classList.remove('c16-open');
+      grid.inert = false;
+      const done = () => { dlg.close(); dlg.style.clipPath = ''; };
+      if (now || instant()) done();
+      else { dlg.style.clipPath = colRect(n); closing = setTimeout(done, 460); }
+      if (!now) { const b = $(`.c16-hit[data-n="${n}"]`, grid); if (b) b.focus({ preventScroll: true }); }
+    }
+    const step = (d) => fill(((cur - 1 + d + S.length) % S.length) + 1);
+
+    $('.c16-close', dlg).addEventListener('click', () => close());
+    $$('.c16-nav button', dlg).forEach((b) => b.addEventListener('click', () => fill(+b.dataset.n)));
+    // the deck ignores keys while a dialog is open, so the panel handles its own
+    document.addEventListener('keydown', (e) => {
+      if (!dlg.open || !box.classList.contains('c16-open') || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'Escape') close();
+      else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') step(1);
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') step(-1);
+      else return;
+      e.preventDefault();
+    });
+    hookOn('s-chain', { leave: () => close(true) });
+  });
+  /* v16:chain end */
+  /* v16:grow start */
+  // Where value grows: one measure (2035 size, bars that grow) and a two-bar growth comparison
+  (() => {
+    const sl = $('#s-grow');
+    if (!sl || !$('#gw', sl)) return;
+    const C = GROW_CHART, G = GROW_CALLOUT;
+    const money = (p, v) => `${p.approx ? '~' : ''}$${v}B`;
+    const max = Math.max(...POOLS.map((p) => p.to));
+    const vmax = Math.max(...G.bars.map((b) => b.v));
+    const gap = 150; // ms between rows
+    function build() {
+      $('#gwKicker').textContent = C.kicker;
+      $('#gwHead').innerHTML = `${esc(C.head)}${citeHtml('mck')}`;
+      $('#gwKey').innerHTML = `<span class="gw-comp c3">${meter(3)}</span><span>${esc(C.key)}</span>`;
+      $('#gwSrc').textContent = C.src;
+      $('#gwHint').textContent = C.hint;
+      const rows = $('#gwRows');
+      POOLS.slice().sort((a, b) => b.to - a.to).forEach((p, i) => {
+        const l = layerById(p.layer), c = P[p.colour];
+        const li = document.createElement('li');
+        li.className = 'gw-row';
+        li.style.cssText = `--c1:${c.s};--c2:${c.m};--cl:${c.l};--f:${p.to / max};--i:${i}`;
+        li.tabIndex = 0;
+        li.setAttribute('role', 'button');
+        li.setAttribute('aria-label', `${p.name}: ${money(p, p.to)} in 2035, layer ${l.num} ${l.short}, rated ${COMP_LABEL[l.comp].toLowerCase()}. Opens the layer deep dive.`);
+        li.innerHTML = `<div class="gw-lab"><b>${esc(p.name)}</b><span class="gw-comp c${l.comp}">${meter(l.comp)}</span></div>
+          <div class="gw-track"><span class="gw-bar"><span class="gw-val" data-count="${p.to}" data-prefix="${p.approx ? '~' : ''}$" data-suffix="B">${money(p, p.to)}</span></span></div>`;
+        const tip = `<b>${esc(p.name)}</b>${money(p, p.from)} in ${p.years.slice(0, 4)} → ${money(p, p.to)} in 2035<br>Layer ${esc(l.num)} ${esc(l.short)} · ${esc(COMP_LABEL[l.comp].toLowerCase())}<br><span style="color:var(--faint)">Click for the layer deep dive</span>`;
+        li.addEventListener('pointermove', (e) => showTip(tip, e.clientX, e.clientY));
+        li.addEventListener('pointerleave', hideTip);
+        li.addEventListener('focus', () => { const r = li.getBoundingClientRect(); showTip(tip, r.left + 40, r.bottom); });
+        li.addEventListener('blur', hideTip);
+        li.addEventListener('click', () => dive.open(p.layer));
+        li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dive.open(p.layer); } });
+        rows.appendChild(li);
+      });
+      $('#gwCall').innerHTML = `<div class="gw-ck">${esc(G.kicker)}</div>
+        <div class="gw-big"><span data-count="${G.big}" data-dec="1" data-suffix="%">${G.big}%</span><small>${esc(G.unit)}</small></div>
+        <h3>${esc(G.head)}${citeHtml('mck')}</h3>
+        <div class="gw-cmp">${G.bars.map((b, i) => `<div class="gw-cr${b.hi ? ' hi' : ''}" style="--f:${b.v / vmax};--i:${i}">
+            <span class="gw-cl">${esc(b.label)}</span>
+            <span class="gw-ct"><i></i><b data-count="${b.v}" data-dec="1" data-suffix="%/yr">${b.v}%/yr</b></span></div>`).join('')}</div>
+        <p class="gw-punch">${esc(G.punch)}</p>
+        <p class="gw-fn">${esc(G.foot)}</p>`;
+    }
+    // keep clear space under the subtitle, whatever its line count at this stage width
+    function place() {
+      const head = $('.head', sl), sub = $('.head .sub', sl);
+      if (!head || !sub) return;
+      const y = head.offsetTop + sub.offsetTop + sub.offsetHeight;
+      $('#gw', sl).style.top = Math.max(200, Math.round(y + 36)) + 'px';
+    }
+    // staggered count-ups that match the bars; final values at once in export or reduced motion
+    function counts() {
+      if (EXPORT || REDUCE) {
+        $$('[data-count]', $('#gw', sl)).forEach((el) => { cancelAnimationFrame(el._raf); clearTimeout(el._to); el.textContent = (el.dataset.prefix || '') + (+el.dataset.count).toFixed(+(el.dataset.dec || 0)) + (el.dataset.suffix || ''); });
+        return;
+      }
+      $$('.gw-row .gw-val', sl).forEach((el, i) => countUp(el, 600 + i * gap));
+      countUp($('.gw-big [data-count]', sl), 700);
+      $$('.gw-cr [data-count]', sl).forEach((el, i) => countUp(el, 1150 + i * 200));
+    }
+    V16.push(() => { build(); place(); });
+    hookOn('s-grow', { enter() { place(); counts(); } });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);
+    window.addEventListener('resize', place);
+  })();
+  /* v16:grow end */
+  /* v16:bmc start */
+  // Business models: two canvases (dSPACE, Applied Intuition), a shared seven-stage strip that
+  // shows where each one sells, count-up figures, and each canvas's sources in a dialog.
+  const bm16 = (() => {
+    const V = BMC_V16, SRC = BMC_SOURCES;
+    const pick = () => BMC_PICK.map((id) => BMCS.find((b) => b.id === id)).filter(Boolean);
+    const num = (s, v) => (s.still ? String(v) : Math.round(v).toLocaleString('en-US'));
+    const statTxt = (s, v) => `${s.pre}${num(s, v)}${s.suf}`;
+
+    function strip() {
+      const cos = pick();
+      const lit = new Set(cos.flatMap((b) => BMC_STAGES[b.id] || []));
+      const chev = CHAIN.stages.map((st, i) => `<li class="${lit.has(st.n) ? 'on' : ''}" style="--i:${i}" title="${esc(st.n + '. ' + st.name + ': ' + st.sub)}"><b>${st.n}</b><span>${esc(V.stageShort[st.n] || st.name)}</span></li>`).join('');
+      const bars = cos.map((b, r) => (V.lanes[b.id] || []).map(([a, z, t, sec], j) => `<i class="bm2-bar${sec ? ' sec' : ''}" style="grid-row:${r + 1};grid-column:${a} / ${z + 1};--k:${b.colour};--j:${r * 2 + j}">${esc(t)}</i>`).join('')).join('');
+      $('#bmStrip').innerHTML = `<ol class="bm2-chev" aria-label="The organizers' seven value-chain stages">${chev}</ol>
+        <div class="bm2-lanes"><p class="bm2-cap">${esc(V.stripLabel)}</p>${bars}</div>`;
+    }
+
+    const card = (b, k) => {
+      const c = V.cards[b.id];
+      return `<article class="bm2-card rv" style="--k:${b.colour};--d:${5 + k}">
+        <header><span class="bm2-logo">${chip(b.logo, 'lg')}</span><h3>${esc(c.head)}</h3></header>
+        <div class="bm2-stats">${c.stats.map((s) => `<div><b data-bm-to="${s.to}" data-pre="${esc(s.pre)}" data-suf="${esc(s.suf)}"${s.still ? ' data-still="1"' : ''}>${esc(statTxt(s, s.to))}</b><span>${esc(s.t)}</span></div>`).join('')}</div>
+        <div class="bm2-money"><div class="bm2-mh"><h4>How it makes money</h4><span class="bm2-key">${V.legend.map(([g, t]) => `<span><i class="g-${g}"></i>${esc(t)}</span>`).join('')}</span></div>
+          <ul>${c.money.map(([g, t]) => `<li class="g-${g}"><i></i>${esc(t)}</li>`).join('')}</ul></div>
+        <div class="bm2-two"><div class="bm2-moat"><h4>What protects it</h4><p>${esc(c.moat)}</p>
+          <footer><button type="button" class="bm2-src" data-bm-src="${b.id}" aria-haspopup="dialog">Sources <em>${SRC[b.id].length}</em></button><a href="${esc(b.file)}" target="_blank" rel="noopener" aria-label="${esc(b.name)} full canvas (PDF)">PDF ↗</a></footer></div>
+          <div class="bm2-lesson"><h4>What it taught us</h4><p>${esc(c.lesson)}</p></div></div>
+      </article>`;
+    };
+
+    function dialog(id) {
+      const b = BMCS.find((x) => x.id === id), c = V.cards[id], list = SRC[id] || [];
+      let d = $('#bmDlg');
+      if (!d) {
+        d = document.createElement('dialog');
+        d.id = 'bmDlg'; d.className = 'bm2-dlg'; d.setAttribute('aria-labelledby', 'bmDlgH');
+        document.body.appendChild(d);
+        d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+      }
+      d.style.setProperty('--k', b.colour);
+      d.innerHTML = `<header><div><small>Business model canvas · sources</small><h3 id="bmDlgH">${esc(b.name)}: ${list.length} sources</h3></div><button type="button" class="tog" data-close>Close</button></header>
+        <p class="bm2-dlg-in">The figures and claims on the ${esc(b.name)} canvas come from these sources, as listed on page 2 of its PDF. ${esc(V.asOf)}.</p>
+        <ol class="bm2-dlg-list">${list.map(([p, t, dt, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t || p)}</a><span>${t ? `${esc(p)} · ` : ''}${esc(dt)}</span></li>`).join('')}</ol>
+        <p class="bm2-dlg-care"><b>Read with care.</b> ${esc(c.caveat)}</p>
+        <footer><a class="bm2-dlg-pdf" href="${esc(b.file)}" target="_blank" rel="noopener">Open the full canvas (PDF) ↗</a><span class="bm2-also">${esc(V.also.lead)} <a href="${esc(V.also.file)}" target="_blank" rel="noopener">${esc(V.also.label)}</a></span></footer>`;
+      d.showModal();
+      d.scrollTop = 0;
+      $('[data-close]', d).focus();
+    }
+
+    function count() {
+      $$('#bmGrid [data-bm-to]').forEach((el, i) => {
+        const to = +el.dataset.bmTo, s = { pre: el.dataset.pre, suf: el.dataset.suf, still: !!el.dataset.still };
+        cancelAnimationFrame(el._raf); clearTimeout(el._to);
+        if (EXPORT || REDUCE || s.still) { el.textContent = statTxt(s, to); return; }
+        el.textContent = statTxt(s, 0);
+        el._to = setTimeout(() => {
+          const t0 = performance.now(), dur = 1200;
+          const step = (t) => {
+            const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 4);
+            el.textContent = statTxt(s, k < 1 ? to * e : to);
+            if (k < 1) el._raf = requestAnimationFrame(step);
+          };
+          el._raf = requestAnimationFrame(step);
+        }, 800 + (i % 3) * 90);
+      });
+    }
+
+    function build() {
+      strip();
+      const grid = $('#bmGrid');
+      grid.className = 'bm2-grid';
+      grid.innerHTML = pick().map(card).join('');
+      const foot = $('#bmFoot');
+      foot.innerHTML = '';
+      foot.hidden = true;
+      grid.addEventListener('click', (e) => { const btn = e.target.closest('[data-bm-src]'); if (btn) dialog(btn.dataset.bmSrc); });
+    }
+    return { build, count, dialog };
+  })();
+  V16.push(() => bm16.build());
+  hookOn('s-bmc', { enter: () => bm16.count(), leave: () => { const d = $('#bmDlg'); if (d && d.open) d.close(); } });
+  /* v16:bmc end */
+  /* v16:narrow start */
+  // Round 1 map (appendix): dots placed by percentage so the map can grow with the stage, cand
+  // markers show the fate (W2 or ✕) instead of a Round 1 rank, and the right-hand list is name +
+  // fate + one plain reason (the same reasons as "How we narrowed"). No dates, no scores.
+  V16.push(() => {
+    const stage = $('#ws'); if (!stage) return;
+    const row = (id) => (window.NARROW.rows.find((r) => r.id === id) || {});
+    const mark = (c) => (c.id === 'hil' ? 'W2' : '✕');
+    $$('#dots .wd').forEach((el, k) => {
+      const d = DOTS[k]; if (!d) return;
+      el.style.left = d.x * 100 + '%'; el.style.top = (1 - d.y) * 100 + '%';
+      if (d.cand) { const c = candOf(d.cand); const i = $('i', el); if (i) i.textContent = mark(c); el.dataset.cid = c.id; }
+      const f = $('.wd-fate', el);
+      if (f && d.label === 'L2+ ADAS stacks') f.textContent = 'W1 and W3 grew from here';
+    });
+    const svg = svgEl('svg', { class: 'ws-link2', 'aria-hidden': 'true' });
+    stage.appendChild(svg);
+    const box = $('#cands');
+    box.innerHTML = CANDIDATES.map((c, k) => { const f = CAND_FATE[c.id] || {}, r = row(c.id);
+      return `<article class="cand nw-cand fate-${f.k}" data-n="${c.n}" data-cid="${c.id}" tabindex="0" role="button" style="${cv(c.colour)};--d:${k}"
+        aria-label="${esc(r.name || c.title)}: ${esc(f.tag)}. ${esc(r.why || f.why)}. Opens its dossier.">
+        <span class="cn">${mark(c)}</span><div class="nw-cb"><h4>${esc(r.name || c.title)}<b class="fate-tag">${esc(f.tag)}</b></h4><p>${esc(r.why || f.why)}</p></div></article>`; }).join('');
+    function hot(id) {
+      svg.innerHTML = '';
+      $$('.nw-cand', stage).forEach((c) => c.classList.toggle('hot', c.dataset.cid === id));
+      $$('#dots .wd.is-cand', stage).forEach((d) => d.classList.toggle('hot', d.dataset.cid === id));
+      if (!id) return;
+      const card = $(`.nw-cand[data-cid="${id}"]`, stage), dot = $(`#dots .wd[data-cid="${id}"] i`, stage);
+      if (!card || !dot) return;
+      const sr = stage.getBoundingClientRect(), k = sr.width / stage.offsetWidth || 1;
+      const cr = card.getBoundingClientRect(), dr = dot.getBoundingClientRect();
+      const ax = (cr.left - sr.left) / k - 4, ay = (cr.top + cr.height / 2 - sr.top) / k;
+      const bx = (dr.right - sr.left) / k + 6, by = (dr.top + dr.height / 2 - sr.top) / k;
+      svg.setAttribute('viewBox', `0 0 ${stage.offsetWidth} ${stage.offsetHeight}`);
+      svg.appendChild(svgEl('path', { d: `M${ax},${ay} C${ax - 140},${ay} ${bx + 160},${by} ${bx},${by}`, stroke: P[candOf(+card.dataset.n).colour].l }));
+    }
+    $$('.nw-cand', stage).forEach((el) => {
+      const id = el.dataset.cid;
+      el.addEventListener('pointerenter', () => hot(id));
+      el.addEventListener('pointerleave', () => hot(null));
+      el.addEventListener('focus', () => hot(id));
+      el.addEventListener('blur', () => hot(null));
+      const openIt = () => dossier.show(id, true);
+      el.addEventListener('click', openIt);
+      el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openIt(); } });
+    });
+    $$('#dots .wd.is-cand', stage).forEach((el) => {
+      el.addEventListener('pointerenter', () => hot(el.dataset.cid));
+      el.addEventListener('pointerleave', () => hot(null));
+    });
+    hookOn('s-ws', { leave: () => hot(null) });
+  });
+  /* v16:narrow end */
+  /* v16:people start */
+  // Who we will interview: two rows of plain job cards (4 + 3) joined by a contact-order line,
+  // and one summary band answering the organizers' question (matched, per wedge, independent, channels)
+  (() => {
+    const KIND = { Sponsor: ['sp', 'Sponsor'], Both: ['bo', 'Both'], Independent: ['in', 'Independent'] };
+    const chips = (s) => s.split(/,\s*/).map((c) => { const w = WEDGES.list.find((x) => x.code === c.trim()); return w ? `<i class="pp-w" style="--k:var(--${w.colour}-m)">${w.code}</i>` : ''; }).join('');
+    const role = (r) => `${r.role} ${r.at}`;
+    function layout() {
+      const box = $('#plBody'), svg = box && $('.pp-line', box);
+      if (!svg) return;
+      const cs = $$('.pp-c', box);
+      if (cs.length < 2) return;
+      const pt = (c) => { const b = $('.pp-n', c); return [c.offsetLeft + b.offsetLeft + b.offsetWidth / 2, c.offsetTop + b.offsetTop + b.offsetHeight / 2]; };
+      const rows = [];
+      cs.forEach((c) => { const t = c.offsetTop; const r = rows.find((x) => Math.abs(x.t - t) < 4); if (r) r.c.push(c); else rows.push({ t, c: [c] }); });
+      let d = '';
+      rows.forEach((r, k) => {
+        const a = pt(r.c[0]), z = pt(r.c[r.c.length - 1]);
+        if (!k) d += `M${a[0]} ${a[1]}`;
+        else {
+          // turn down the right side, run back along the row gap, then into the next row
+          const prev = rows[k - 1], last = prev.c[prev.c.length - 1];
+          const xr = last.offsetLeft + last.offsetWidth + 26, xl = r.c[0].offsetLeft - 26;
+          const gy = (last.offsetTop + last.offsetHeight + r.c[0].offsetTop) / 2;
+          const p = pt(last), R = 18;
+          d += ` H${xr - R} Q${xr} ${p[1]} ${xr} ${p[1] + R} V${gy - R} Q${xr} ${gy} ${xr - R} ${gy} H${xl + R} Q${xl} ${gy} ${xl} ${gy + R} V${a[1] - R} Q${xl} ${a[1]} ${xl + R} ${a[1]}`;
+        }
+        d += ` H${z[0]}`;
+      });
+      $('path', svg).setAttribute('d', d);
+    }
+    function openPersona(code) {
+      const p = PERSONAS.find((x) => x.code === code), r = PIPELINE.rows.find((x) => x.p === code);
+      if (!p) return;
+      personaSlide.open(p);
+      const d = $('#peDlg');
+      if (!d || !r) return;
+      $('.pe-dlg-t', d).innerHTML = `<b>${esc(code)} · ${esc(role(r))}</b><small>A fictional archetype of a real job, built from public job postings; the name and quote are imagined. Scroll to read the whole card.</small>`;
+      $('img', d).alt = `Full persona card: ${role(r)}, a fictional archetype`;
+    }
+    function rules() {
+      let d = $('#poDlg');
+      if (!d) {
+        d = document.createElement('dialog');
+        d.id = 'poDlg'; d.className = 'sc-dlg po-dlg'; d.setAttribute('aria-labelledby', 'poDlgH');
+        d.innerHTML = `<header><div><small>Who we will interview</small><h3 id="poDlgH">How we reach out, and how we interview</h3></div><button type="button" class="tog" data-close>Close</button></header>
+          <div class="po-rl"><section><h5>Reaching out</h5><ul>${PIPELINE.rules.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>
+          <section><h5>In the interview</h5><ul>${PLAN.rules.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section></div>`;
+        document.body.appendChild(d);
+        d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+      }
+      d.showModal();
+    }
+    V16.push(() => {
+      const box = $('#plBody');
+      if (!box) return;
+      const rows = PIPELINE.rows;
+      const has = (c) => PERSONAS.some((p) => p.code === c);
+      const F = PIPELINE.found;
+      const indep = rows.filter((r) => r.kind !== 'Sponsor').length;
+      const kinds = ['Sponsor', 'Both', 'Independent'].map((k) => [k, rows.filter((r) => r.kind === k).length]);
+      const maxC = Math.max(...PIPELINE.convs.map((c) => c[1]));
+      const cnt = (n) => (EXPORT ? '' : ` data-count="${n}"`);
+      const card = (r, i) => {
+        const open = has(r.p), st = r.n === 'Parked' ? ' hold' : !open ? ' draft' : '';
+        const k = KIND[r.kind] || KIND.Independent;
+        const row2 = i >= 4;
+        return `<li class="pp-c${st}${row2 ? ' r2' : ''}" style="--d:${row2 ? 7 + (i - 4) * 0.8 : 3 + i * 0.8}">
+          <button type="button" class="pp-b" ${open ? `data-pp="${esc(r.p)}" aria-label="${i + 1}. ${esc(role(r))}. Open the full persona"` : 'disabled'}>
+            <header><em class="pp-n">${i + 1}</em><span class="pp-code">${esc(r.p === 'New' ? 'To write' : r.p)}</span>${st === ' hold' ? '<span class="pp-tag">On hold</span>' : ''}<span class="pp-ws">${chips(r.w)}</span></header>
+            <h4>${esc(r.role)}</h4>
+            <p class="pp-at">${esc(r.at)}</p>
+            <p class="pp-rt"><b class="k-${k[0]}">${esc(k[1])}</b>${esc(r.route)}</p>
+            <p class="pp-nx"><span aria-label="Next step">→</span>${esc(r.step)}</p>
+          </button></li>`;
+      };
+      box.className = 'pp';
+      box.innerHTML = `<svg class="pp-line" aria-hidden="true"><path pathLength="1" d=""/></svg>
+        <ol class="pp-grid" aria-label="Personas in the order we will contact them">${rows.map(card).join('')}</ol>
+        <div class="pp-sum">
+          <div class="pp-s pp-s1 rv" style="--d:10"><b class="pp-big"><span${cnt(F.people)}>${F.people}</span></b><p><strong>real people found</strong> for ${F.personas} of these personas. Names kept private.</p></div>
+          <div class="pp-s pp-s2 rv" style="--d:11"><div class="pp-sl"><b class="pp-big">~<span${cnt(10)}>10</span></b><p><strong>people to interview</strong></p></div>
+            <div class="pp-cw"><small>Per wedge</small><div class="pp-cv">${PIPELINE.convs.map(([id, n], j) => { const w = WEDGES.list.find((x) => x.id === id); return `<span style="--k:var(--${w.colour}-m);--j:${j};--h:${(n / maxC) * 100}%"><b>${n}</b><i></i><em>${w.code}</em></span>`; }).join('')}</div></div>
+            <p class="pp-xw">Conversations per wedge. Many people cover two wedges.</p></div>
+          <div class="pp-s pp-s3 rv" style="--d:12"><b class="pp-big"><span${cnt(indep)}>${indep}</span><small>of ${rows.length}</small></b><p><strong>reachable without a sponsor</strong><span class="pp-xw">, so at least half our interviews can be independent</span></p>
+            <div class="pp-bar">${kinds.map(([k, n], j) => `<i class="k-${KIND[k][0]}" style="flex:${n};--j:${j}">${n} ${k === 'Both' ? 'both' : k.toLowerCase()}</i>`).join('')}</div></div>
+          <div class="pp-s pp-s4 rv" style="--d:13"><div class="pp-sh"><p class="pp-k">Channels</p><button type="button" class="tog" id="ppRules">How we reach out and interview</button></div><ul>${PIPELINE.channels.map((c) => `<li>${esc(c)}</li>`).join('')}</ul></div>
+        </div>`;
+      box.addEventListener('click', (e) => { const b = e.target.closest('[data-pp]'); if (b) openPersona(b.dataset.pp); });
+      $('#ppRules', box).addEventListener('click', rules);
+      layout();
+      addEventListener('resize', () => requestAnimationFrame(layout));
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+      hookOn('s-pipeline', { enter() { layout(); } });
+    });
+  })();
+  /* v16:people end */
+  /* v16:next start */
+  // Innovation in society, risks and questions: bigger cards, one line each, a
+  // cause → response reveal (the risk shows first, then what we do about it).
+  V16.push(() => {
+    const NX_PATHS = {
+      shield: 'M12 2 4 5v6c0 5.2 3.4 9.6 8 11 4.6-1.4 8-5.8 8-11V5zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.9-4.9 1.4 1.4z',
+      lock: 'M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z',
+      eye: 'M12 5C6 5 2 12 2 12s4 7 10 7 10-7 10-7-4-7-10-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm0-2a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+      people: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM1 21v-2c0-3 4-5 8-5s8 2 8 5v2zm17 0v-2c0-1.6-.6-2.9-1.7-3.9C19.6 15.4 23 16.8 23 19v2z',
+      leaf: 'M21 3C10 3 4 8 4 15.5c0 1.6.4 3 1 4.2L3 21.6 4.4 23l2-2c1.2.6 2.6 1 4.1 1C17 22 22 16 21 3zM8.5 18.5c1.5-4.2 4.4-7.5 8.5-9.5-3 2.8-5 6-6.2 9.8z',
+      key: 'M12.65 10A6 6 0 0 0 7 6a6 6 0 1 0 5.65 8H17v4h4v-4h2v-4zM7 14a2 2 0 1 1 0-4 2 2 0 0 1 0 4z',
+    };
+    const nxSvg = (k) => (NX_PATHS[k] ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${NX_PATHS[k]}"/></svg>` : icon(k));
+    const nxName = (id) => { const e = document.getElementById(id); return e ? e.dataset.title : id; };
+
+    // innovation in society: five big cards, risk → guardrail
+    const so = $('#soBody');
+    if (so) {
+      so.className = 'so16';
+      const F = SOCIETY.foot || {};
+      so.innerHTML = `<div class="so16-row">${SOCIETY.cards.map((c, k) => `<article class="so16-c${c.stress ? ' is-key' : ''}" style="--i:${k}">
+          <header><span class="so16-i">${nxSvg(c.icon)}</span><h4>${esc(c.k)}</h4>${c.stress ? '<em>We stress</em>' : ''}</header>
+          <div class="so16-r"><small>Could go wrong</small><p>${esc(c.line || c.risk)}</p></div>
+          <i class="so16-ar" aria-hidden="true"></i>
+          <div class="so16-g"><small>What we do</small><p>${esc(c.act || (c.guard || [])[0] || '')}</p></div></article>`).join('')}</div>
+        <p class="so16-foot"><span><b>Across all five:</b> ${esc(F.all || SOCIETY.note)}</span>${F.open ? `<span><b class="op">Still open:</b> ${esc(F.open)}</span>` : ''}</p>`;
+    }
+
+    // risks & gaps: four cards with a headline, the risk, then what we do; smaller gaps as one strip
+    const RC = ['#f87171', '#fbbf24', '#22d3ee', '#a78bfa'];
+    const rc = $('#riskCards');
+    if (rc) {
+      rc.className = 'rk16';
+      rc.innerHTML = RISKS.map((r, k) => `<article class="rk16-c" style="--i:${k};--rc:${RC[k % 4]}">
+          <header><span class="rk16-i">${nxSvg(r.icon || 'alert')}</span><span class="rk16-k">${esc(r.k)}</span>${k === 0 ? `<span class="rk16-dots" role="img" aria-label="No wedge pain confirmed yet">${WEDGES.list.map((w) => `<i>${esc(w.code)}</i>`).join('')}</span>` : ''}</header>
+          <h4>${esc(r.n)}</h4>
+          <div class="rk16-r"><small>Risk</small><p>${esc(r.t)}</p></div>
+          <i class="rk16-ar" aria-hidden="true"></i>
+          <div class="rk16-do"><small>What we do</small><p>${esc(r.act)}</p></div></article>`).join('');
+    }
+    const gp = $('#gpBody');
+    if (gp) {
+      gp.className = 'rk16-more';
+      gp.innerHTML = `<h5>Smaller gaps we are closing</h5><ul>${GAPS.map((g, k) => `<li style="--i:${k}" title="${esc(g[1])}">${esc(g[4] || g[2])}</li>`).join('')}</ul>`;
+    }
+
+    // questions: number, question, why we ask, and the slide behind it
+    const al = $('#askList');
+    if (al) {
+      al.className = 'qa16';
+      al.innerHTML = ASKS.map((q, k) => {
+        const [tag, id] = ASK_TAGS[k] || ['', 's-wedges'];
+        const why = (window.ASK_WHY || [])[k];
+        return `<li style="--i:${k}"><b class="qa16-n">${k + 1}</b><div class="qa16-t"><p class="qa16-q">${esc(q)}</p>${why ? `<p class="qa16-w"><span aria-hidden="true">→</span>${esc(why)}</p>` : ''}</div>
+          <button type="button" class="qa16-tag" data-gs="${id}"><em>${esc(tag)}</em>${esc(nxName(id))} →</button></li>`;
+      }).join('');
+    }
+    const ae = $('#askEnd');
+    if (ae) {
+      ae.className = 'qa16-end';
+      const ap = $$('#deck > .slide').filter((s) => s.dataset.ch === 'appx' && !s.hidden && !s.classList.contains('slide-cut'));
+      ae.innerHTML = `<span>End of the main story. The appendix has the detail:</span>${ap.map((s) => `<button type="button" class="tog" data-gs="${s.id}">${esc(s.dataset.title)}</button>`).join('')}`;
+    }
+  });
+  /* v16:next end */
+  /* v17:people start */
+  // Who we will interview, as an outreach road: a car drives past seven stops in contact order,
+  // and each persona card (an illustrated avatar, the job, how we reach them) lifts in as the car
+  // passes. Click a card for a short, defensible profile (window.PERSONA_DETAIL).
+  (() => {
+    const KIND = { Sponsor: ['sp', 'Sponsor'], Both: ['bo', 'Both'], Independent: ['in', 'Independent'] };
+    const CO = { 'dS-1': '#2dd4bf', 'dS-2': '#2dd4bf', 'dS-3': '#60a5fa', 'AI-1': '#fb923c', 'AI-2': '#fb923c', New: '#818cf8', 'ME-1': '#a78bfa' };
+    const SHORT_AT = { New: 'at an automaker or supplier' };
+    const wchips = (s) => s.split(/,\s*/).map((c) => { const w = WEDGES.list.find((x) => x.code === c.trim()); return w ? `<i class="pr-w" style="--k:var(--${w.colour}-m)">${w.code}</i>` : ''; }).join('');
+    // flat avatars: a person bust with a role prop, one per persona (fictional, not real people)
+    const HAIR = {
+      bench: '<path d="M25 33 Q25 17 40 17 Q55 17 55 33 L53 33 Q52 23 40 23 Q28 23 27 33Z" fill="#1f2937"/><path d="M22 30 Q23 12 40 12 Q57 12 58 30 Z" fill="#facc15"/><rect x="20" y="28" width="40" height="5" rx="2.5" fill="#eab308"/>',
+      product: '<path d="M26 34 Q24 15 40 15 Q57 15 54 34 Q52 24 44 22 Q35 27 27 27 Z" fill="#3f2a1d"/><path d="M24 33 Q22 22 27 20" stroke="#0f172a" stroke-width="3" fill="none"/><rect x="21" y="30" width="6" height="10" rx="3" fill="#0f172a"/><path d="M24 40 Q26 47 33 47" stroke="#0f172a" stroke-width="2" fill="none"/>',
+      sim: '<path d="M25 36 Q23 14 40 14 Q58 14 55 36 L56 46 Q51 38 52 28 Q40 22 28 28 Q29 38 24 46 Z" fill="#7c2d12"/>',
+      shield: '<path d="M26 31 Q26 16 40 16 Q54 16 54 31 Q47 22 40 23 Q32 22 26 31Z" fill="#111827"/><circle cx="34.5" cy="33" r="4.6" fill="none" stroke="#0f172a" stroke-width="2"/><circle cx="45.5" cy="33" r="4.6" fill="none" stroke="#0f172a" stroke-width="2"/><path d="M39 33 H41" stroke="#0f172a" stroke-width="2"/>',
+      car: '<path d="M26 31 Q27 15 41 16 Q54 17 54 30 L50 26 Q44 21 36 23 Q30 25 26 31Z" fill="#b45309"/><circle cx="40" cy="15" r="5" fill="#b45309"/>',
+      model: '<path d="M26 32 Q25 16 40 16 Q55 16 54 32 Q50 24 46 24 L44 20 L42 24 Q33 23 26 32Z" fill="#334155"/>',
+      badge: '<path d="M25 34 Q24 15 40 15 Q56 15 55 34 Q53 26 48 24 Q38 28 29 25 Q26 28 25 34Z" fill="#9ca3af"/>',
+    };
+    const PROP = {
+      bench: '<rect x="-7" y="-8" width="14" height="16" rx="2"/><path d="M-4 -4 H4 M-4 0 H4 M-4 4 H1" stroke-width="1.6"/>',
+      product: '<path d="M0 -8 A5.5 5.5 0 0 1 3.5 2 V4 H-3.5 V2 A5.5 5.5 0 0 1 0 -8Z"/><path d="M-2.5 7 H2.5" stroke-width="1.8"/>',
+      sim: '<rect x="-8" y="-7" width="16" height="11" rx="1.5"/><path d="M-3 7 H3 M0 4 V7" stroke-width="1.6"/><path d="M-5 0 L-2 -3 L1 -1 L5 -5" stroke-width="1.4"/>',
+      shield: '<path d="M0 -8 L7 -5 V0 Q7 6 0 9 Q-7 6 -7 0 V-5Z"/><path d="M-3 0 L-0.5 2.5 L3.5 -2.5" stroke-width="1.8"/>',
+      car: '<path d="M-8 2 L-6 -3 Q-5 -5 -3 -5 H3 Q5 -5 6 -3 L8 2 V5 H-8Z"/><circle cx="-4.5" cy="5.5" r="2"/><circle cx="4.5" cy="5.5" r="2"/>',
+      model: '<circle cx="-5" cy="-5" r="2"/><circle cx="-5" cy="5" r="2"/><circle cx="5" cy="0" r="2.4"/><path d="M-5 -5 L5 0 L-5 5 M-5 -5 V5" stroke-width="1.3"/>',
+      badge: '<circle cx="0" cy="-2" r="5.5"/><path d="M-3 3 L-4 9 L0 7 L4 9 L3 3" stroke-width="1.3"/>',
+    };
+    const avatar = (code, kind, n) => {
+      const c = CO[code] || '#818cf8', skin = { 'dS-2': '#f2c7a5', 'dS-1': '#e0ac83', 'dS-3': '#c98b62', 'AI-1': '#f1c9a8', 'AI-2': '#8d5a3b', New: '#d9a37e', 'ME-1': '#efd3bd' }[code] || '#e5b48f';
+      const id = 'pra' + code.replace(/\W/g, '');
+      return `<svg class="pr-av" viewBox="0 0 80 80" aria-hidden="true">
+        <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".55"/><stop offset="1" stop-color="${c}" stop-opacity=".18"/></linearGradient>
+        <clipPath id="${id}c"><circle cx="40" cy="40" r="36"/></clipPath></defs>
+        <circle cx="40" cy="40" r="38" fill="#0b1228" stroke="${c}" stroke-width="2.5"/>
+        <g clip-path="url(#${id}c)"><circle cx="40" cy="40" r="36" fill="url(#${id})"/>
+          <path d="M14 82 Q14 54 40 54 Q66 54 66 82Z" fill="${c}"/><path d="M33 54 L40 64 L47 54Z" fill="#f8fafc" opacity=".85"/>
+          <rect x="35" y="44" width="10" height="11" rx="4" fill="${skin}"/><circle cx="40" cy="33" r="13" fill="${skin}"/>
+          ${HAIR[kind] || ''}</g>
+        <g class="pr-prop" transform="translate(64 62)"><circle r="12.5" fill="#0b1228" stroke="${c}" stroke-width="2"/><g fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${PROP[kind] || ''}</g></g>
+        <g transform="translate(14 14)"><circle r="11.5" fill="#fbbf24" stroke="#0b1228" stroke-width="2.5"/><text y="5" text-anchor="middle" font-family="Inter Tight, Inter, sans-serif" font-weight="900" font-size="14" fill="#1a1300">${n}</text></g>
+      </svg>`;
+    };
+    const CAR = `<svg class="pr-carsvg" viewBox="0 0 120 52" aria-hidden="true"><path d="M8 34 Q8 26 18 24 L36 22 L50 10 Q54 7 60 7 H84 Q90 7 94 12 L104 23 Q114 25 115 33 V38 Q115 41 111 41 H12 Q8 41 8 37Z" fill="#fbbf24"/><path d="M54 12 H70 V23 H42Z M74 12 H86 Q89 12 91 15 L97 23 H74Z" fill="#0b1228" opacity=".85"/><circle cx="32" cy="41" r="9" fill="#0b1228"/><circle cx="32" cy="41" r="4" fill="#94a3b8"/><circle cx="92" cy="41" r="9" fill="#0b1228"/><circle cx="92" cy="41" r="4" fill="#94a3b8"/><path d="M111 28 h5" stroke="#fef3c7" stroke-width="3" stroke-linecap="round"/></svg>`;
+    function dialog(i) {
+      const r = PIPELINE.rows[i], D = (window.PERSONA_DETAIL || {})[r.p];
+      if (!D) return;
+      let d = $('#prDlg');
+      if (!d) {
+        d = document.createElement('dialog');
+        d.id = 'prDlg'; d.className = 'pr-dlg'; d.setAttribute('aria-labelledby', 'prDlgH');
+        document.body.appendChild(d);
+        d.addEventListener('click', (e) => {
+          if (e.target === d || e.target.closest('[data-close]')) { d.close(); return; }
+          const s = e.target.closest('[data-step]');
+          if (s) { const n = PIPELINE.rows.length; let j = i; do { j = (j + +s.dataset.step + n) % n; } while (!(window.PERSONA_DETAIL || {})[PIPELINE.rows[j].p] && j !== i); dialog(j); }
+        });
+      }
+      const k = KIND[r.kind] || KIND.Independent;
+      const list = (h, cls, xs) => xs && xs.length ? `<section class="${cls}"><h4>${h}</h4><ul>${xs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>` : '';
+      d.style.setProperty('--pc', CO[r.p] || '#818cf8');
+      d.innerHTML = `<header>${avatar(r.p, D.av, i + 1)}<div class="pr-dh"><small>Interview ${i + 1} of ${PIPELINE.rows.length} · ${esc(D.role)}${D.draft ? ' · draft persona' : ''}${D.hold ? ' · on hold' : ''}</small>
+          <h3 id="prDlgH">${esc(r.role)}</h3><p>${esc(r.at)}</p>
+          <div class="pr-dt"><b class="k-${k[0]}">${esc(k[1])}</b>${wchips(r.w)}</div></div>
+          <nav><button type="button" class="pr-nb" data-step="-1" aria-label="Previous persona">‹</button><button type="button" class="pr-nb" data-step="1" aria-label="Next persona">›</button><button type="button" class="tog" data-close>Close</button></nav></header>
+        <div class="pr-dg">
+          ${list('What they care about', 'c', D.cares)}
+          ${list(D.draft ? 'What we think hurts (to test)' : 'What hurts today', 'h', D.hurts)}
+          ${list('What wins them over', 'w', D.wins)}
+          ${list('What would lose them', 'l', D.loses)}
+        </div>
+        <div class="pr-ask"><small>Our first question</small><p>“${esc(D.ask)}”</p></div>
+        <div class="pr-reach"><span><small>How we reach them</small>${esc(D.reach)}</span><span><small>Next step</small>${esc(r.step || r.next || '')}</span></div>
+        <p class="pr-foot">A fictional archetype of a real job, built from public job postings and company material. Not a real person.</p>`;
+      if (!d.open) d.showModal();
+      d.scrollTop = 0;
+    }
+    function rules() {
+      let d = $('#poDlg');
+      if (!d) {
+        d = document.createElement('dialog');
+        d.id = 'poDlg'; d.className = 'pr-dlg pr-rules'; d.setAttribute('aria-labelledby', 'poDlgH');
+        d.innerHTML = `<header><div class="pr-dh"><small>Who we will interview</small><h3 id="poDlgH">How we reach out, and how we interview</h3></div><nav><button type="button" class="tog" data-close>Close</button></nav></header>
+          <div class="pr-dg"><section class="c"><h4>Reaching out</h4><ul>${PIPELINE.rules.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>
+          <section class="w"><h4>In the interview</h4><ul>${PLAN.rules.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section></div>`;
+        document.body.appendChild(d);
+        d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+      }
+      d.showModal();
+    }
+    function play() {
+      const box = $('#plBody');
+      if (!box || EXPORT) return;
+      box.classList.remove('go');
+      void box.offsetWidth;
+      box.classList.add('go');
+    }
+    V16.push(() => {
+      const box = $('#plBody');
+      if (!box) return;
+      const rows = PIPELINE.rows, F = PIPELINE.found;
+      const sec = $('#s-pipeline');
+      $('.title', sec).textContent = 'Seven personas to interview first, starting with our sponsor contacts';
+      $('.sub', sec).textContent = 'Fictional archetypes of real jobs, in the order we will contact them. Click a card to see what we will ask.';
+      const maxC = Math.max(...PIPELINE.convs.map((c) => c[1]));
+      const card = (r, i) => {
+        const D = (window.PERSONA_DETAIL || {})[r.p] || {};
+        const top = i % 2 === 0, slot = top ? i / 2 : (i - 1) / 2;
+        const k = KIND[r.kind] || KIND.Independent;
+        const st = D.hold ? ' hold' : D.draft ? ' draft' : '';
+        return `<button type="button" class="pr-c ${top ? 'up' : 'dn'}${st}" data-i="${i}" style="--slot:${slot};--t:${(i + 1) / 8};--pc:${CO[r.p] || '#818cf8'}" aria-label="${i + 1}. ${esc(r.role)} ${esc(r.at)}. Open the profile">
+          <span class="pr-stem" aria-hidden="true"></span>
+          ${avatar(r.p, D.av, i + 1)}
+          <span class="pr-tx"><b class="pr-role">${esc(r.role)}</b><span class="pr-at">${esc(SHORT_AT[r.p] || r.at)}</span></span>
+          <span class="pr-ft"><em class="k-${k[0]}">${esc(k[1])}</em>${D.hold ? '<em class="pr-hold">On hold</em>' : ''}${D.draft ? '<em class="pr-draft">Draft</em>' : ''}<span class="pr-ws">${wchips(r.w)}</span></span>
+        </button>`;
+      };
+      box.className = 'pr' + (EXPORT ? ' done' : '');
+      box.innerHTML = `
+        <div class="pr-road" aria-hidden="true"><i class="pr-lane"></i>
+          ${rows.map((r, i) => `<span class="pr-stop" style="--t:${(i + 1) / 8}" data-i="${i}">${i + 1}</span>`).join('')}
+          <span class="pr-flag">Start</span><span class="pr-car">${CAR}</span><span class="pr-fin" aria-hidden="true"></span></div>
+        ${rows.map(card).join('')}
+        <div class="pr-start"><small>So far</small><b>${F.people}</b><span>real people found for ${F.personas} personas</span><em>names private</em></div>
+        <div class="pr-goal"><small>Goal</small><b>~10</b><span>interviews</span>
+          <div class="pr-bars">${PIPELINE.convs.map(([id, n]) => { const w = WEDGES.list.find((x) => x.id === id); return `<span style="--k:var(--${w.colour}-m);--h:${(n / maxC) * 100}%"><i></i><em>${w.code} ${n}</em></span>`; }).join('')}</div></div>
+        <div class="pr-strip">
+          <span class="pr-key"><em class="k-sp">Sponsor</em><span>start via a sponsor contact</span><em class="k-bo">Both</em><span>either route</span><em class="k-in">Independent</em><span>our own outreach</span></span>
+          <button type="button" class="tog" id="prRules">How we reach out and interview</button>
+        </div>`;
+      box.addEventListener('click', (e) => { const b = e.target.closest('.pr-c'); if (b) dialog(+b.dataset.i); });
+      box.addEventListener('mouseover', (e) => { const b = e.target.closest('.pr-c'); $$('.pr-stop', box).forEach((s) => s.classList.toggle('hot', !!b && s.dataset.i === b.dataset.i)); });
+      box.addEventListener('mouseleave', () => $$('.pr-stop', box).forEach((s) => s.classList.remove('hot')));
+      $('#prRules', box).addEventListener('click', rules);
+      hookOn('s-pipeline', { enter() { play(); } });
+    });
+  })();
+  /* v17:people end */
+  /* v17:narrow start */
+  // How we narrowed: the check band grows with its text, and the idea rows always start below it
+  (() => {
+    const fitBand = () => {
+      const band = $('#s-evolve .nw-band'), flow = $('#s-evolve .nw-flow');
+      if (!band || !flow) return;
+      flow.style.top = Math.ceil(band.offsetTop + band.offsetHeight + 16) + 'px';
+    };
+    V16.push(() => {
+      fitBand();
+      addEventListener('resize', () => requestAnimationFrame(fitBand));
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitBand);
+      hookOn('s-evolve', { enter() { fitBand(); requestAnimationFrame(fitBand); } });
+    });
+  })();
+  /* v17:narrow end */
+  /* v18:asks start */
+  // The last slide is our ask: four roadblocks we hit, each with how the organizers could help.
+  // Also: the WMU EcoCAR logo on the cover, no as-of line, and a PDF download in reading mode.
+  (() => {
+    const RB = () => window.ROADBLOCKS || [];
+    const nxName = (id) => { const e = document.getElementById(id); return e ? e.dataset.title : id; };
+    V16.push(() => {
+      const sec = $('#s-asks');
+      const al = $('#askList');
+      if (sec && al) {
+        $('.kicker', sec).textContent = 'Roadblocks and asks';
+        $('.title', sec).textContent = 'Four roadblocks we hit, and how you could help';
+        $('.sub', sec).textContent = 'Our asks for this coaching session: what is in our way, then what would unblock it';
+        al.className = 'rb18';
+        if (!al.dataset.rb) { al.dataset.rb = '1'; al.addEventListener('click', (e) => { const b = e.target.closest('[data-gs]'); if (b) goId(b.dataset.gs); }); }
+        if (!window.ICONS.key) window.ICONS.key = 'M12.65 10A6 6 0 0 0 7 6a6 6 0 1 0 5.65 8H17v4h4v-4h2v-4zM7 14a2 2 0 1 1 0-4 2 2 0 0 1 0 4z';
+        al.innerHTML = `<li class="rb18-hd" aria-hidden="true"><span></span><small>Roadblock we hit</small><span></span><small>How you could help</small></li>` + RB().map((r, k) => `<li style="--i:${k}">
+            <div class="rb18-h"><span class="rb18-top"><span class="rb18-ic">${icon(r.icon)}</span><b>${k + 1}</b></span><em>${esc(r.k)}</em>
+              <button type="button" class="rb18-go" data-gs="${r.go}">${esc(nxName(r.go))} →</button></div>
+            <p class="rb18-hit">${esc(r.hit)}</p>
+            <span class="rb18-arr" aria-hidden="true">→</span>
+            <p class="rb18-ask">${esc(r.ask)}</p>
+          </li>`).join('');
+      }
+      // cover: the team's logo beside the program line, and no as-of date
+      const copy = $('#s-cover .cover-copy');
+      if (copy && !$('.cover-id', copy)) {
+        const k = $('#coverKicker'), tl = $('#teamLine');
+        const box = document.createElement('div');
+        box.className = 'cover-id rv';
+        box.innerHTML = '<span class="cover-logo"><img src="logos/wmu-ecocar.jpg" alt="EcoCAR Innovation Challenge and Western Michigan University logos"></span><div class="cover-idt"></div>';
+        copy.insertBefore(box, k);
+        $('.cover-idt', box).append(k, tl);
+      }
+      const asof = $('#coverAsOf');
+      if (asof) { asof.textContent = ''; asof.hidden = true; }
+      // the slide PDF keeps its 1600x900 pages (the stylesheet now prints the reading mode on Letter)
+      if (EXPORT) { const st = document.createElement('style'); st.textContent = '@media print { @page { size: 1600px 900px; margin: 0; } }'; document.head.appendChild(st); }
+    });
+    // reading mode: retired numbers out of the cover, the as-of line gone, and a download button
+    reader18 = () => {
+      const root = $('#reader');
+      if (!root || root.dataset.v18) return;
+      const st = $('.r-cover .r-stats', root);
+      if (st) st.innerHTML = '<div><b>8</b>value-chain layers mapped</div><div><b>7</b>open pockets screened for team fit</div><div class="hl"><b>3</b>wedges to test in Studio 2</div>';
+      const cov = $('.r-cover', root);
+      if (cov && !$('.r-logo', cov)) cov.insertAdjacentHTML('afterbegin', '<img class="r-logo" src="logos/wmu-ecocar.jpg" alt="EcoCAR Innovation Challenge and Western Michigan University logos">');
+      const asof = $('.r-asof', root);
+      if (asof) {
+        const pres = $('.r-present', asof);
+        asof.innerHTML = `${esc(TEAM.submission)} <a class="r-dl" href="portfolio-document.pdf" download>Download PDF ↓</a>`;
+        if (pres) asof.appendChild(pres);
+      }
+      const toc = $('.r-toc', root);
+      if (toc && !$('.r-dl', toc)) toc.insertAdjacentHTML('beforeend', '<a class="r-dl" href="portfolio-document.pdf" download>Download PDF ↓</a>');
+      const asks = $('#r-asks', root);
+      if (asks) {
+        $('h2', asks).textContent = 'Four roadblocks we hit, and how you could help';
+        const old = $('ol', asks);
+        if (old) old.outerHTML = `<ol class="r-rb">${RB().map((r) => `<li><b>${esc(r.k)}.</b> ${esc(r.hit)}<br><span class="r-rb-ask">How you could help: ${esc(r.ask)}</span></li>`).join('')}</ol>`;
+      }
+      const tl = $$('.r-toc a', root).find((a) => a.dataset.r === 'r-asks');
+      if (tl) tl.textContent = 'Our asks';
+      root.dataset.v18 = '1';
+    };
+  })();
+  /* v18:asks end */
+  // v16-modules-end
+
   // ------------------------------------------------------------------ INIT
   hydrateIcons();
   eco.build();
@@ -2776,11 +4121,16 @@
   execSlide.build();
   screen.build();
   dossier.build();
-  planSlide.build();
   bmcSlide.build();
   round2.build();
   evolve.build();
   personaSlide.build();
+  wedgeSlide.build();
+  extra.build();
+  v13.build();
+  v14.build();
+  v15.build();
+  V16.forEach((f) => f());
   coverText();
   finder.build();
   buildChrome();
