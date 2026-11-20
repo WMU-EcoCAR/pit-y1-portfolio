@@ -68,7 +68,7 @@
     aptiv: 'Aptiv', zf: 'ZF', windriver: 'Wind River', excelfore: 'Excelfore', gm: 'GM', verizon: 'Verizon', tomtom: 'TomTom',
     plaxidityx: 'PlaxidityX', dspace: 'dSPACE', applied: 'Applied Intuition', synopsys: 'Synopsys', hertz: 'Hertz', uber: 'Uber',
     lyft: 'Lyft', waymo: 'Waymo', ford: 'Ford', toyota: 'Toyota', vw: 'Volkswagen', bmw: 'BMW', hyundai: 'Hyundai', honda: 'Honda', nio: 'NIO', byd: 'BYD' };
-  const logoSrc = (id) => `logos/${id}.${id === 'applied' ? 'png' : 'svg'}`;
+  const logoSrc = (id) => `assets/logos/${id}.${id === 'applied' ? 'png' : 'svg'}`;
 
   // canonical company name for a chip spec (used by the finder and highlight)
   function specName(spec) {
@@ -3397,7 +3397,7 @@
       const COLORS = { verified: '#22c55e', corrected: '#f59e0b', forecast: '#a78bfa', estimate: '#38bdf8', hypothesis: '#94a3b8' };
       const cnt = fc.counts;
       h += sec('r-audit', 'Method & evidence appendix', 'Every material claim, audited and classified',
-        `<p>${CLAIMS.length} market claims audited against ${cnt.nSrc} sources on ${esc(TEAM.asOf)}: <b>${cnt.nVC}</b> verified or corrected and <b>${cnt.nFlag}</b> labelled as forecasts, estimates or team hypotheses (${cnt.nVC + cnt.nFlag} in all). <a href="fact-check-report.html">Full audit report</a>. The business model canvases have their own source lists and were not part of this audit.</p>
+        `<p>${CLAIMS.length} market claims audited against ${cnt.nSrc} sources on ${esc(TEAM.asOf)}: <b>${cnt.nVC}</b> verified or corrected and <b>${cnt.nFlag}</b> labelled as forecasts, estimates or team hypotheses (${cnt.nVC + cnt.nFlag} in all). <a href="downloads/fact-check-report.html">Full audit report</a>. The business model canvases have their own source lists and were not part of this audit.</p>
          <h3>Claims</h3><div class="r-claims">${CLAIMS.map((c) => { const s = SOURCES[c.src]; return `<div class="r-claim" style="--k:${COLORS[c.status]}"><span class="r-badge">${esc(STATUS[c.status].label)}</span><div><small>${esc(c.slide)}</small><p>${esc(c.claim)}</p><p class="r-src">[${srcNum(c.src)}] ${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.pub)}</a>` : esc(s.pub)} · ${esc(s.date)}</p></div></div>`; }).join('')}</div>
          <h3>Sources</h3><ol class="r-sources">${SRC_IDS.map((id) => { const s = SOURCES[id]; return `<li id="r-src-${id}"><b>${esc(s.pub)}</b>, ${esc(s.title)} (${esc(s.date)}; ${esc(KIND[s.kind])})${s.url ? `. <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url.replace(/^https?:\/\//, '').slice(0, 70))}${s.url.length > 78 ? '…' : ''}</a>` : ''}</li>`; }).join('')}</ol>
          <h3>Glossary</h3><dl class="r-gloss">${GLOSSARY.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl>`);
@@ -4186,7 +4186,7 @@
         const k = $('#coverKicker'), tl = $('#teamLine');
         const box = document.createElement('div');
         box.className = 'cover-id rv';
-        box.innerHTML = '<span class="cover-logo"><img src="logos/wmu-ecocar.jpg" alt="EcoCAR Innovation Challenge and Western Michigan University logos"></span><div class="cover-idt"></div>';
+        box.innerHTML = '<span class="cover-logo"><img src="assets/logos/wmu-ecocar.jpg" alt="EcoCAR Innovation Challenge and Western Michigan University logos"></span><div class="cover-idt"></div>';
         copy.insertBefore(box, k);
         $('.cover-idt', box).append(k, tl);
       }
@@ -4202,15 +4202,15 @@
       const st = $('.r-cover .r-stats', root);
       if (st) st.innerHTML = '<div><b>8</b>value-chain layers mapped</div><div><b>7</b>open pockets screened for team fit</div><div class="hl"><b>3</b>wedges to test in Studio 2</div>';
       const cov = $('.r-cover', root);
-      if (cov && !$('.r-logo', cov)) cov.insertAdjacentHTML('afterbegin', '<img class="r-logo" src="logos/wmu-ecocar.jpg" alt="EcoCAR Innovation Challenge and Western Michigan University logos">');
+      if (cov && !$('.r-logo', cov)) cov.insertAdjacentHTML('afterbegin', '<img class="r-logo" src="assets/logos/wmu-ecocar.jpg" alt="EcoCAR Innovation Challenge and Western Michigan University logos">');
       const asof = $('.r-asof', root);
       if (asof) {
         const pres = $('.r-present', asof);
-        asof.innerHTML = `${esc(TEAM.submission)} <a class="r-dl" href="portfolio-document.pdf" download>Download PDF ↓</a>`;
+        asof.innerHTML = `${esc(TEAM.submission)} <a class="r-dl" href="downloads/portfolio-document.pdf" download>Download PDF ↓</a>`;
         if (pres) asof.appendChild(pres);
       }
       const toc = $('.r-toc', root);
-      if (toc && !$('.r-dl', toc)) toc.insertAdjacentHTML('beforeend', '<a class="r-dl" href="portfolio-document.pdf" download>Download PDF ↓</a>');
+      if (toc && !$('.r-dl', toc)) toc.insertAdjacentHTML('beforeend', '<a class="r-dl" href="downloads/portfolio-document.pdf" download>Download PDF ↓</a>');
       const asks = $('#r-asks', root);
       if (asks) {
         $('h2', asks).textContent = 'Four roadblocks we hit, and how you could help';

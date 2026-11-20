@@ -2731,7 +2731,7 @@ window.PERSONA_DETAIL = {
 };
 // v17:people end
 // v17:version start
-window.VERSION.n = 28;
+window.VERSION.n = 29;
 // v17:version end
 // v18:content start
 // Round 3 notes (13 Nov): W1 takes the faculty advisor's sharper hypothesis (failures in easy,
