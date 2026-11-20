@@ -771,7 +771,7 @@ window.PLAN = {
     { who: 'Perception or ADAS validation leads who retrain models (W3)', why: 'Channels to try: Stellantis, Applied Intuition and WMU alumni. No named contact yet' },
   ],
   aim: 'About 10 people covering 6 W1, 4 W2 and 6 W3 conversations (many speak to two wedges), plus licence and data access confirmed by 15 Dec',
-  rules: ['Ask about the past, not the future', 'Don’t pitch', 'Dig into workarounds', 'Quantify', 'Record what disproves us'],
+  rules: ['Start with real past cases, then ask where they see it going', 'Don’t pitch', 'Dig into workarounds', 'Quantify', 'Record what disproves us'],
   after: 'After each interview: update the persona card, mark each assumption supported, refuted or unclear in the Hypothesis & Assumptions Registry, and re-score every pair. Surviving candidates update the B-2.3.4 wedge hypotheses.',
 };
 
@@ -1319,7 +1319,7 @@ window.PIPELINE = {
     { p: 'New', who: 'Perception or ADAS validation lead who retrains models, at an OEM or Tier 1', w: 'W3', ch: 'WMU alumni; LinkedIn; SAE and IEEE events', kind: 'Independent', n: 'Not started', next: 'Draft the persona, then search' },
   ],
   note: 'Names and contact details stay in our private tracker, not on this public site. Five of the seven rows use an independent channel, so at least half of our interviews can come from independent outreach, as Studio 2 requires.',
-  rules: ['Ask for 20–30 minutes about their past work', 'Say who we are and why we are asking', 'Ask before taking notes; never record without permission', 'Never ask for confidential OEM or supplier information', 'At most two polite follow-ups', 'Offer our summary back'],
+  rules: ['Ask for 20–30 minutes about their work', 'Say who we are and why we are asking', 'Ask before taking notes; never record without permission', 'Never ask for confidential OEM or supplier information', 'At most two polite follow-ups', 'Offer our summary back'],
 };
 
 // Innovation in society (safety, security, privacy, fairness, environment)
@@ -1896,7 +1896,7 @@ window.DONE = [
 
 // --- Innovation in society: plain wording, no internal rule numbers
 window.SOCIETY.note = 'Across all five: public sources only, no OEM data, and personas are fictional archetypes.';
-window.SOCIETY.summary = 'The two we stress: never claim more than the evidence shows (safety), and report results by condition, not only on average (fairness).';
+window.SOCIETY.summary = 'Every area has a guardrail; for example, we never claim more than the evidence shows (safety), and we report results by condition, not only on average (fairness).';
 
 // --- Chapters and the Check-In map
 window.CHAPTERS.find((c) => c.id === 'fit').q = 'Where could our skills give us an edge, tested against real companies?';
@@ -2731,7 +2731,7 @@ window.PERSONA_DETAIL = {
 };
 // v17:people end
 // v17:version start
-window.VERSION.n = 19;
+window.VERSION.n = 28;
 // v17:version end
 // v18:content start
 // Round 3 notes (13 Nov): W1 takes the faculty advisor's sharper hypothesis (failures in easy,
@@ -2829,3 +2829,65 @@ window.VERSION.n = 19;
   });
 })();
 // v19:asks end
+
+// v26: one-line questions for the wedge cards (plain restatements of WEDGE_PLAIN)
+window.WEDGE_HOOK = {
+  w1: 'Statistical tests passed. But what if the AI part fails in an easy, everyday case nobody sampled?',
+  w2: 'Which tests can safely leave the hardware bench for simulation, and where does simulation fall short?',
+  w3: 'After a driver-assist AI model is retrained, what really needs re-testing?',
+};
+
+// v28: a dossier for W3, built only from the W3 wedge record (WEDGES.list w3). W3 was added after
+// the real-company check, so it is marked as not yet checked against companies.
+(() => {
+  const w = window.WEDGES.list.find((x) => x.id === 'w3');
+  if (!w || window.DOSSIERS.some((x) => x.id === 'retest')) return;
+  const at = window.DOSSIERS.findIndex((x) => !x.focus);
+  window.DOSSIERS.splice(at < 0 ? window.DOSSIERS.length : at, 0, {
+    id: 'retest', focus: true, role: 'W3, newest', layer: 3, colour: w.colour, title: w.name,
+    short: w.short,
+    problem: w.problem,
+    edge: 'Our CAV team works on perception and its toolchain, so we can benchmark re-test choices in simulation on planted faults, against re-running everything and random picks. Not yet checked against the three companies.',
+    users: `${w.user} (closest personas: ${w.personas})`,
+    budget: w.owner,
+    gate: 'Still to find: a safety or sign-off role that would accept a reduced re-test scope with written reasons',
+    influence: 'To map in the first interviews',
+    workaround: w.workaround,
+    forE: [
+      'Software-defined vehicles keep changing after launch, so re-testing after each model update keeps coming back',
+      'In QNX’s 2026 vendor-commissioned survey of 1,100 developers, 44% named debugging and testing their top challenge (36% in 2025)[^w-qnx]',
+      'Published selection methods have cut ADAS road-test suites by 89% while keeping 79% of failures, so choosing tests can work[^w-rts]',
+      'It ties directly to our CAV perception and toolchain deliverables',
+    ],
+    against: [
+      'Build vs. buy: teams may already solve this in-house',
+      'Safety reviewers may refuse any reduced test scope',
+      'Our top-down ($90M–$360M) and bottom-up ($3M–$18M a year) market views differ by 5 to 100 times',
+      'No price point tested and no buyer or budget named by anyone outside the team',
+      'Not yet checked against dSPACE, Applied Intuition or Mobileye',
+    ],
+    confidence: { level: 'Low', why: 'Added after the real-company check and not yet scored against companies. Public sources and team inference only.' },
+    first: `Interview validation leads first: ${w.ask} Then: what have you tried, bought or built in the past year to deal with that?`,
+    kill: w.plan.map((p) => p[3]),
+    biz: [
+      'Who pays: a validation director or a software release lead?',
+      'A yearly licence per ADAS program? (to test)',
+      'Early TAM and SAM proxies are on the Wedge hypotheses slide.',
+    ],
+    story: {
+      wedge: 'w3',
+      pain: w.plain,
+      today: [
+        ['Re-run everything', 'Catches what the full test set catches', 'Time and compute spent on what did not change'],
+        ['Choose tests by judgment', 'A smaller, faster re-test', 'A recorded reason a reviewer accepts'],
+        ['Code-based change tools', 'Which code changed', 'Which behaviors of a retrained model moved'],
+      ],
+      todayNote: 'Inferred from public material; to test in interviews',
+      edge: 'Our CAV team works on perception, so we can benchmark re-test choices in simulation on planted faults. Not yet checked against companies.',
+      drop: [
+        'Fewer than 3 of 6 validation leads had a costly or disputed re-test call in the past 12 months',
+        'Early in prototyping, it cannot catch at least 90% of planted faults with half of the tests',
+      ],
+    },
+  });
+})();

@@ -2299,7 +2299,7 @@
       const b = (id, inner, extra, style) => `<button type="button" role="tab" class="dx-tab${extra}" id="dxt-${id}" data-id="${id}" aria-controls="dxPanel" style="${style}">${inner}</button>`;
       pick.innerHTML = FOCUS.map((d) => { const w = wedgeOf(d); return b(d.id, `<i class="dx-code">${esc(w.code || '')}</i><span>${esc(w.name || d.title)}</span>`, '', cv(d.colour)); }).join('')
         + b('old', `<i class="dx-code">${OLD.length}</i><span>Earlier targets</span>`, ' old', '')
-        + '<button type="button" class="dx-w3" id="dxW3" aria-label="W3 is on the Wedge hypotheses slide">W3 → Wedge hypotheses slide</button>';
+        + (FOCUS.some((d) => d.story.wedge === 'w3') ? '' : '<button type="button" class="dx-w3" id="dxW3" aria-label="W3 is on the Wedge hypotheses slide">W3 → Wedge hypotheses slide</button>');
       $$('.dx-tab', pick).forEach((t) => t.addEventListener('click', () => select(t.dataset.id)));
       pick.addEventListener('keydown', (e) => {
         const bs = $$('.dx-tab', pick), i = bs.indexOf(document.activeElement);
@@ -2311,11 +2311,67 @@
         if (j < 0) return;
         e.preventDefault(); e.stopPropagation(); bs[j].focus(); select(bs[j].dataset.id);
       });
-      $('#dxW3').addEventListener('click', () => goId('s-wedges'));
+      if ($('#dxW3')) $('#dxW3').addEventListener('click', () => goId('s-wedges'));
+      panel.addEventListener('click', (e) => {
+        const g = e.target.closest('[data-go]'); if (g) { setStep(step + +g.dataset.go); return; }
+        const t = e.target.closest('[data-to]'); if (t) { setStep(+t.dataset.to); return; }
+        const f = e.target.closest('[data-full]'); if (f) { full(f.dataset.full); return; }
+        const c = e.target.closest('.cf-c:not(.on)'); if (c && !e.target.closest('.cite')) setStep(+c.dataset.n);
+      });
       if (window.DOSSIER_INTRO) $('#dxSub').textContent = DOSSIER_INTRO.sub;
       select(sel);
     }
+    // v27: the four steps sit on a 3D carousel; one is in focus, the others lean away. Click a
+    // card, a step or the arrows to move; "Full dossier" opens the in-depth detail.
+    let step = 0;
+    function cfHtml(d) {
+      const s = d.story;
+      const rows = s.today.map(([t, ok, no], r) => `<div class="cf-row" style="--r:${r}"><b>${esc(t)}</b><span class="ok"><i>✓</i>${esc(ok)}</span><span class="no"><i>✗</i>${esc(no)}</span></div>`).join('');
+      const cards = [
+        ['pain', 'The pain', `<p class="cf-big">${rich(s.pain)}</p>`],
+        ['today', 'What teams use today', `<div class="cf-rows">${rows}</div>${s.todayNote ? `<p class="cf-note">${esc(s.todayNote)}</p>` : ''}`],
+        ['edge', 'Our edge', `<p class="cf-big">${rich(s.edge)}</p>`],
+        ['drop', 'We drop it if', `<ul>${s.drop.map((k) => `<li>${esc(k)}</li>`).join('')}</ul><small>Tested in Studio 2 interviews</small>`],
+      ];
+      return `<div class="cf" style="${cv(d.colour)}">
+        <div class="cf-stage">${cards.map(([cls, h, inner], n) => `<section class="cf-c ${cls}" data-n="${n}" style="--n:${n};--o:${n};--a:${n}"><span class="cf-wm" aria-hidden="true">${n + 1}</span><h4><i>${n + 1}</i>${h}</h4><div class="cf-b">${inner}</div></section>`).join('')}</div>
+        <nav class="cf-nav"><button type="button" class="cf-ar" data-go="-1" aria-label="Previous step">‹</button>
+          ${cards.map(([cls, h], n) => `<button type="button" class="cf-dot ${cls}" data-to="${n}"><i>${n + 1}</i>${h}</button>`).join('<span class="cf-sep" aria-hidden="true"></span>')}
+          <button type="button" class="cf-ar" data-go="1" aria-label="Next step">›</button>
+          <button type="button" class="cf-full" data-full="${d.id}">Full dossier ↗</button></nav></div>`;
+    }
+    function setStep(n) {
+      const cf = $('.cf', panel); if (!cf) return;
+      step = Math.max(0, Math.min(3, n));
+      $$('.cf-c', cf).forEach((c) => { const o = +c.dataset.n - step; c.style.setProperty('--o', o); c.style.setProperty('--a', Math.abs(o)); c.classList.toggle('on', o === 0); });
+      $$('.cf-dot', cf).forEach((b) => b.classList.toggle('on', +b.dataset.to === step));
+    }
+    function full(id) {
+      const d = DOSSIERS.find((x) => x.id === id); if (!d) return;
+      const w = wedgeOf(d);
+      let dl = $('#dxDlg');
+      if (!dl) {
+        dl = document.createElement('dialog'); dl.id = 'dxDlg'; dl.className = 'wp-dlg dx-dlg'; dl.setAttribute('aria-labelledby', 'dxDlgH');
+        document.body.appendChild(dl);
+        dl.addEventListener('click', (e) => { if (e.target === dl || e.target.closest('[data-close]')) dl.close(); });
+      }
+      const sec = (h, inner, cls = '') => inner ? `<section class="wp-s ${cls}"><h5>${h}</h5>${inner}</section>` : '';
+      const p = (t) => (t ? `<p>${rich(t)}</p>` : '');
+      const ul = (xs) => (xs && xs.length ? `<ul>${xs.map((x) => `<li>${rich(x)}</li>`).join('')}</ul>` : '');
+      dl.style.cssText = `--k:var(--${d.colour}-m);--kl:var(--${d.colour}-l)`;
+      dl.innerHTML = `<header><i class="wp-code">${esc(w.code || '')}</i><div><small>Full dossier · confidence ${esc((d.confidence || {}).level || 'low')}</small><h3 id="dxDlgH">${esc(w.name || d.title)}</h3></div><nav><button type="button" class="tog" data-close>Close</button></nav></header>
+        <div class="wp-b">
+          <div class="wp-col">${sec('The problem', p(d.problem))}${sec('Our edge', p(d.edge))}${sec('Who has the pain', p(d.users))}${sec('Who might pay', p(d.budget))}${sec('Gatekeepers', p(d.gate))}${sec('What they use today', p(d.workaround))}</div>
+          <div class="wp-col">${sec('Evidence for', ul(d.forE), 'dx-for')}${sec('Evidence against', ul(d.against), 'dx-ag')}${sec('We drop it if', ul(d.kill), 'wp-drop')}${sec('First interviews', p(d.first))}${sec('Open business questions', ul(d.biz))}${d.confidence ? sec('Why confidence is ' + esc(d.confidence.level.toLowerCase()), p(d.confidence.why)) : ''}</div>
+        </div>`;
+      hydrateCites(dl);
+      if (!dl.open) dl.showModal();
+      dl.scrollTop = 0;
+    }
     function storyHtml(d) {
+      return cfHtml(d);
+    }
+    function storyHtmlOld(d) {
       const s = d.story;
       const step = (n, cls, h, inner) => `<section class="dx-b ${cls}" style="--s:${n}"><h4><i>${n + 1}</i>${h}</h4>${inner}</section>`;
       const arrow = (n) => `<span class="dx-arr dxa${n}" aria-hidden="true"><i></i></span>`;
@@ -2342,6 +2398,7 @@
       panel.setAttribute('aria-labelledby', `dxt-${id}`);
       const d = FOCUS.find((x) => x.id === id);
       panel.innerHTML = d ? storyHtml(d) : oldHtml();
+      if (d) { setStep(0); hydrateCites(panel); }
       flash = null;
     }
     function show(id, navigate) {
@@ -2598,6 +2655,61 @@
     };
     const check = (i) => { const p = pcts(i); return `<ul class="wx-check">${W.qs.map(([k, q], r) => `<li class="${level(p[k])[0]}"><span>${esc(q)}</span>${dots(p[k], r * 3)}</li>`).join('')}</ul>`; };
     const wStyle = (w, c) => `--k:var(--${w.colour}-m);--kl:var(--${w.colour}-l);--c:${c}`;
+    // v26: the first view is three clean cards (name, the question, the kill test, a compact
+    // desk-check meter); clicking a card opens a pop-out with the rest.
+    const HOOK = window.WEDGE_HOOK || {}, SHORTQ = { D: 'Want', F: 'Build', V: 'Pay' };
+    function homeHtml() {
+      return `<div class="wx-home">${W.list.map((w, i) => {
+        const s = w.slide, weak = w.id === 'w2', p = pcts(i);
+        return `<button type="button" class="wx-hc${weak ? ' weak' : ''}" data-pop="${w.id}" style="${wStyle(w, i)}" aria-label="${esc(w.code)}: ${esc(w.name)}. Open the detail">
+          <span class="wx-hc-wm" aria-hidden="true">${esc(w.code)}</span>
+          <span class="wx-hc-top"><i>${esc(w.code)}</i><em>${esc(weak ? 'Weakest' : w.tag)}</em></span>
+          <b class="wx-hc-n">${esc(w.name)}</b>
+          <p class="wx-hc-q">${esc(HOOK[w.id] || w.plain)}</p>
+          <span class="wx-hc-who"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span><small>Who has it</small>${esc(w.who)}</span></span>
+          <span class="wx-hc-k"><small>We drop it if</small>${esc(s.drop)}</span>
+          <span class="wx-hc-m">${W.qs.map(([k], r) => `<span class="${level(p[k])[0]}"><small>${SHORTQ[k]}</small>${dots(p[k], r * 3)}</span>`).join('')}</span>
+          <span class="wx-hc-go">Open the detail <u aria-hidden="true">↗</u></span></button>`;
+      }).join('')}</div>
+      <div class="wx-home-f"><span>Dots: our desk check before any interviews</span><button type="button" class="wx-more" data-w="dfv">How we scored them →</button></div>`;
+    }
+    function pop(id) {
+      const w = W.list.find((x) => x.id === id); if (!w) return;
+      const i = W.list.indexOf(w), s = w.slide, weak = id === 'w2';
+      let d = $('#wpDlg');
+      if (!d) {
+        d = document.createElement('dialog');
+        d.id = 'wpDlg'; d.className = 'wp-dlg'; d.setAttribute('aria-labelledby', 'wpDlgH');
+        document.body.appendChild(d);
+        d.addEventListener('click', (e) => {
+          if (e.target === d || e.target.closest('[data-close]')) { d.close(); return; }
+          const st = e.target.closest('[data-step]');
+          if (st) { const k = W.list.findIndex((x) => x.id === d.dataset.w), n = W.list.length; pop(W.list[(k + +st.dataset.step + n) % n].id); return; }
+          const g = e.target.closest('[data-go]');
+          if (g) { d.close(); sel = g.dataset.go; more = false; render(); }
+        });
+      }
+      d.dataset.w = id;
+      d.style.cssText = wStyle(w, 0);
+      d.classList.toggle('weak', weak);
+      d.innerHTML = `<header><i class="wp-code">${esc(w.code)}</i><div><small>${esc(weak ? 'Weakest wedge' : w.tag)}</small><h3 id="wpDlgH">${esc(w.name)}</h3></div>
+          <nav><button type="button" class="pr-nb" data-step="-1" aria-label="Previous wedge">‹</button><button type="button" class="pr-nb" data-step="1" aria-label="Next wedge">›</button><button type="button" class="tog" data-close>Close</button></nav></header>
+        <div class="wp-b">
+          <div class="wp-col">
+            <section class="wp-s"><h5><b>1</b>Who has the problem</h5><p>${esc(w.who)}</p></section>
+            <section class="wp-s"><h5><b>2</b>The problem</h5><p>${esc(w.plain)}</p></section>
+            <section class="wp-s"><h5><b>3</b>What we would offer</h5><p>${esc(s.offer)}</p></section>
+          </div>
+          <div class="wp-col">
+            <section class="wp-s"><h5><b>4</b>How we test it</h5><p>${esc(s.test)}</p></section>
+            <section class="wp-s wp-drop"><h5><b>✕</b>We drop it if</h5><p>${esc(s.drop)}</p></section>
+            <section class="wp-s wp-ck"><h5>Desk check, before interviews</h5>${check(i)}</section>
+          </div>
+        </div>
+        <footer><button type="button" class="wx-more" data-go="${esc(id)}">Market size and the full test plan →</button></footer>`;
+      if (!d.open) d.showModal();
+      d.scrollTop = 0;
+    }
     function allHtml() {
       return `<div class="wx-all">${W.list.map((w, i) => {
         const s = w.slide, weak = w.id === 'w2';
@@ -2662,7 +2774,7 @@
           <button type="button" class="wx-more" data-more="1">Show the 14 criteria →</button></div></div>`;
     }
     function body() {
-      if (sel === 'all') return allHtml();
+      if (sel === 'all') return homeHtml();
       if (sel === 'dfv') return dfvHtml();
       const w = W.list.find((x) => x.id === sel);
       return more ? wedgeMore(w) : wedgeHtml(w);
@@ -2677,6 +2789,7 @@
       $$('#wxTabs .wx-t').forEach((b) => { const on = b.dataset.w === sel; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
       moveInd();
       const p = $('#wxPanel');
+      p.closest('.wedge-stage').classList.toggle('wx-homev', sel === 'all');
       p.className = `wx-panel rv v-${sel === 'all' || sel === 'dfv' ? sel : 'one'}${more ? ' more' : ''}`;
       p.innerHTML = body();
       hydrateCites();
@@ -2689,6 +2802,7 @@
       render();
       $('#wxTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-w]'); if (b) { sel = b.dataset.w; more = false; render(); } });
       $('#wxPanel').addEventListener('click', (e) => {
+        const bp = e.target.closest('[data-pop]'); if (bp) { pop(bp.dataset.pop); return; }
         const bw = e.target.closest('[data-w]'); if (bw) { sel = bw.dataset.w; more = false; render(); return; }
         const b = e.target.closest('[data-more]'); if (b) { more = b.dataset.more === '1'; render(); }
       });
@@ -2712,7 +2826,7 @@
     }
     const pct = () => totals().out.map((x) => Math.round(x.pos * 100));
     function show(id) { sel = id; more = false; render(); goId('s-wedges'); }
-    return { build, enter: render, readerHtml, pct, show };
+    return { build, enter: render, readerHtml, pct, show, pop };
   })();
 
   // =================================================================== v12 · CONTENTS, OUTREACH, SOCIETY, RISKS, ASKS
@@ -3255,7 +3369,7 @@
         'Each open pocket from our value chain map was screened for team fit, then checked against dSPACE, Applied Intuition and Mobileye.');
 
       // dossiers
-      h += sec('r-dossier', 'B-2.3.3 · Wedge dossiers', 'What today’s tools miss, and where W1 and W2 come in',
+      h += sec('r-dossier', 'B-2.3.3 · Wedge dossiers', 'What today’s tools miss, and where W1, W2 and W3 come in',
         DOSSIERS.map((d, di) => {
           const first = !d.focus && DOSSIERS[di - 1].focus ? '<h3 class="r-oldh">Earlier targets, kept on record</h3><p class="r-dim">Our first four targets, each with why it was dropped or narrowed.</p>' : '';
           return `${first}<article class="r-dos${d.screened ? ' r-scr' : ''}" id="r-dossier-${d.id}" style="${cv(d.colour)}">
@@ -4109,6 +4223,1334 @@
     };
   })();
   /* v18:asks end */
+  /* v20:vc3d start */
+  // Value chain as a 3D car. An x-ray car turns slowly on a test platform; each of the eight
+  // layers is a glowing part where it really lives (chips, software, sensors, antenna, TCU, the
+  // cloud above, a security shield around it, the test rig underneath). Callouts follow the parts.
+  // Lenses sit in a dock on the left; picking one slides its panel in on the right and re-tints the
+  // car. Drag to turn, hover to isolate a layer, click for the deep dive. Falls back to the 2D
+  // slide when WebGL or three.js is missing.
+  (() => {
+    const T = window.THREE;
+    if (!T || !T.WebGLRenderer) return;
+    try { const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) return; } catch (e) { return; }
+    const Ly = (id) => LAYERS.find((l) => l.id === id);
+    const cssv = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+    const COMP_C = { 3: '#f87171', 2: '#fbbf24', 1: '#34d399' };
+    const COMP_N = { 3: 'Crowded', 2: 'Contested', 1: 'Fragmented' };
+    const CAP = { once: ['One-time, per vehicle', '#93c5fd'], mixed: ['Per vehicle, plus paid upgrades', '#67e8f9'], recurring: ['Recurring, after the sale', '#4ade80'], spans: ['Spans every layer', '#c4b5fd'] };
+    const ORDER = [1, 2, 3, 4, 5, 6, 7, 8];
+    const LENSES = [
+      ['layers', 'Layers', 'Where each one lives', 'layers'],
+      ['competition', 'Competition', 'How crowded it is', 'people'],
+      ['capture', 'Value capture', 'How it gets paid', 'cash'],
+      ['pockets', 'Open pockets', 'Where our wedges sit', 'star'],
+    ];
+    const pocketTag = (l) => {
+      const p = l.pocket || {}, d = (window.LAYER_DIVE || {})[l.id] || {};
+      if (p.target === 'lead') return ['W1', 'w'];
+      if (p.target) return ['W2', 'w'];
+      if (p.none) return ['No open space', 'n'];
+      if (d.tag) return [d.tag[0].toUpperCase() + d.tag.slice(1), d.tag === 'dropped' ? 'x' : 'i'];
+      if (p.screened) return [p.label === 'dropped' ? 'Dropped' : 'Screened out', 'x'];
+      return ['Open', 'i'];
+    };
+
+    let built = false, active = false, raf = 0, last = 0, time = 0;
+    let R, scene, cam, composer, bloom, car, root, shellMats = [], picks = [], partsByLayer = {};
+    const st = { yaw: -0.62, yawT: -0.62, pitch: 0.2, pitchT: 0.2, dist: 14.8, distT: 14.8, ty: 1.15, tyT: 1.15, shift: 0, shiftT: 0,
+      hot: null, lens: null, explode: 0, explodeT: 0, drag: null, idle: 0, intro: 1, tour: null };
+    let box, cv, svg, lbBox, panel, cap, dockBtns = {};
+    const labels = {};
+
+    // ---------------------------------------------------------------- materials
+    const fres = (color, o = {}) => new T.ShaderMaterial({
+      uniforms: { uC: { value: new T.Color(color) }, uO: { value: o.op ?? 1 }, uBase: { value: o.base ?? 0.06 }, uP: { value: o.pow ?? 2.2 }, uK: { value: o.k ?? 1.3 } },
+      vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }',
+      fragmentShader: 'uniform vec3 uC; uniform float uO; uniform float uBase; uniform float uP; uniform float uK; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), uP); gl_FragColor = vec4(uC*(uBase + f*uK), clamp((uBase + f)*uO, 0., 1.)); }',
+      transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending,
+    });
+    const glow = (color, op = 1) => new T.MeshBasicMaterial({ color, transparent: true, opacity: op, toneMapped: false, depthWrite: false, blending: T.AdditiveBlending });
+    const solid = (color, op = 1) => new T.MeshBasicMaterial({ color, transparent: true, opacity: op, toneMapped: false });
+    const lineM = (color, op = 0.6) => new T.LineBasicMaterial({ color, transparent: true, opacity: op, toneMapped: false, depthWrite: false });
+    const dotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
+
+    // a part belongs to one layer: remember its materials (for fading and tinting) and pick meshes
+    function part(id, obj) {
+      const P = partsByLayer[id] || (partsByLayer[id] = { id, group: new T.Group(), mats: [], home: new T.Vector3(), anchor: new T.Vector3(), fade: 1, ign: 1 });
+      P.group.add(obj);
+      obj.traverse((o) => {
+        if (o.material) {
+          const ms = Array.isArray(o.material) ? o.material : [o.material];
+          ms.forEach((m) => { if (!P.mats.includes(m)) { m.userData.base = { op: m.uniforms ? m.uniforms.uO.value : m.opacity, col: (m.uniforms ? m.uniforms.uC.value : m.color).clone() }; P.mats.push(m); } });
+        }
+        if (o.isMesh) { o.userData.layer = id; picks.push(o); }
+      });
+      return obj;
+    }
+    const at = (o, x, y, z) => { o.position.set(x, y, z); return o; };
+    const mesh = (g, m) => new T.Mesh(g, m);
+    const edges = (g, color, op) => new T.LineSegments(new T.EdgesGeometry(g, 20), lineM(color, op));
+
+    // ---------------------------------------------------------------- the car
+    function buildCar() {
+      const s = new T.Shape();
+      s.moveTo(-2.28, 0.34);
+      s.lineTo(-1.82, 0.34); s.absarc(-1.42, 0.40, 0.44, Math.PI, 0, true); s.lineTo(1.03, 0.34);
+      s.absarc(1.43, 0.40, 0.44, Math.PI, 0, true); s.lineTo(2.26, 0.34);
+      s.bezierCurveTo(2.36, 0.40, 2.38, 0.62, 2.30, 0.70);
+      s.bezierCurveTo(2.15, 0.82, 1.65, 0.88, 1.18, 0.98);
+      s.bezierCurveTo(0.85, 1.20, 0.55, 1.38, 0.15, 1.42);
+      s.bezierCurveTo(-0.45, 1.45, -0.95, 1.40, -1.35, 1.18);
+      s.bezierCurveTo(-1.70, 1.05, -2.05, 1.02, -2.25, 0.92);
+      s.bezierCurveTo(-2.36, 0.80, -2.36, 0.50, -2.28, 0.34);
+      const opt = { depth: 1.42, bevelEnabled: true, bevelThickness: 0.24, bevelSize: 0.16, bevelSegments: 8, curveSegments: 40 };
+      const bg = new T.ExtrudeGeometry(s, opt); bg.translate(0, 0, -0.71);
+      const shell = fres('#7ea2ff', { op: 0.85, base: 0.03, pow: 2.3, k: 1.0 });
+      const body = mesh(bg, shell); shellMats.push(shell);
+      const bodyEdges = edges(bg, '#b9ccff', 0.55);
+      const fill = new T.MeshBasicMaterial({ color: '#0a1230', transparent: true, opacity: 0.42, depthWrite: false, side: T.FrontSide }); shellMats.push(fill);
+      const bodyFill = mesh(bg, fill); bodyFill.renderOrder = -1; shellMats.push(bodyEdges.material);
+      // glass house
+      const gsh = new T.Shape();
+      gsh.moveTo(-1.30, 1.16); gsh.bezierCurveTo(-0.9, 1.36, -0.45, 1.41, 0.12, 1.39);
+      gsh.bezierCurveTo(0.5, 1.36, 0.8, 1.2, 1.12, 1.0); gsh.lineTo(-1.2, 1.0); gsh.lineTo(-1.30, 1.16);
+      const gg = new T.ExtrudeGeometry(gsh, { depth: 1.5, bevelEnabled: true, bevelThickness: 0.2, bevelSize: 0.06, bevelSegments: 4, curveSegments: 24 });
+      gg.translate(0, 0.012, -0.75);
+      const glass = fres('#b9d7ff', { op: 0.55, base: 0.04, pow: 1.8, k: 0.7 }); shellMats.push(glass);
+      const house = mesh(gg, glass);
+      const houseEdges = edges(gg, '#d6e6ff', 0.7); shellMats.push(houseEdges.material);
+      // lights
+      const head = solid('#eaf2ff'), tail = solid('#ff4d6d');
+      const hl = (z) => at(mesh(new T.BoxGeometry(0.06, 0.06, 0.38), head), 2.33, 0.68, z);
+      const tl = at(mesh(new T.BoxGeometry(0.05, 0.05, 1.5), tail), -2.42, 0.88, 0);
+      const lights = new T.Group(); lights.add(hl(0.58), hl(-0.58), tl); shellMats.push(head, tail);
+      // wheels
+      const wheels = [];
+      const tireM = new T.MeshStandardMaterial({ color: '#1a2348', roughness: 0.45, metalness: 0.5, transparent: true });
+      const rimM = glow('#9fb6ff', 0.55); shellMats.push(tireM, rimM);
+      [[1.43, 0.86], [1.43, -0.86], [-1.42, 0.86], [-1.42, -0.86]].forEach(([x, z]) => {
+        const w = new T.Group();
+        w.add(mesh(new T.TorusGeometry(0.29, 0.11, 18, 48), tireM));
+        w.add(mesh(new T.TorusGeometry(0.205, 0.012, 8, 48), rimM));
+        for (let k = 0; k < 5; k++) { const sp = mesh(new T.BoxGeometry(0.014, 0.36, 0.01), rimM); sp.rotation.z = (k / 5) * Math.PI * 2; w.add(sp); }
+        w.add(mesh(new T.CylinderGeometry(0.05, 0.05, 0.04, 20).rotateX(Math.PI / 2), rimM));
+        at(w, x, 0.40, z * 0.98); wheels.push(w);
+      });
+      const g = new T.Group(); g.add(bodyFill, body, bodyEdges, house, houseEdges, lights, ...wheels);
+      g.userData.wheels = wheels;
+      return g;
+    }
+
+    // ---------------------------------------------------------------- the eight layers
+    function buildLayers() {
+      const C = {}; ORDER.forEach((id) => { C[id] = cssv(`--${Ly(id).colour}-m`) || '#818cf8'; });
+      const anim = [];
+      // 01 compute & E/E: central computer, four zone controllers, harness with data pulses
+      {
+        const g = new T.Group();
+        const cg = new T.BoxGeometry(0.62, 0.14, 0.46);
+        g.add(at(mesh(cg, solid(C[1], 0.85)), 0.1, 0.56, 0), at(edges(cg, '#e0e7ff', 0.9), 0.1, 0.56, 0));
+        const zs = [[1.55, 0.6], [1.55, -0.6], [-1.65, 0.6], [-1.65, -0.6]];
+        const harnM = glow(C[1], 0.55), pulseM = glow('#e0e7ff', 1);
+        zs.forEach(([x, z]) => {
+          const zg = new T.BoxGeometry(0.24, 0.09, 0.18);
+          g.add(at(mesh(zg, solid(C[1], 0.8)), x, 0.55, z), at(edges(zg, '#c7d2fe', 0.9), x, 0.55, z));
+          const curve = new T.CatmullRomCurve3([new T.Vector3(0.1, 0.52, 0), new T.Vector3(x * 0.5, 0.47, z * 0.75), new T.Vector3(x, 0.53, z)]);
+          g.add(mesh(new T.TubeGeometry(curve, 30, 0.012, 6), harnM));
+          for (let k = 0; k < 2; k++) { const p = mesh(new T.SphereGeometry(0.03, 10, 8), pulseM); g.add(p); anim.push((t) => p.position.copy(curve.getPointAt((((t * 0.45 + k * 0.5 + x * 0.1) % 1) + 1) % 1))); }
+        });
+        part(1, g); partsByLayer[1].anchor.set(0.1, 0.62, 0);
+      }
+      // 02 software platforms: stacked plates over the central computer
+      {
+        const g = new T.Group();
+        for (let k = 0; k < 3; k++) {
+          const pg = new T.BoxGeometry(0.7, 0.014, 0.52);
+          const pl = new T.Group(); pl.add(mesh(pg, glow(C[2], 0.3)), edges(pg, C[2], 0.95)); at(pl, 0.1, 0.74 + k * 0.085, 0);
+          g.add(pl); anim.push((t) => { pl.position.y = 0.74 + k * 0.085 + Math.sin(t * 1.6 + k) * 0.012; pl.rotation.y = Math.sin(t * 0.5 + k * 0.7) * 0.08; });
+        }
+        part(2, g); partsByLayer[2].anchor.set(0.1, 0.92, 0);
+      }
+      // 03 ADAS & AD: roof lidar, windshield camera, front radar and a sensing fan ahead
+      {
+        const g = new T.Group();
+        const lid = new T.Group();
+        lid.add(mesh(new T.CylinderGeometry(0.13, 0.15, 0.11, 28), solid(C[3], 0.9)));
+        lid.add(at(mesh(new T.TorusGeometry(0.15, 0.012, 8, 40).rotateX(Math.PI / 2), glow('#cffafe', 1)), 0, 0.02, 0));
+        const beam = mesh(new T.BoxGeometry(0.9, 0.006, 0.02), glow(C[3], 0.7)); at(beam, 0.45, 0.02, 0); lid.add(beam);
+        at(lid, 0.15, 1.5, 0); g.add(lid); anim.push((t) => { lid.rotation.y = t * 3.2; });
+        g.add(at(mesh(new T.BoxGeometry(0.08, 0.06, 0.14), solid(C[3], 1)), 1.0, 1.06, 0));
+        g.add(at(mesh(new T.BoxGeometry(0.03, 0.16, 0.42), solid(C[3], 0.95)), 2.36, 0.52, 0));
+        const fanM = new T.ShaderMaterial({ uniforms: { uC: { value: new T.Color(C[3]) }, uT: { value: 0 }, uO: { value: 1 } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
+          vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+          fragmentShader: 'uniform vec3 uC; uniform float uT; uniform float uO; varying vec2 vP; void main(){ float r = length(vP); float a = (1.0 - smoothstep(0.4, 3.6, r)) * 0.12; float w = fract(r*1.6 - uT*1.2); a += smoothstep(0.92, 1.0, w) * (1.0 - r/3.8) * 0.55; gl_FragColor = vec4(uC, a*uO); }' });
+        fanM.userData.isFan = true;
+        const fan = mesh(new T.RingGeometry(0.05, 2.9, 64, 1, -0.42, 0.84), fanM); fan.rotation.x = -Math.PI / 2; at(fan, 2.38, 0.5, 0); g.add(fan);
+        anim.push((t) => { fanM.uniforms.uT.value = t; });
+        part(3, g); partsByLayer[3].anchor.set(0.15, 1.6, 0);
+      }
+      // 04 OTA & lifecycle: shark-fin antenna, update packets coming down from the cloud
+      {
+        const g = new T.Group();
+        const fs = new T.Shape(); fs.moveTo(0, 0); fs.lineTo(0.46, 0); fs.bezierCurveTo(0.3, 0.06, 0.12, 0.16, 0.02, 0.2); fs.lineTo(0, 0);
+        const fg = new T.ExtrudeGeometry(fs, { depth: 0.07, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 3 }); fg.translate(0, 0, -0.035);
+        g.add(at(mesh(fg, solid(C[4], 0.95)), -1.18, 1.38, 0));
+        const pk = new T.Points(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(new Float32Array(18 * 3), 3)), new T.PointsMaterial({ color: C[4], size: 0.16, map: dotTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
+        g.add(pk);
+        anim.push((t) => { const a = pk.geometry.attributes.position.array; for (let k = 0; k < 18; k++) { const f = (t * 0.32 + k / 18) % 1; a[k * 3] = -0.3 + (-0.95 + 0.3) * f + Math.sin(k * 3.1) * 0.05; a[k * 3 + 1] = 2.5 - f * 0.95; a[k * 3 + 2] = Math.cos(k * 2.3) * 0.06; } pk.geometry.attributes.position.needsUpdate = true; });
+        part(4, g); partsByLayer[4].anchor.set(-0.98, 1.6, 0);
+      }
+      // 05 telematics: the connectivity unit, radiating signal rings
+      {
+        const g = new T.Group();
+        const tg = new T.BoxGeometry(0.3, 0.12, 0.24);
+        g.add(at(mesh(tg, solid(C[5], 0.9)), -1.85, 0.92, 0), at(edges(tg, '#fde68a', 0.9), -1.85, 0.92, 0));
+        for (let k = 0; k < 3; k++) {
+          const m = glow(C[5], 0.8); m.userData.ring = true;
+          const r = mesh(new T.TorusGeometry(1, 0.01, 6, 72).rotateX(Math.PI / 2), m); at(r, -1.85, 0.98, 0); g.add(r);
+          anim.push((t) => { const f = (t * 0.35 + k / 3) % 1; r.scale.setScalar(0.25 + f * 2.6); m.userData.pulse = 1 - f; });
+        }
+        part(5, g); partsByLayer[5].anchor.set(-1.85, 1.0, 0);
+      }
+      // 06 data & cloud: a cloud above the car, with data streaming up to it
+      {
+        const g = new T.Group();
+        const cm = fres(C[6], { op: 0.8, base: 0.06, pow: 2.0, k: 1.0 });
+        [[0, 0, 0, 0.5], [0.5, -0.08, 0.05, 0.38], [-0.48, -0.1, 0, 0.36], [0.22, 0.22, -0.05, 0.36], [-0.25, 0.18, 0.08, 0.32]].forEach(([x, y, z, r]) => g.add(at(mesh(new T.SphereGeometry(r * 0.8, 28, 18), cm), -0.3 + x * 0.8, 2.75 + y * 0.8, z)));
+        const N = 46, up = new T.Points(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(new Float32Array(N * 3), 3)), new T.PointsMaterial({ color: C[6], size: 0.11, map: dotTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
+        g.add(up);
+        anim.push((t) => { const a = up.geometry.attributes.position.array; for (let k = 0; k < N; k++) { const f = (t * 0.22 + k / N) % 1, sx = Math.sin(k * 12.9898) * 1.1, sz = Math.cos(k * 78.233) * 0.5; a[k * 3] = sx * (1 - f) + (-0.3) * f; a[k * 3 + 1] = 1.42 + f * 1.25; a[k * 3 + 2] = sz * (1 - f); } up.geometry.attributes.position.needsUpdate = true; g.children[0].parent.rotation.y = 0; });
+        part(6, g); partsByLayer[6].anchor.set(-0.3, 2.75, 0);
+      }
+      // 07 cybersecurity: a mesh shield around the whole car
+      {
+        const sm = new T.ShaderMaterial({ uniforms: { uC: { value: new T.Color(C[7]) }, uT: { value: 0 }, uO: { value: 1 } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
+          vertexShader: 'varying vec2 vU; varying vec3 vN; varying vec3 vV; varying vec3 vP; void main(){ vU = uv; vP = position; vec4 mv = modelViewMatrix*vec4(position,1.); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }',
+          fragmentShader: 'uniform vec3 uC; uniform float uT; uniform float uO; varying vec2 vU; varying vec3 vN; varying vec3 vV; varying vec3 vP; void main(){ vec2 p = vU*vec2(54.0, 18.0); p.x += step(1.0, mod(floor(p.y), 2.0))*0.5; vec2 g = abs(fract(p) - 0.5); float l = smoothstep(0.465, 0.5, max(g.x, g.y)); float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.0); float band = smoothstep(0.08, 0.0, abs(fract(vP.x*0.18 - uT*0.12) - 0.5) - 0.42); gl_FragColor = vec4(uC, (l*0.035*f*2.5 + f*0.06 + band*l*0.18)*uO); }' });
+        const sh = mesh(new T.SphereGeometry(1, 72, 36), sm); sh.scale.set(3.05, 1.42, 1.62); at(sh, 0, 0.62, 0);
+        anim.push((t) => { sm.uniforms.uT.value = t; });
+        part(7, sh); partsByLayer[7].anchor.set(1.85, 1.55, 0.95);
+      }
+      // 08 integration, V&V: the test platform, a scanning beam and a hardware test bench
+      {
+        const g = new T.Group();
+        const pm = new T.ShaderMaterial({ uniforms: { uC: { value: new T.Color(C[8]) }, uT: { value: 0 }, uO: { value: 1 } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+          vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+          fragmentShader: 'uniform vec3 uC; uniform float uT; uniform float uO; varying vec2 vU; void main(){ vec2 q = vU - 0.5; float r = length(q)*2.0; float f = fract(r*7.0 - uT*0.12); float d = min(f, 1.0 - f); float ring = 1.0 - smoothstep(0.0, 0.035, d); float an = atan(q.y, q.x); float sp = 1.0 - smoothstep(0.0, 0.02, abs(fract(an*6.0/3.14159) - 0.5) - 0.47); float edge = smoothstep(0.93, 0.97, r) * (1.0 - smoothstep(0.97, 1.0, r)); float fade = 1.0 - smoothstep(0.55, 1.0, r); gl_FragColor = vec4(uC, ((ring*0.2 + sp*0.07)*fade + edge*0.55 + 0.03*fade)*uO); }' });
+        const plat = mesh(new T.CircleGeometry(3.7, 96), pm); plat.rotation.x = -Math.PI / 2; plat.position.y = 0.005; g.add(plat);
+        const scanM = new T.ShaderMaterial({ uniforms: { uC: { value: new T.Color(C[8]) }, uO: { value: 1 } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
+          vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+          fragmentShader: 'uniform vec3 uC; uniform float uO; varying vec2 vU; void main(){ float c = 1.0 - abs(vU.x - 0.5)*2.0; float a = pow(c, 6.0)*0.3*(1.0 - vU.y*0.75) + smoothstep(0.985, 1.0, c)*0.45; gl_FragColor = vec4(uC, a*uO); }' });
+        const scan = mesh(new T.PlaneGeometry(0.6, 1.9), scanM); scan.rotation.y = Math.PI / 2; scan.scale.set(1, 1, 1); at(scan, 0, 0.95, 0); scan.scale.x = 4.4; g.add(scan);
+        anim.push((t) => { pm.uniforms.uT.value = t; scan.position.x = Math.sin(t * 0.55) * 2.45; });
+        const rack = new T.Group(); const rg = new T.BoxGeometry(0.46, 1.05, 0.4);
+        rack.add(at(mesh(rg, solid('#1c1030', 0.85)), 0, 0.53, 0), at(edges(rg, C[8], 0.95), 0, 0.53, 0));
+        for (let k = 0; k < 5; k++) { const sl = mesh(new T.BoxGeometry(0.3, 0.03, 0.02), glow(C[8], 0.9)); at(sl, 0, 0.2 + k * 0.17, 0.205); rack.add(sl); anim.push((t) => { sl.material.userData.pulse = 0.55 + 0.45 * Math.sin(t * 4 + k); }); }
+        at(rack, -3.0, 0, 1.55); rack.rotation.y = 0.5; g.add(rack);
+        const cab = new T.CatmullRomCurve3([new T.Vector3(-2.85, 0.25, 1.4), new T.Vector3(-2.6, 0.03, 1.0), new T.Vector3(-2.1, 0.12, 0.5)]);
+        g.add(mesh(new T.TubeGeometry(cab, 24, 0.015, 6), glow(C[8], 0.8)));
+        part(8, g); partsByLayer[8].anchor.set(-3.0, 1.15, 1.55);
+      }
+      return anim;
+    }
+
+    // ---------------------------------------------------------------- DOM
+    function buildDom() {
+      const sec = $('#s-vc'), stage = $('.stage', sec);
+      box = document.createElement('div'); box.className = 'v3'; box.id = 'v3';
+      box.innerHTML = `<canvas class="v3-cv" aria-label="A 3D car that turns slowly. Each value-chain layer glows where it lives; drag to turn it."></canvas>
+        <svg class="v3-ln" aria-hidden="true"></svg><div class="v3-lbs"></div>
+        <nav class="v3-dock rv" style="--d:3" aria-label="Lenses"><small>Lens</small>
+          ${LENSES.map(([k, n, d, ic]) => `<button type="button" class="v3-ls" data-lens="${k}"><i>${icon(ic)}</i><span><b>${n}</b><em>${d}</em></span></button>`).join('')}
+          <span class="v3-sep"></span>
+          <button type="button" class="v3-tl" data-act="explode"><i>${icon('layers')}</i><b>Explode</b></button>
+          <button type="button" class="v3-tl" data-act="tour"><i><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></i><b>Tour the car</b></button>
+          <button type="button" class="v3-tl" data-act="reset"><i><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></i><b>Reset view</b></button>
+        </nav>
+        <aside class="v3-pn" aria-live="polite"></aside>
+        <div class="v3-cap" aria-live="polite"></div>
+        <div class="v3-key rv" style="--d:5">${[3, 2, 1].map((n) => `<span><i class="m">${[1, 2, 3].map((k) => `<u class="${k <= n ? 'on' : ''}" style="--mc:${COMP_C[n]}"></u>`).join('')}</i><b>${COMP_N[n]}</b><em>${esc((window.COMP_PLAIN || {})[n] || '')}</em></span>`).join('')}</div>
+        <p class="v3-hint">Drag to turn the car · hover a layer to isolate it · click it for the deep dive</p>`;
+      stage.appendChild(box);
+      sec.classList.add('v3-on');
+      cv = $('.v3-cv', box); svg = $('.v3-ln', box); lbBox = $('.v3-lbs', box); panel = $('.v3-pn', box); cap = $('.v3-cap', box);
+      ORDER.forEach((id) => {
+        const l = Ly(id), c = cssv(`--${l.colour}-m`), [tag, tk] = pocketTag(l);
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'v3-lb'; b.dataset.id = id; b.style.setProperty('--c', c);
+        b.setAttribute('aria-label', `${l.name}: ${COMP_N[l.comp]}. Open the deep dive`);
+        b.innerHTML = `<i class="n">${l.num}</i><span class="t"><b>${esc(l.short)}${tk === 'w' ? `<u class="st">★ ${tag}</u>` : ''}</b><em class="xv"></em></span>`;
+        b.addEventListener('mouseenter', () => setHot(id)); b.addEventListener('mouseleave', () => setHot(null));
+        b.addEventListener('focus', () => setHot(id)); b.addEventListener('blur', () => setHot(null));
+        b.addEventListener('click', () => { stopTour(); dive.open(id); });
+        lbBox.appendChild(b); labels[id] = { el: b, x: 0, y: 0, side: 1 };
+      });
+      $$('.v3-ls', box).forEach((b) => { dockBtns[b.dataset.lens] = b; b.addEventListener('click', () => setLens(st.lens === b.dataset.lens ? null : b.dataset.lens)); });
+      $$('.v3-tl', box).forEach((b) => b.addEventListener('click', () => {
+        const a = b.dataset.act;
+        if (a === 'explode') { st.explodeT = st.explodeT ? 0 : 1; b.classList.toggle('on', !!st.explodeT); stopTour(); }
+        if (a === 'tour') { if (st.tour) stopTour(); else startTour(); }
+        if (a === 'reset') { stopTour(); setLens(null); st.explodeT = 0; $('[data-act="explode"]', box).classList.remove('on'); st.yawT = -0.62; st.pitchT = 0.2; st.idle = 0; }
+      }));
+      // drag to turn, hover to isolate, click to open
+      const ray = new T.Raycaster(), pt = new T.Vector2();
+      const pickAt = (e) => {
+        const r = cv.getBoundingClientRect(); pt.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+        ray.setFromCamera(pt, cam);
+        const hit = ray.intersectObjects(picks.filter((m) => m.userData.layer !== 7 && m.userData.layer !== 8), false)[0] || ray.intersectObjects(picks.filter((m) => m.userData.layer === 8 && m.geometry.type !== 'CircleGeometry'), false)[0];
+        return hit ? hit.object.userData.layer : null;
+      };
+      cv.addEventListener('pointerdown', (e) => { st.drag = { x: e.clientX, y: e.clientY, yaw: st.yawT, pitch: st.pitchT, moved: 0 }; cv.setPointerCapture(e.pointerId); stopTour(); });
+      cv.addEventListener('pointermove', (e) => {
+        if (st.drag) {
+          const dx = e.clientX - st.drag.x, dy = e.clientY - st.drag.y; st.drag.moved = Math.max(st.drag.moved, Math.abs(dx) + Math.abs(dy));
+          st.yawT = st.drag.yaw + dx * 0.009; st.pitchT = Math.max(0.04, Math.min(0.72, st.drag.pitch + dy * 0.004)); st.idle = 0;
+          return;
+        }
+        const id = pickAt(e); cv.style.cursor = id ? 'pointer' : 'grab'; if (id !== st.hot) setHot(id);
+      });
+      cv.addEventListener('pointerup', (e) => { const d = st.drag; st.drag = null; if (d && d.moved < 6) { const id = pickAt(e); if (id) dive.open(id); } });
+      cv.addEventListener('pointerleave', () => { if (!st.drag) setHot(null); });
+    }
+
+    // ---------------------------------------------------------------- lenses
+    function lensExtra(l) {
+      if (st.lens === 'capture') return esc(CAP[l.capture][0]);
+      if (st.lens === 'pockets') { const [t] = pocketTag(l); return esc(l.pocket && l.pocket.text ? `${l.pocket.text} · ${t}` : t); }
+      return `<i class="m">${[1, 2, 3].map((k) => `<u class="${k <= l.comp ? 'on' : ''}" style="--mc:${COMP_C[l.comp]}"></u>`).join('')}</i>${st.lens === 'competition' ? esc(COMP_N[l.comp]) : ''}`;
+    }
+    function panelHtml(k) {
+      const row = (l, inner) => `<button type="button" class="v3-pr" data-id="${l.id}" style="--c:${cssv(`--${l.colour}-m`)}"><i class="n">${l.num}</i>${inner}</button>`;
+      if (k === 'layers') return `<header><small>Lens · Layers</small><h3>Eight layers, where each one lives</h3></header><div class="v3-pl">${ORDER.map((id) => { const l = Ly(id); return row(l, `<span><b>${esc(l.name)}</b><em>${rich(l.callStat)}</em></span>`); }).join('')}</div>`;
+      if (k === 'competition') {
+        const ls = ORDER.map(Ly).sort((a, b) => a.comp - b.comp);
+        return `<header><small>Lens · Competition (team rating)</small><h3>Only Integration, V&V has no clear leader</h3></header><div class="v3-pl">${ls.map((l) => row(l, `<span><b>${esc(l.short)}</b><em><i class="m">${[1, 2, 3].map((n) => `<u class="${n <= l.comp ? 'on' : ''}" style="--mc:${COMP_C[l.comp]}"></u>`).join('')}</i><strong style="color:${COMP_C[l.comp]}">${COMP_N[l.comp]}</strong></em></span>`)).join('')}</div>`;
+      }
+      if (k === 'capture') {
+        return `<header><small>Lens · Value capture</small><h3>Software keeps paying after the sale</h3></header><div class="v3-pg">${Object.keys(CAP).map((c) => { const ls = ORDER.map(Ly).filter((l) => l.capture === c); return ls.length ? `<section style="--g:${CAP[c][1]}"><h4>${CAP[c][0]}</h4><div>${ls.map((l) => `<button type="button" class="v3-pc" data-id="${l.id}" style="--c:${cssv(`--${l.colour}-m`)}"><i></i>${esc(l.short)}</button>`).join('')}</div></section>` : ''; }).join('')}</div>`;
+      }
+      return `<header><small>Lens · Open pockets</small><h3>W1 and W2 sit where engineers still struggle</h3></header><div class="v3-pl">${ORDER.map(Ly).map((l) => { const [t, tk] = pocketTag(l); return row(l, `<span><b>${esc((l.pocket && l.pocket.text) || '')}</b><em>${esc(l.short)} <u class="tg tg-${tk}">${esc(t)}</u></em></span>`); }).join('')}</div>`;
+    }
+    function setLens(k) {
+      st.lens = k;
+      Object.entries(dockBtns).forEach(([n, b]) => b.classList.toggle('on', n === k));
+      box.classList.toggle('pn-open', !!k);
+      if (k) {
+        panel.innerHTML = panelHtml(k) + '<button type="button" class="v3-px" aria-label="Close the lens panel">×</button>';
+        $('.v3-px', panel).addEventListener('click', () => setLens(null));
+        $$('[data-id]', panel).forEach((b) => {
+          const id = +b.dataset.id;
+          b.addEventListener('mouseenter', () => setHot(id)); b.addEventListener('mouseleave', () => setHot(null));
+          b.addEventListener('click', () => dive.open(id));
+        });
+        panel.classList.remove('in'); void panel.offsetWidth; panel.classList.add('in');
+      }
+      ORDER.forEach((id) => { $('.xv', labels[id].el).innerHTML = lensExtra(Ly(id)); });
+      st.shiftT = k ? -1 : 0;
+    }
+    function lensTint(id) {
+      const l = Ly(id);
+      if (st.lens === 'competition') return [COMP_C[l.comp], 1];
+      if (st.lens === 'capture') return [CAP[l.capture][1], l.capture === 'recurring' ? 1 : 0.75];
+      if (st.lens === 'pockets') { const [, tk] = pocketTag(l); return tk === 'w' ? ['#fcd34d', 1] : [null, tk === 'x' ? 0.25 : 0.45]; }
+      return [null, 1];
+    }
+    function setHot(id) {
+      st.hot = id;
+      ORDER.forEach((k) => labels[k] && labels[k].el.classList.toggle('hot', k === id));
+      ORDER.forEach((k) => labels[k] && labels[k].el.classList.toggle('dim', id != null && k !== id));
+      $$('[data-id]', panel).forEach((b) => b.classList.toggle('hot', +b.dataset.id === id));
+    }
+
+    // ---------------------------------------------------------------- tour
+    const TOUR = { 1: [-0.2, 0.42, 12.5], 2: [-0.35, 0.5, 12.5], 3: [-0.9, 0.3, 13], 4: [0.9, 0.34, 13], 5: [1.1, 0.3, 13], 6: [-0.6, 0.12, 15.5], 7: [-0.6, 0.3, 15], 8: [0.55, 0.42, 14] };
+    function startTour() {
+      let i = 0; $('[data-act="tour"]', box).classList.add('on'); box.classList.add('touring');
+      const step = () => {
+        if (i >= ORDER.length) { stopTour(); return; }
+        const id = ORDER[i++], l = Ly(id), [y, p, d] = TOUR[id];
+        st.yawT = y; st.pitchT = p; st.distT = d; setHot(id);
+        cap.innerHTML = `<span class="n" style="--c:${cssv(`--${l.colour}-m`)}">${l.num}</span><div><b>${esc(l.name)}</b><p>${rich(l.callStat)}</p><em style="color:${COMP_C[l.comp]}">${COMP_N[l.comp]}</em></div>`;
+        cap.classList.add('on');
+        st.tour = setTimeout(step, 2900);
+      };
+      step();
+    }
+    function stopTour() {
+      if (!st.tour) return;
+      clearTimeout(st.tour); st.tour = null; cap.classList.remove('on'); box.classList.remove('touring'); setHot(null); st.distT = 14.8;
+      const b = $('[data-act="tour"]', box); if (b) b.classList.remove('on');
+    }
+
+    // ---------------------------------------------------------------- render
+    let anims = [];
+    const EXP = { 8: 0, 1: 0.55, 2: 1.25, 3: 1.75, 5: 2.25, 4: 2.85, 7: 0.9, 6: 3.6 };
+    const v = new T.Vector3();
+    function size() {
+      const W = stageW, H = STAGE_H, pr = Math.min(2.2, Math.max(1, scale * (window.devicePixelRatio || 1)));
+      R.setPixelRatio(EXPORT ? 1.5 : pr); R.setSize(W, H, false);
+      cv.style.width = W + 'px'; cv.style.height = H + 'px';
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.width = W + 'px'; svg.style.height = H + 'px';
+      if (composer) { composer.setPixelRatio(EXPORT ? 1.5 : pr); composer.setSize(W, H); }
+      cam.aspect = W / H; cam.updateProjectionMatrix();
+    }
+    function build() {
+      if (built) return; built = true;
+      buildDom();
+      R = new T.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: !!EXPORT, powerPreference: 'high-performance' });
+      R.setClearColor('#060a18', 1);
+      scene = new T.Scene();
+      const bgc = document.createElement('canvas'); bgc.width = 1024; bgc.height = 512;
+      { const g = bgc.getContext('2d'); const r = g.createRadialGradient(560, 330, 20, 560, 330, 620); r.addColorStop(0, '#1d2558'); r.addColorStop(0.45, '#0f1536'); r.addColorStop(1, '#060a18'); g.fillStyle = r; g.fillRect(0, 0, 1024, 512); }
+      scene.background = new T.CanvasTexture(bgc);
+      scene.fog = new T.Fog('#070b1c', 18, 34);
+      cam = new T.PerspectiveCamera(26, 16 / 9, 0.1, 100);
+      scene.add(new T.HemisphereLight('#9fb4ff', '#0a0f26', 0.9));
+      const key = new T.DirectionalLight('#ffffff', 1.1); key.position.set(4, 8, 6); scene.add(key);
+      const rim = new T.DirectionalLight('#7c9cff', 1.2); rim.position.set(-6, 3, -6); scene.add(rim);
+      root = new T.Group(); scene.add(root);
+      car = buildCar(); root.add(car);
+      anims = buildLayers();
+      ORDER.forEach((id) => { const P = partsByLayer[id]; root.add(P.group); P.home.copy(P.group.position); });
+      // contact shadow
+      const shc = document.createElement('canvas'); shc.width = shc.height = 128; { const g = shc.getContext('2d'); const r = g.createRadialGradient(64, 64, 4, 64, 64, 64); r.addColorStop(0, 'rgba(0,0,0,.75)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); }
+      const shadow = mesh(new T.PlaneGeometry(5.6, 2.6), new T.MeshBasicMaterial({ map: new T.CanvasTexture(shc), transparent: true, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.01; root.add(shadow);
+      if (T.EffectComposer && T.UnrealBloomPass) {
+        composer = new T.EffectComposer(R);
+        composer.addPass(new T.RenderPass(scene, cam));
+        bloom = new T.UnrealBloomPass(new T.Vector2(stageW, STAGE_H), 0.42, 0.45, 0.62); composer.addPass(bloom);
+      }
+      size();
+      addEventListener('resize', () => requestAnimationFrame(() => { if (built) size(); }));
+      // the old 2D slide stays built underneath (and is the fallback); this one takes over its hooks
+      const i = slideIndex('s-vc');
+      if (i >= 0) hooks[i] = { enter, leave };
+      setLens(null);
+      if (EXPORT) { st.intro = 0; frame(performance.now()); }
+    }
+    function frame(now) {
+      const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016; last = now; time += dt;
+      const k = (r) => 1 - Math.pow(r, dt * 60);
+      if (st.intro > 0 && !EXPORT && !REDUCE) st.intro = Math.max(0, st.intro - dt / 2.6); else if (EXPORT || REDUCE) st.intro = 0;
+      const intro = st.intro, io = 1 - Math.pow(intro, 2);
+      // idle auto-turn, unless dragging, touring or isolating a layer
+      st.idle += dt;
+      if (!st.drag && !st.tour && st.hot == null && st.idle > 2.5 && !REDUCE && !EXPORT) st.yawT += dt * 0.16;
+      st.yaw += (st.yawT - st.yaw) * k(0.9); st.pitch += (st.pitchT - st.pitch) * k(0.9);
+      st.dist += (st.distT + st.explode * 5.5 + Math.abs(st.shift) * 2.6 - st.dist) * k(0.92);
+      st.ty += (1.15 + st.explode * 1.6 - st.ty) * k(0.92);
+      st.shift += (st.shiftT - st.shift) * k(0.9);
+      st.explode += (st.explodeT - st.explode) * k(0.93);
+      const yaw = st.yaw - intro * 1.4, pitch = st.pitch + intro * 0.35, dist = st.dist + intro * 9;
+      root.rotation.y = yaw;
+      cam.position.set(0, st.ty + Math.sin(pitch) * dist, Math.cos(pitch) * dist);
+      cam.lookAt(0, st.ty, 0);
+      // move the car out of the panel's way, and a little right of centre so the left dock breathes
+      const W = stageW, H = STAGE_H, panelW = Math.min(620, W * 0.34);
+      const openOff = (312 + W - 60 - panelW) / 2 - W / 2;
+      const off = 70 - st.shift * (openOff - 70);
+      cam.setViewOffset(W, H, -off, -18, W, H);
+      // wheels roll with the turn
+      car.userData.wheels.forEach((w) => { w.rotation.z = -time * 1.2; });
+      anims.forEach((f) => f(time));
+      // ignition order on entry, fading and lens tints
+      ORDER.forEach((id, n) => {
+        const P = partsByLayer[id];
+        const ign = Math.min(1, Math.max(0, (io * 1.35 - n * 0.09) * 2.2));
+        const [tint, lensOp] = lensTint(id);
+        const target = (st.hot == null || st.hot === id ? 1 : 0.14) * lensOp;
+        P.fade += (target - P.fade) * k(0.85);
+        const lift = (EXP[id] || 0) * st.explode;
+        P.group.position.set(P.home.x, P.home.y + lift + (1 - ign) * -0.4, P.home.z);
+        if (id === 7) P.group.scale.setScalar(1 + st.explode * 0.25);
+        const tcol = tint ? new T.Color(tint) : null;
+        const pulse = st.lens === 'capture' && Ly(id).capture === 'recurring' ? 0.75 + 0.25 * Math.sin(time * 4) : 1;
+        P.mats.forEach((m) => {
+          const b = m.userData.base; const extra = m.userData.pulse ?? 1;
+          const op = b.op * P.fade * ign * extra * pulse * (st.hot === id ? 1.25 : 1);
+          if (m.uniforms) { m.uniforms.uO.value = op; m.uniforms.uC.value.copy(b.col); if (tcol) m.uniforms.uC.value.lerp(tcol, 0.85); }
+          else { m.opacity = Math.min(1, op); m.color.copy(b.col); if (tcol) m.color.lerp(tcol, 0.85); }
+        });
+      });
+      const shellF = (st.hot != null ? 0.45 : 1) * (1 - st.explode * 0.7) * Math.min(1, io * 1.6);
+      shellMats.forEach((m) => { const b = m.userData.base || (m.userData.base = { op: m.uniforms ? m.uniforms.uO.value : m.opacity }); if (m.uniforms) m.uniforms.uO.value = b.op * shellF; else m.opacity = b.op * shellF; });
+      if (composer) composer.render(); else R.render(scene, cam);
+      placeLabels(io);
+      if (active && !EXPORT) raf = requestAnimationFrame(frame);
+    }
+    // callouts: two columns either side of the car, sorted by height, with leader lines to each part
+    function placeLabels(io) {
+      const W = stageW, H = STAGE_H;
+      const c0 = v.set(0, 1.0, 0); root.localToWorld(c0); c0.project(cam);
+      const cx = (c0.x + 1) / 2 * W;
+      const compact = !!st.lens;
+      const gap = Math.max(380, Math.min(520, W * 0.215)) + st.explode * 60;
+      const cols = { L: [], R: [] };
+      ORDER.forEach((id) => {
+        const P = partsByLayer[id], lb = labels[id];
+        const a = P.anchor.clone(); a.y += (EXP[id] || 0) * st.explode;
+        if (id === 7) a.multiplyScalar(1 + st.explode * 0.25);
+        root.localToWorld(a); a.project(cam);
+        lb.px = (a.x + 1) / 2 * W; lb.py = (1 - a.y) / 2 * H;
+        lb.side = lb.px < cx ? 'L' : 'R';
+        cols[lb.side].push(lb);
+      });
+      let lines = '';
+      if (compact) {
+        ORDER.forEach((id) => { const lb = labels[id]; lb.el.classList.add('cp'); lb.el.style.transform = `translate(${lb.px - 21}px, ${lb.py - 21}px)`; });
+      } else {
+        const top = 238, bot = 812, hgt = 66;
+        Object.entries(cols).forEach(([s, arr]) => {
+          arr.sort((p, q) => p.py - q.py);
+          arr.forEach((lb, n) => { lb.y = Math.max(top + (s === 'L' ? 30 : 0), lb.py - hgt / 2); if (n) lb.y = Math.max(lb.y, arr[n - 1].y + hgt); });
+          for (let n = arr.length - 1; n >= 0; n--) { const lim = n === arr.length - 1 ? bot - hgt : arr[n + 1].y - hgt; arr[n].y = Math.min(arr[n].y, lim); }
+          arr.forEach((lb) => {
+            lb.el.classList.remove('cp');
+            const w = lb.el.offsetWidth || 240;
+            lb.x = s === 'L' ? Math.max(340, cx - gap - w) : Math.min(W - 60 - w, cx + gap);
+            lb.el.style.transform = `translate(${lb.x}px, ${lb.y}px)`;
+            const ex = s === 'L' ? lb.x + w + 6 : lb.x - 6, ey = lb.y + 27;
+            const kx = s === 'L' ? ex + 26 : ex - 26;
+            const c = lb.el.style.getPropertyValue('--c');
+            const on = st.hot == null || st.hot === +lb.el.dataset.id;
+            lines += `<path d="M${ex} ${ey} H${kx} L${lb.px} ${lb.py}" stroke="${c}" stroke-opacity="${on ? 0.75 : 0.15}"/><circle cx="${lb.px}" cy="${lb.py}" r="${on ? 6 : 4}" fill="#0b1228" stroke="${c}" stroke-width="2.5" stroke-opacity="${on ? 1 : 0.3}"/>`;
+          });
+        });
+      }
+      svg.innerHTML = lines;
+      box.style.setProperty('--io', Math.min(1, Math.max(0, io * 1.4 - 0.4)).toFixed(3));
+    }
+    function enter() {
+      if (!built) return;
+      active = true; last = 0; size();
+      st.intro = REDUCE || EXPORT ? 0 : 1; st.idle = 0;
+      if (EXPORT) { st.yaw = st.yawT; frame(performance.now()); frame(performance.now() + 16); return; }
+      cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+    }
+    function leave() { active = false; cancelAnimationFrame(raf); stopTour(); setHot(null); }
+    if (/[?&]v3test/.test(location.search)) window.__v3 = st;
+    V16.push(build);
+  })();
+  /* v20:vc3d end */
+  /* v21:intro start */
+  // Slides 2-4 redesigned. Exec summary: the bottom line as three beats, a growth gauge, a
+  // narrowing strip (8 layers, 7 pockets, 3 wedges) feeding the wedge cards. Contents: five
+  // chapter cards with the brief deliverable each one answers, over a band that narrows from the
+  // whole market to three wedges and then to action. Why SDVs: flip cards (see index.html).
+  (() => {
+    const CH_COL = { market: '#22d3ee', incumbents: '#fbbf24', fit: '#34d399', wedges: '#a78bfa', next: '#f472b6' };
+    const DELIV = {
+      market: 'Ecosystem and value chain map',
+      incumbents: 'Business model canvases for two companies at different stages',
+      fit: 'Feasibility screen and engineer personas',
+      wedges: 'Two to three wedge hypotheses, each with a market size and a test plan',
+      next: 'Outreach pipeline, risks and our asks',
+    };
+    const W_SHORT = {
+      w1: 'Evidence for the everyday cases statistical tests never sampled',
+      w2: 'Which tests can safely move off the hardware bench',
+      w3: 'What to re-test when a driver-assist AI model changes',
+    };
+    const BEATS = [
+      ['trend', 'The shift', 'Software moves a car’s value into a few central computers, and lets automakers keep earning after the sale.'],
+      ['castle', 'Where the money sits', 'The largest pools (chips, operating systems, driving stacks) belong to well-funded incumbents.'],
+      ['target', 'Our opening', 'The evidence every automaker must finish before launch: can a model, a test or an update be trusted? That is integration, verification and validation (V&V).'],
+    ];
+    const arc = (r, frac, cls) => `<circle class="${cls}" cx="110" cy="110" r="${r}" pathLength="100" stroke-dasharray="${(75 * frac).toFixed(2)} 100" transform="rotate(135 110 110)"/>`;
+    V16.push(() => {
+      // ---- slide 2: executive summary
+      const body = $('#s-exec .x16-body');
+      if (body) {
+        body.className = 'x16-body e21';
+        body.innerHTML = `
+          <div class="e21-top">
+            <div class="e21-story"><small class="e21-k">Bottom line</small>
+              <ol class="e21-beats">${BEATS.map(([ic, h, p], k) => `<li class="${k === 2 ? 'hl' : ''}" style="--i:${k}"><i>${icon(ic)}</i><div><b>${h}</b><p>${esc(p)}</p></div></li>`).join('')}</ol></div>
+            <div class="e21-gauge">
+              <div class="e21-dial"><svg viewBox="0 0 220 220" aria-hidden="true">${arc(92, 1, 'trk')}${arc(70, 1, 'trk')}${arc(92, 11.4 / 12, 'a1')}${arc(70, 4.5 / 12, 'a2')}</svg>
+              <div class="e21-gv"><b><span data-count="11.4" data-dec="1" data-suffix="%">11.4%</span></b><small>a year</small></div></div>
+              <ul><li class="g1"><i></i><span><b>11.4%</b> integration and V&amp;V services, the fastest-growing of McKinsey’s auto software segments${citeHtml('mck')}</span></li>
+                <li class="g2"><i></i><span><b>4.5%</b> the whole auto software and electronics market</span></li></ul>
+            </div>
+          </div>
+          <div class="e21-flow" aria-label="How we narrowed">
+            <span class="f1"><b data-count="8">8</b>value-chain layers mapped</span><i></i>
+            <span class="f2"><b data-count="7">7</b>open pockets screened</span><i></i>
+            <span class="f3"><b data-count="3">3</b>wedges to test in Studio 2</span>
+            <button type="button" class="ext-link" data-gs="s-evolve">How we narrowed →</button>
+          </div>
+          <div class="e21-cards">${WEDGES.list.map((w, k) => `<button type="button" class="e21-w${w.id === 'w2' ? ' weak' : ''}" style="${cv(w.colour)};--i:${k}" data-wedge="${w.id}">
+              <span class="e21-wt"><em>${esc(w.code)}</em><u>${esc(w.id === 'w2' ? 'Weakest' : w.tag)}</u><span aria-hidden="true">→</span></span>
+              <b>${esc(w.name)}</b><span class="e21-wp">${esc(W_SHORT[w.id] || w.plain)}</span></button>`).join('')}</div>
+          <div class="x16-risk e21-risk"><span class="x16-risk-k">Biggest risk</span><p>${esc(EXEC.risk)}</p><button type="button" class="ext-link" data-gs="s-gaps">Our risks and what we do →</button></div>`;
+        $$('[data-wedge]', body).forEach((b) => b.addEventListener('click', () => wedgeSlide.show(b.dataset.wedge)));
+        body.addEventListener('click', (e) => { const b = e.target.closest('[data-gs]'); if (b) goId(b.dataset.gs); });
+      }
+      // ---- slide 3: contents
+      const grid = $('#mpGrid');
+      if (grid) {
+        const all = () => [...document.querySelectorAll('#deck > .slide')];
+        const no = (id) => all().findIndex((s) => s.id === id) + 1;
+        const inCh = (cid) => all().filter((s) => s.dataset.ch === cid);
+        const chs = CHAPTERS.filter((c) => typeof c.n === 'number');
+        const ck = (cid) => CHECKIN.filter((x) => x.ch.includes(cid)).map((x) => `<em>Check-In ${esc(x.code)}</em>`).join('');
+        grid.className = 'c21';
+        grid.innerHTML = `<div class="c21-cards">${chs.map((c, k) => `<article class="c21-ch" style="--i:${k};--cc:${CH_COL[c.id]}">
+            <div class="c21-hd"><span class="c21-n">${c.n}</span><div class="c21-codes">${c.code && !/Check-In/.test(c.code) ? `<em class="br">Brief ${esc(c.code)}</em>` : ''}${ck(c.id)}</div></div>
+            <h3>${esc(c.name)}</h3>
+            <p class="c21-q">${esc(c.q)}</p>
+            <div class="c21-dl"><small>Deliverable</small><b>${esc(DELIV[c.id] || '')}</b></div>
+            <ol class="c21-sl">${inCh(c.id).map((s) => `<li><button type="button" data-gs="${s.id}"><em>${no(s.id)}</em>${esc(s.dataset.title)}</button></li>`).join('')}</ol>
+          </article>`).join('')}</div>
+          <div class="c21-band" aria-hidden="true">
+            <svg viewBox="0 0 1000 60" preserveAspectRatio="none"><defs><linearGradient id="c21g" x1="0" x2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset=".25" stop-color="#fbbf24"/><stop offset=".5" stop-color="#34d399"/><stop offset=".75" stop-color="#a78bfa"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs>
+              <polygon points="0,2 1000,22 1000,38 0,58" fill="url(#c21g)" fill-opacity=".22"/><path class="c21-flow" d="M0 30 H1000" stroke="url(#c21g)"/></svg>
+            ${chs.map((c, k) => `<i style="--x:${10 + k * 20}%;--cc:${CH_COL[c.id]};--i:${k}"></i>`).join('')}
+            <span class="l">The whole market</span><span class="r">Three wedges, then action</span>
+          </div>`;
+      }
+      // ---- slide 4: flip cards
+      $$('#s-why .wf').forEach((c) => {
+        const flip = () => { const on = !c.classList.contains('flip'); $$('#s-why .wf.flip').forEach((o) => { o.classList.remove('flip'); o.setAttribute('aria-pressed', 'false'); }); c.classList.toggle('flip', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); };
+        c.addEventListener('click', (e) => { if (e.target.closest('.cite a, a')) return; flip(); });
+        c.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+      });
+      hookOn('s-why', { leave() { $$('#s-why .wf.flip').forEach((o) => o.classList.remove('flip')); } });
+    });
+  })();
+  /* v21:intro end */
+  /* v23:eco3d start */
+  // Ecosystem as a calm 3D stage. The automaker hub is a turntable in the middle with a sculpted EV on
+  // it; supplier pedestals stand in an arc on the left, customer and partner pedestals on the right,
+  // and regulators are a gold ring above. Each flow is a thin line of light: goods or data in one lane,
+  // money in a parallel lane going the other way, each with one soft glow drifting slowly along it.
+  // "With SDV" draws in the new links and a green second-revenue ring around the hub; the four shifts
+  // light up the flows involved. Hover a group to isolate its flows; click it for the detail panel.
+  (() => {
+    const T = window.THREE;
+    if (!T || !T.WebGLRenderer || !T.PMREMGenerator) return;
+    try { const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) return; } catch (e) { return; }
+    const cssv = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+    const FC = { goods: '#5cc8ff', money: '#3ee48a', data: '#b18cff', rules: '#fbbf24' };
+    const FCL = { goods: '#d2efff', money: '#d0f9e2', data: '#ebe2ff', rules: '#fde68a' };
+    const FOV = 30, DIST = 16.5, PITCH = 0.52, LOOKY = 0.35, HUBR = 1.8, ORB = 0.62, RINGR = 2.5, REGY = 2.9;
+    const SUP = ['semis', 'tier1', 'swp', 'spec', 'cloud'], DEM = ['dealers', 'consumers', 'fleets', 'partners'];
+    const st = { era: 'after', yaw: 0, yawT: 0, pitch: PITCH, pitchT: PITCH, drag: null, idle: 0, intro: 1, hot: null, shift: 0, play: null, show: { goods: 1, money: 1, data: 1 }, focus: new T.Vector3(), focusT: new T.Vector3(), zoom: 0, zoomT: 0 };
+    let built = false, active = false, raf = 0, last = 0, time = 0;
+    let fx, R, scene, cam, composer, root, box, cv, lbl, cap, hub, turn, reg, floorM, ring = null;
+    const nodes = {}, flows = [], lanes = [], picks = [];
+    const mesh = (g, m) => new T.Mesh(g, m);
+    const ARROW_G = new T.ConeGeometry(0.078, 0.23, 16), UP = new T.Vector3(0, 1, 0);
+    const c01 = (x) => Math.min(1, Math.max(0, x));
+    const easeOut = (x) => 1 - Math.pow(1 - c01(x), 3);
+    const easeBack = (x) => { x = c01(x); const s = 1.5; return 1 + (s + 1) * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2); };
+    const smooth = (a, b, x) => { const t = c01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+    const fres = (color, o = {}) => new T.ShaderMaterial({
+      uniforms: { uC: { value: new T.Color(color) }, uO: { value: o.op ?? 1 }, uBase: { value: o.base ?? 0.06 }, uP: { value: o.pow ?? 2.2 }, uK: { value: o.k ?? 1.3 } },
+      vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }',
+      fragmentShader: 'uniform vec3 uC; uniform float uO; uniform float uBase; uniform float uP; uniform float uK; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), uP); gl_FragColor = vec4(uC*(uBase + f*uK), clamp((uBase + f)*uO, 0., 1.)); }',
+      transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending,
+    });
+    const glow = (color, op = 1) => new T.MeshBasicMaterial({ color, transparent: true, opacity: op, toneMapped: false, depthWrite: false, blending: T.AdditiveBlending });
+    const canvasTex = (n, draw) => { const c = document.createElement('canvas'); c.width = c.height = n; draw(c.getContext('2d'), n); return new T.CanvasTexture(c); };
+    const radTex = canvasTex(128, (g, n) => { const r = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.45, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, n, n); });
+    const pool = (r, color, op) => { const m = mesh(new T.CircleGeometry(r, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: radTex, color, transparent: true, opacity: op, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })); m.position.y = 0.012; return m; };
+
+    // lines of light: a faint steady line with one soft glow drifting from source to target.
+    // uD draws the line in from its source end (used for the entrance and the era switch).
+    const LANE_VS = 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }';
+    const LANE_FS = 'uniform vec3 uC; uniform float uT; uniform float uA; uniform float uD; uniform float uP; uniform float uN; uniform float uW; varying vec2 vU;' +
+      'void main(){ float u = vU.x; float e = uD >= 0.999 ? 1.0 : 1.0 - smoothstep(uD - 0.06, uD, u); if (e <= 0.001) discard;' +
+      ' float d = fract(u*uN - uT + 0.5) - 0.5; float w = exp(-d*d*uW);' +
+      ' gl_FragColor = vec4(uC*(0.8 + 1.2*w*uP), uA*(0.45 + 0.85*w*uP)*e); }';
+    const laneMat = (color, n = 1, w = 55) => new T.ShaderMaterial({ uniforms: { uC: { value: new T.Color(color) }, uT: { value: 0 }, uA: { value: 0 }, uD: { value: 0 }, uP: { value: 1 }, uN: { value: n }, uW: { value: w } },
+      vertexShader: LANE_VS, fragmentShader: LANE_FS, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
+
+    // ---------------------------------------------------------------- the car
+    // A lofted body: each station along the car is a superellipse (flatter on top, rounder below),
+    // with round wheel arches pressed in and dark lower cladding; a separate glass greenhouse sits on
+    // top; real wheels, a front light bar and a rear light bar.
+    function makeCar() {
+      const car = new T.Group(), L = 2.3;
+      const topY = (x) => (x > 0 ? 0.92 - 0.2 * (x / L) ** 2 : 0.94 - 0.05 * (x / L) ** 2);
+      const botY = (x) => 0.27 + 0.12 * (x / L) ** 4;
+      const halfW = (x) => 0.94 * Math.cbrt(Math.max(0, 1 - (Math.abs(x) / L) ** 6));
+      const hf = (x) => Math.pow(Math.max(0, 1 - (Math.abs(x) / L) ** 8), 0.25);
+      const sec = (x) => { const t = topY(x), b = botY(x); return { yc: (t + b) / 2, h: Math.max(0.0005, (t - b) / 2 * hf(x)), w: Math.max(0.0005, halfW(x)) }; };
+      const pe = (v, n) => Math.sign(v) * Math.pow(Math.abs(v), 2 / n);
+      const WX = [1.42, -1.42], WY = 0.35, AR = 0.43;
+      const loft = (NS, NT, xAt, ptAt, colAt) => {
+        const pos = [], col = [], idx = [];
+        for (let i = 0; i <= NS; i++) {
+          const x = xAt(i / NS);
+          for (let j = 0; j <= NT; j++) {
+            const th = -Math.PI / 2 + (j / NT) * Math.PI * 2, p = ptAt(x, Math.cos(th), Math.sin(th));
+            pos.push(p[0], p[1], p[2]); if (colAt) col.push(...colAt(p));
+          }
+        }
+        for (let i = 0; i < NS; i++) for (let j = 0; j < NT; j++) { const a = i * (NT + 1) + j, b = a + NT + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+        const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+        if (colAt) g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+        g.setIndex(idx); g.computeVertexNormals(); return g;
+      };
+      const paint = [0.5, 0.56, 0.7], clad = [0.05, 0.06, 0.09];
+      const archK = (x, y) => WX.reduce((k, wx) => Math.max(k, 1 - smooth(AR - 0.05, AR, Math.hypot(x - wx, y - WY))), 0);
+      const bodyG = loft(150, 84, (t) => -L * Math.cos(Math.PI * t) * 0.9995, (x, c, s) => {
+        const S = sec(x), n = s > 0 ? 6 : 3, y = S.yc + S.h * pe(s, n);
+        return [x, y, S.w * pe(c, n) * (1 - 0.19 * archK(x, y))];
+      }, ([x, y]) => { const m = Math.max(archK(x, y), (1 - smooth(0.37, 0.43, y)) * 0.92); return paint.map((p, i) => p + (clad[i] - p) * m); });
+      const paintM = new T.MeshPhysicalMaterial({ color: '#ffffff', vertexColors: true, metalness: 0.75, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.35 });
+      const body = mesh(bodyG, paintM);
+      // the glass greenhouse: rises from the beltline, a fast windshield, a long fastback rear
+      const G0 = -1.62, G1 = 1.0;
+      const prof = (x) => { const tf = c01((G1 - x) / 0.95), tr = c01((x - G0) / 1.05); return (1 - (1 - tf) ** 2.2) * (1 - (1 - tr) ** 1.8); };
+      const glassG = loft(90, 64, (t) => G0 + (G1 - G0) * (0.5 - 0.5 * Math.cos(Math.PI * t)), (x, c, s) => {
+        const p = prof(x), belt = topY(x) - 0.045, top = 1.4 - 0.07 * Math.max(0, -x) / 1.6;
+        const hu = Math.max(0.0005, (top - belt) * p), w = halfW(x) * 0.8 * (0.6 + 0.4 * Math.sqrt(p));
+        return [x, belt + (s > 0 ? hu * pe(s, 2.6) : 0.2 * pe(s, 3)), w * pe(c, s > 0 ? 2.6 : 3)];
+      });
+      const glass = mesh(glassG, new T.MeshPhysicalMaterial({ color: '#070b1c', metalness: 0.9, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.8 }));
+      // light bars that follow the nose and the tail
+      const inside = (x, y, z) => { const S = sec(x), n = y > S.yc ? 6 : 3; return Math.pow(Math.abs(z) / S.w, n) + Math.pow(Math.abs(y - S.yc) / S.h, n) <= 1; };
+      const surfX = (y, z, sg) => { let lo = 0, hi = L * 0.999; for (let i = 0; i < 28; i++) { const m = (lo + hi) / 2; if (inside(sg * m, y, z)) lo = m; else hi = m; } return sg * lo; };
+      const bar = (y, zs, sg, color) => {
+        const ptsA = []; for (let i = 0; i <= 16; i++) { const z = -zs + (2 * zs * i) / 16; ptsA.push(new T.Vector3(surfX(y, z, sg) + sg * 0.012, y, z)); }
+        return mesh(new T.TubeGeometry(new T.CatmullRomCurve3(ptsA), 48, 0.021, 6), new T.MeshBasicMaterial({ color, toneMapped: false }));
+      };
+      const head = bar(0.68, 0.7, 1, new T.Color(1.7, 1.8, 2.1)), tail = bar(0.8, 0.76, -1, new T.Color(2.2, 0.25, 0.35));
+      // wheels: tyre, a bright rim ring, five spokes on a dark face
+      const tyreM = new T.MeshStandardMaterial({ color: '#07080d', roughness: 0.85, metalness: 0.1 });
+      const rimM = new T.MeshPhysicalMaterial({ color: '#cfd6e6', metalness: 1, roughness: 0.22, clearcoat: 1, envMapIntensity: 1.4 });
+      const faceM = new T.MeshStandardMaterial({ color: '#1a1f2e', metalness: 0.7, roughness: 0.4 });
+      const tyreG = new T.CylinderGeometry(0.35, 0.35, 0.24, 48).rotateX(Math.PI / 2);
+      const faceG = new T.CircleGeometry(0.245, 40), rimG = new T.TorusGeometry(0.245, 0.02, 10, 48), spokeG = new T.BoxGeometry(0.06, 0.23, 0.03).translate(0, 0.115, 0);
+      [[1.42, 1], [1.42, -1], [-1.42, 1], [-1.42, -1]].forEach(([x, sd]) => {
+        const w = new T.Group(); w.position.set(x, WY, sd * 0.79); if (sd < 0) w.rotation.y = Math.PI;
+        const face = new T.Group(); face.position.z = 0.122;
+        face.add(mesh(faceG, faceM), mesh(rimG, rimM));
+        for (let k = 0; k < 5; k++) { const sp = mesh(spokeG, rimM); sp.rotation.z = (k / 5) * Math.PI * 2; face.add(sp); }
+        w.add(mesh(tyreG, tyreM), face); car.add(w);
+      });
+      const shadow = mesh(new T.CircleGeometry(1, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: radTex, color: '#000000', transparent: true, opacity: 1, depthWrite: false }));
+      shadow.scale.set(2.75, 1, 1.25); shadow.position.y = 0.004;
+      car.add(shadow, body, glass, head, tail);
+      [body, glass].forEach((m) => { m.userData.node = 'hub'; picks.push(m); });
+      return car;
+    }
+
+    // ---------------------------------------------------------------- scene parts
+    function buildHub() {
+      const g = new T.Group();
+      g.add(pool(4.4, '#4f46e5', 0.55));
+      const deck = mesh(new T.CylinderGeometry(HUBR, HUBR + 0.12, 0.22, 96), new T.MeshPhysicalMaterial({ color: '#10163a', metalness: 0.85, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.1, envMapIntensity: 1 }));
+      deck.position.y = 0.11; deck.userData.node = 'hub'; picks.push(deck); g.add(deck);
+      const rim = mesh(new T.TorusGeometry(HUBR, 0.024, 10, 128).rotateX(Math.PI / 2), glow('#a5b4fc', 1)); rim.position.y = 0.222; g.add(rim);
+      const base = mesh(new T.TorusGeometry(HUBR + 0.12, 0.012, 8, 128).rotateX(Math.PI / 2), glow('#6366f1', 0.7)); base.position.y = 0.01; g.add(base);
+      // the turntable: deck markings and the car turn together
+      turn = new T.Group(); turn.position.y = 0.224; g.add(turn);
+      const marks = canvasTex(512, (c, n) => {
+        c.translate(n / 2, n / 2);
+        const r = c.createRadialGradient(0, 0, 0, 0, 0, n / 2); r.addColorStop(0, 'rgba(129,140,248,.30)'); r.addColorStop(0.75, 'rgba(99,102,241,.06)'); r.addColorStop(1, 'rgba(99,102,241,0)');
+        c.fillStyle = r; c.beginPath(); c.arc(0, 0, n / 2, 0, 7); c.fill();
+        c.strokeStyle = 'rgba(165,180,252,.28)'; c.lineWidth = 1.5; for (let k = 1; k <= 6; k++) { c.beginPath(); c.arc(0, 0, k * 36, 0, 7); c.stroke(); }
+        c.strokeStyle = 'rgba(199,210,254,.55)'; c.lineWidth = 2;
+        for (let k = 0; k < 96; k++) { const a = (k / 96) * Math.PI * 2, r0 = 236, r1 = k % 8 ? 244 : 252; c.beginPath(); c.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); c.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); c.stroke(); }
+      });
+      turn.add(mesh(new T.CircleGeometry(HUBR, 96).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: marks, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })));
+      const car = makeCar(); car.scale.setScalar(0.64); car.position.y = 0.002; turn.add(car);
+      // a soft curtain of light rising from the deck edge
+      const curtain = mesh(new T.CylinderGeometry(HUBR - 0.02, HUBR - 0.02, 1.5, 96, 1, true), new T.ShaderMaterial({
+        uniforms: { uC: { value: new T.Color('#818cf8') }, uA: { value: 0.09 } },
+        vertexShader: LANE_VS, fragmentShader: 'uniform vec3 uC; uniform float uA; varying vec2 vU; void main(){ gl_FragColor = vec4(uC, pow(1.0 - vU.y, 2.4)*uA); }',
+        transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending }));
+      curtain.position.y = 0.97; g.add(curtain);
+      return g;
+    }
+    function buildNode(a) {
+      const c = cssv(`--${a.colour}-m`) || '#818cf8';
+      const g = new T.Group();
+      const base = mesh(new T.CylinderGeometry(0.46, 0.52, 0.16, 48), new T.MeshPhysicalMaterial({ color: '#0e1433', metalness: 0.8, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.15 }));
+      base.position.y = 0.08;
+      const rim = mesh(new T.TorusGeometry(0.46, 0.012, 8, 64).rotateX(Math.PI / 2), glow(c, 0.6)); rim.position.y = 0.162;
+      const lit = pool(0.95, c, 0.26);
+      const stem = mesh(new T.CylinderGeometry(0.02, 0.09, ORB - 0.16, 16, 1, true), glow(c, 0.18)); stem.position.y = 0.16 + (ORB - 0.16) / 2;
+      const orb = new T.Group(); orb.position.y = ORB;
+      const shell = mesh(new T.SphereGeometry(0.26, 40, 28), fres(c, { op: 1, base: 0.08, pow: 1.9, k: 1.15 }));
+      const core = mesh(new T.IcosahedronGeometry(0.115, 1), glow(c, 1));
+      orb.add(shell, core);
+      g.add(lit, base, rim, stem, orb);
+      [shell, base].forEach((m) => { m.userData.node = a.id; picks.push(m); });
+      const mats = [rim.material, lit.material, stem.material, shell.material, core.material];
+      mats.forEach((m) => { m.userData.b = m.uniforms ? m.uniforms.uO.value : m.opacity; });
+      return { g, c, orb, core, mats, phase: Math.random() * 6, dimA: 1 };
+    }
+    function buildReg() {
+      const g = new T.Group(); g.position.y = REGY;
+      const r1 = mesh(new T.TorusGeometry(1.45, 0.018, 10, 128).rotateX(Math.PI / 2), glow('#fcd34d', 0.7));
+      const r2 = mesh(new T.TorusGeometry(1.62, 0.007, 6, 128).rotateX(Math.PI / 2), glow('#fde68a', 0.3));
+      const halo = mesh(new T.CircleGeometry(1.7, 64).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: radTex, color: '#b45309', transparent: true, opacity: 0.16, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide }));
+      const hit = mesh(new T.TorusGeometry(1.5, 0.3, 6, 48).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ visible: false }));
+      hit.userData.node = 'reg'; picks.push(hit);
+      g.add(halo, r1, r2, hit);
+      return g;
+    }
+
+    // ---------------------------------------------------------------- flows
+    const homeOf = (id) => (id === 'hub' ? new T.Vector3() : nodes[id].home.clone());
+    const edgeTo = (from, to) => {
+      if (from === 'hub') { const d = homeOf(to).setY(0).normalize(); return d.multiplyScalar(HUBR + 0.06).setY(0.3); }
+      const P = homeOf(from), d = homeOf(to).sub(P).setY(0).normalize();
+      return P.add(d.multiplyScalar(0.5)).setY(0.3);
+    };
+    function bezier(a, b, lift, side) {
+      const d = b.clone().sub(a), perp = new T.Vector3(-d.z, 0, d.x).normalize().multiplyScalar(side);
+      const p0 = a.clone().add(perp), p2 = b.clone().add(perp), m = p0.clone().lerp(p2, 0.5); m.y += lift;
+      return new T.QuadraticBezierCurve3(p0, m, p2);
+    }
+    function addLane(F, kind, make, o = {}) {
+      const l = { F, kind, make, draw: 0, hl: 1, ph: Math.random(), order: lanes.length, ...o };
+      if (o.svg) {
+        // a crisp hairline with one small chevron at its middle and one soft streak of light gliding along it
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.innerHTML = `<path class="fx-b" stroke="${FC[kind]}"/><path class="fx-c" stroke="${FCL[kind]}"/><path class="fx-a" stroke="${FC[kind]}" d="M-5,-5.5 L1.5,0 L-5,5.5"/>`;
+        fx.appendChild(g); [l.sb, l.sc, l.sa] = g.children;
+      } else { l.m = laneMat(FC[kind], o.n || 1, o.w || 55); l.me = mesh(new T.BufferGeometry(), l.m); root.add(l.me); }
+      l.rebuild = () => { l.curve = l.make(); if (l.me) { l.me.geometry.dispose(); l.me.geometry = new T.TubeGeometry(l.curve, o.closed ? 160 : 64, o.r || 0.021, 6, !!o.closed); } };
+      lanes.push(l); return l;
+    }
+    function buildFlow(f) {
+      const type = f.type === 'rules' ? 'rules' : f.type === 'data' ? 'data' : 'goods';
+      const [A, B] = type === 'rules' ? ['reg', 'hub'] : typeof f.from === 'string' && typeof f.to === 'string' ? [f.from, f.to] : f.a ? f.a : [];
+      if (!A || !B) return null;
+      const F = { f, A, B, type, isNew: !!f.isNew, lanes: [] };
+      if (type === 'rules') {
+        [0.95, Math.PI - 0.95, Math.PI + 0.95, -0.95].forEach((an, k) => {
+          F.lanes.push(addLane(F, 'rules', () => {
+            const a = new T.Vector3(Math.cos(an) * 1.45, REGY, Math.sin(an) * 1.45), b = new T.Vector3(Math.cos(an) * (HUBR + 0.02), 0.26, Math.sin(an) * (HUBR + 0.02));
+            const m = a.clone().lerp(b, 0.5).add(new T.Vector3(Math.cos(an), 0, Math.sin(an)).multiplyScalar(0.35));
+            return new T.QuadraticBezierCurve3(a, m, b);
+          }, { r: 0.012, arrows: 1, as: 0.75 }));
+        });
+        F.main = F.lanes[0];
+      } else {
+        const lift = () => (A === 'hub' || B === 'hub' ? 0.5 + homeOf(A === 'hub' ? B : A).length() * 0.05 : 0.38);
+        F.main = addLane(F, type, () => bezier(edgeTo(A, B), edgeTo(B, A), lift() + (type === 'data' ? 0.12 : 0), type === 'data' ? 0.22 : 0.075), { svg: true });
+        F.lanes.push(F.main);
+        if (f.money) F.lanes.push(addLane(F, 'money', () => bezier(edgeTo(B, A), edgeTo(A, B), lift(), 0.075), { svg: true }));
+      }
+      return F;
+    }
+    function buildRing() {
+      ring = addLane(null, 'money', () => {
+        const p = []; for (let i = 0; i < 64; i++) { const a = (i / 64) * Math.PI * 2; p.push(new T.Vector3(Math.cos(a) * RINGR, 0.05, -Math.sin(a) * RINGR)); }
+        return new T.CatmullRomCurve3(p, true, 'catmullrom', 0.5);
+      }, { closed: true, ring: true, r: 0.034, n: 4, w: 26 });
+      ring.order = 0;
+    }
+    const flowsOf = (id) => flows.filter((F) => F.A === id || F.B === id);
+
+    // ---------------------------------------------------------------- layout
+    // Nodes are placed by their screen position: each target point on the slide is cast onto the
+    // floor at the camera's resting pose, so the cards line up neatly at every screen width.
+    function restCam() { cam.position.set(0, LOOKY + Math.sin(PITCH) * DIST, Math.cos(PITCH) * DIST); cam.lookAt(0, LOOKY, 0); cam.updateMatrixWorld(); }
+    function place() {
+      if (!cam) return;
+      const W = stageW, ray = new T.Raycaster(), plane = new T.Plane(new T.Vector3(0, 1, 0), -ORB), hit = new T.Vector3(), q = new T.Vector2();
+      restCam();
+      const wOf = (id) => { const el = $(`.e3-n[data-id="${id}"]`, lbl); return (el && el.offsetWidth) || 320; };
+      const wL = Math.max(...SUP.map(wOf)), wR = Math.max(...DEM.map(wOf));
+      const inL = Math.max(wL + 60, W / 2 - 620), inR = Math.max(wR + 60, W / 2 - 620);
+      const at = (id, sx, sy) => { q.set((sx / W) * 2 - 1, -((sy / STAGE_H) * 2 - 1)); ray.setFromCamera(q, cam); if (ray.ray.intersectPlane(plane, hit)) nodes[id].home.set(hit.x, 0, hit.z); };
+      SUP.forEach((id, i) => at(id, inL + 90 * (1 - Math.sin((Math.PI * i) / (SUP.length - 1))), 296 + i * 102));
+      DEM.forEach((id, i) => at(id, W - inR - 90 * (1 - Math.sin((Math.PI * i) / (DEM.length - 1))), 312 + i * 128));
+      const d0 = cam.position.length();
+      [...SUP, ...DEM].forEach((id) => { nodes[id].sc = Math.min(1.15, Math.max(0.7, nodes[id].home.distanceTo(cam.position) / d0)); });
+      lanes.forEach((l) => l.rebuild());
+    }
+
+    // ---------------------------------------------------------------- DOM
+    function buildDom() {
+      const sec = $('#s-eco'), stage = $('.stage', sec);
+      box = document.createElement('div'); box.className = 'e3 e23'; box.id = 'e3';
+      const card = (a) => `<button type="button" class="e3-n e3-${a.side === 'L' ? 'l' : 'r'}" data-id="${a.id}" style="--c:${cssv(`--${a.colour}-m`)}">
+          <i class="e3-ic">${icon(a.icon)}</i><span class="e3-t"><b>${esc(a.title)}${a.focus ? '<u>★ Our focus</u>' : ''}</b><em>${esc(a.sub)}</em></span></button>`;
+      box.innerHTML = `<svg class="e3-fx" aria-hidden="true"></svg><canvas class="e3-cv" aria-label="A 3D map of the vehicle ecosystem: suppliers on the left, the automaker in the middle, customers and partners on the right, with goods, money and data flowing between them."></canvas>
+        <div class="e3-lb">
+          ${ACTORS.map(card).join('')}
+          <button type="button" class="e3-hub" data-id="hub"><b>Automakers (OEMs)</b><em class="e3-hg"></em><span class="e3-hl">${HUB.oems.slice(0, 6).map((o) => chip(o)).join('')}</span></button>
+          <button type="button" class="e3-reg" data-id="reg"><b>Regulators &amp; standards</b><em>${esc(REGULATORS.sub)}</em></button>
+          <span class="e3-zone e3-zl">Supply side<small>sells to the automaker</small></span>
+          <span class="e3-zone e3-zr">Customers &amp; partners<small>buy from the automaker</small></span>
+          <span class="e3-loop"><i></i>Second revenue loop: drivers and fleets pay after the sale</span>
+          <div class="e3-fls"></div>
+        </div>
+        <div class="e3-cap" aria-live="polite"></div>
+        <div class="e3-bar rv" style="--d:6">
+          <div class="e3-era" role="radiogroup" aria-label="Era"><button type="button" data-era="before" role="radio">Before SDV</button><button type="button" data-era="after" class="on" role="radio">With SDV</button></div>
+          <span class="e3-sep"></span>
+          ${['goods', 'money', 'data'].map((k) => `<button type="button" class="e3-tg on" data-tg="${k}"><i style="--fc:${FC[k]}"></i>${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}<span class="e3-tg e3-rl on"><i style="--fc:${FC.rules}"></i>Rules</span>
+          <span class="e3-sep"></span><span class="e3-k">SDV shifts</span>
+          ${SHIFTS.map((s) => `<button type="button" class="e3-sh" data-sh="${s.n}"><b>${s.n}</b>${esc(s.title)}</button>`).join('')}
+          <button type="button" class="e3-play" data-act="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Play</button>
+        </div>
+        <p class="e3-hint">Follow the arrows · hover a group to light up its flows · click it for detail</p>`;
+      stage.insertBefore(box, $('#drawer', stage));
+      sec.classList.add('e3-on');
+      cv = $('.e3-cv', box); fx = $('.e3-fx', box); lbl = $('.e3-lb', box); cap = $('.e3-cap', box);
+      $$('[data-id]', lbl).forEach((b) => {
+        const id = b.dataset.id;
+        b.addEventListener('mouseenter', () => setHot(id)); b.addEventListener('mouseleave', () => setHot(null));
+        b.addEventListener('focus', () => setHot(id)); b.addEventListener('blur', () => setHot(null));
+        b.addEventListener('click', (e) => { e.stopPropagation(); stopPlay(); eco.open(id); });
+      });
+      $$('.e3-era button', box).forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); setEra(b.dataset.era); }));
+      $$('.e3-tg', box).forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); b.classList.toggle('on'); st.show[b.dataset.tg] = b.classList.contains('on') ? 1 : 0; }));
+      $$('.e3-sh', box).forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); stopPlay(); setShift(st.shift === +b.dataset.sh ? 0 : +b.dataset.sh); }));
+      $('[data-act="play"]', box).addEventListener('click', (e) => { e.stopPropagation(); if (st.play) stopPlay(); else startPlay(); });
+      const ray = new T.Raycaster(), pt = new T.Vector2();
+      const pickAt = (e) => { const r = cv.getBoundingClientRect(); pt.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(pt, cam); const h = ray.intersectObjects(picks, false)[0]; return h ? h.object.userData.node : null; };
+      cv.addEventListener('pointerdown', (e) => { st.drag = { x: e.clientX, y: e.clientY, yaw: st.yawT, pitch: st.pitchT, moved: 0 }; cv.setPointerCapture(e.pointerId); });
+      cv.addEventListener('pointermove', (e) => {
+        if (st.drag) { const dx = e.clientX - st.drag.x, dy = e.clientY - st.drag.y; st.drag.moved = Math.max(st.drag.moved, Math.abs(dx) + Math.abs(dy)); st.yawT = Math.max(-0.6, Math.min(0.6, st.drag.yaw + dx * 0.005)); st.pitchT = Math.max(0.3, Math.min(0.85, st.drag.pitch + dy * 0.003)); st.idle = 0; return; }
+        const id = pickAt(e); cv.style.cursor = id ? 'pointer' : 'grab'; if (id !== st.hot && !st.play) setHot(id);
+      });
+      cv.addEventListener('pointerup', (e) => { const d = st.drag; st.drag = null; if (d && d.moved < 6) { const id = pickAt(e); if (id) { e.stopPropagation(); stopPlay(); eco.open(id); } } });
+      cv.addEventListener('click', (e) => { if (pickAt(e)) e.stopPropagation(); });
+      cv.addEventListener('pointerleave', () => { if (!st.drag && !st.play) setHot(null); });
+    }
+    const related = (id, a) => id === a || flowsOf(id).some((F) => F.A === a || F.B === a);
+    function setHot(id) {
+      st.hot = id;
+      $$('[data-id]', lbl).forEach((b) => { b.classList.toggle('hot', b.dataset.id === id); b.classList.toggle('dim', !!id && !related(id, b.dataset.id)); });
+      drawFlowLabels();
+    }
+    function drawFlowLabels() {
+      const sh = st.shift ? SHIFTS.find((s) => s.n === st.shift) : null;
+      const list = st.hot ? flowsOf(st.hot) : sh ? flows.filter((F) => sh.flows.includes(F.f.id)) : [];
+      $('.e3-fls', lbl).innerHTML = list.filter((F) => F.f.label && (!F.isNew || st.era === 'after')).map((F) => `<span class="e3-fl" data-f="${F.f.id}"><b style="color:${FC[F.type]}">${esc(F.f.label)}</b>${F.f.money ? `<i>$ ${esc(F.f.money)}</i>` : ''}</span>`).join('');
+    }
+    function setEra(e) {
+      st.era = e;
+      $$('.e3-era button', box).forEach((b) => { b.classList.toggle('on', b.dataset.era === e); b.setAttribute('aria-checked', b.dataset.era === e); });
+      box.classList.toggle('before', e === 'before');
+      $('.e3-hg', box).textContent = e === 'before' ? 'vehicle margin, paid once at the sale' : 'vehicle margin + recurring software revenue';
+      drawFlowLabels();
+    }
+    function setShift(n) {
+      st.shift = n;
+      $$('.e3-sh', box).forEach((b) => b.classList.toggle('on', +b.dataset.sh === n));
+      const s = SHIFTS.find((x) => x.n === n);
+      box.classList.toggle('capon', !!s);
+      if (s) {
+        if (st.era !== 'after') setEra('after');
+        const c = new T.Vector3(); s.actors.forEach((a) => c.add(nodes[a].home)); c.multiplyScalar(1 / s.actors.length);
+        st.focusT.set(c.x * 0.1, 0, c.z * 0.06); st.zoomT = 0.3; st.yawT = 0;
+        cap.innerHTML = `<span class="n">${s.n}</span><div><b>${esc(s.title)}</b><p>${rich(s.text)}</p></div>`;
+        hydrateCites(cap); cap.classList.add('on');
+        $$('[data-id]', lbl).forEach((b) => { b.classList.toggle('hot', s.actors.includes(b.dataset.id)); b.classList.toggle('dim', !s.actors.includes(b.dataset.id) && b.dataset.id !== 'hub'); });
+      } else {
+        st.focusT.set(0, 0, 0); st.zoomT = 0; st.yawT = 0; cap.classList.remove('on');
+        $$('[data-id]', lbl).forEach((b) => b.classList.remove('hot', 'dim'));
+      }
+      drawFlowLabels();
+    }
+    function startPlay() {
+      let i = 0; $('[data-act="play"]', box).classList.add('on');
+      const step = () => { if (i >= SHIFTS.length) { stopPlay(); return; } setShift(SHIFTS[i++].n); st.play = setTimeout(step, 5200); };
+      step();
+    }
+    function stopPlay() { if (!st.play) return; clearTimeout(st.play); st.play = null; $('[data-act="play"]', box).classList.remove('on'); setShift(0); }
+
+    // ---------------------------------------------------------------- render
+    function size() {
+      const W = stageW, H = STAGE_H, pr = Math.min(2, Math.max(1, scale * (window.devicePixelRatio || 1)));
+      R.setPixelRatio(EXPORT ? 1.5 : pr); R.setSize(W, H, false);
+      cv.style.width = W + 'px'; cv.style.height = H + 'px';
+      fx.setAttribute('viewBox', `0 0 ${W} ${H}`); fx.style.width = W + 'px'; fx.style.height = H + 'px';
+      if (composer) { composer.setPixelRatio(EXPORT ? 1.5 : pr); composer.setSize(W, H); }
+      cam.aspect = W / H; cam.updateProjectionMatrix();
+      place();
+    }
+    function envMap() {
+      const es = new T.Scene();
+      es.add(mesh(new T.SphereGeometry(20, 32, 16), new T.ShaderMaterial({ side: T.BackSide,
+        vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+        fragmentShader: 'varying vec3 vP; void main(){ float h = normalize(vP).y; vec3 c = mix(vec3(0.015,0.02,0.05), vec3(0.16,0.18,0.42), smoothstep(-0.25, 0.25, h)); c = mix(c, vec3(0.35,0.38,0.7), smoothstep(0.35, 1.0, h)); gl_FragColor = vec4(c, 1.); }' })));
+      const panel = (w, h, col, p) => { const m = mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: col, side: T.DoubleSide })); m.position.set(...p); m.lookAt(0, 0, 0); es.add(m); };
+      panel(18, 2.2, new T.Color(2.6, 2.6, 2.8), [0, 13, 3]);
+      panel(7, 5, new T.Color(0.9, 1.0, 2.4), [-13, 4, 6]);
+      panel(7, 4, new T.Color(2.2, 1.4, 0.9), [13, 3, -5]);
+      panel(14, 1.2, new T.Color(1.4, 1.5, 2.0), [0, 2, 14]);
+      const pm = new T.PMREMGenerator(R), tex = pm.fromScene(es, 0.03).texture; pm.dispose();
+      return tex;
+    }
+    function build() {
+      if (built) return; built = true;
+      buildDom();
+      R = new T.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: !!EXPORT, powerPreference: 'high-performance' });
+      scene = new T.Scene();
+      scene.background = canvasTex(512, (g, n) => { const r = g.createRadialGradient(n / 2, n * 0.42, 6, n / 2, n * 0.42, n * 0.7); r.addColorStop(0, '#161c4c'); r.addColorStop(0.55, '#0b1030'); r.addColorStop(1, '#050812'); g.fillStyle = r; g.fillRect(0, 0, n, n); });
+      try { scene.environment = envMap(); } catch (e) { /* plain lighting still works */ }
+      cam = new T.PerspectiveCamera(FOV, 16 / 9, 0.1, 200);
+      scene.add(new T.HemisphereLight('#c7d2fe', '#0a0f26', 0.7));
+      const key = new T.DirectionalLight('#ffffff', 0.9); key.position.set(4, 9, 7); scene.add(key);
+      const rimL = new T.DirectionalLight('#818cf8', 0.6); rimL.position.set(-6, 3, -6); scene.add(rimL);
+      root = new T.Group(); scene.add(root);
+      { // a few faint stars, far away
+        const N = 260, a = new Float32Array(N * 3);
+        for (let k = 0; k < N; k++) { const r = 40 + Math.random() * 20, t = Math.random() * Math.PI - Math.PI, p = Math.random() * 0.9 + 0.15; a[k * 3] = r * Math.cos(t) * Math.cos(p); a[k * 3 + 1] = r * Math.sin(p) * 0.7; a[k * 3 + 2] = r * Math.sin(t) * Math.cos(p); }
+        const s = new T.Points(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(a, 3)), new T.PointsMaterial({ color: '#c7d2fe', size: 0.12, map: radTex, transparent: true, opacity: 0.45, depthWrite: false, blending: T.AdditiveBlending }));
+        scene.add(s);
+      }
+      floorM = new T.ShaderMaterial({ uniforms: { uA: { value: 1 }, uR: { value: 40 } }, extensions: { derivatives: true }, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+        vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
+        fragmentShader: 'uniform float uA; uniform float uR; varying vec3 vW; void main(){ vec2 p = vW.xz; float r = length(p); vec2 q = p/1.25; vec2 g = abs(fract(q - 0.5) - 0.5)/fwidth(q); float line = 1.0 - min(min(g.x, g.y), 1.0);' +
+          ' float fade = exp(-r*0.12); float rip = exp(-pow((r - uR)*1.4, 2.0))*(1.0 - clamp(uR/24.0, 0.0, 1.0));' +
+          ' vec3 c = vec3(0.45,0.48,1.0)*line*(0.14*fade + rip*0.9) + vec3(0.25,0.27,0.75)*exp(-r*r*0.035)*0.16; gl_FragColor = vec4(c*uA, 1.0); }' });
+      root.add(mesh(new T.PlaneGeometry(90, 90).rotateX(-Math.PI / 2), floorM));
+      hub = buildHub(); root.add(hub);
+      reg = buildReg(); root.add(reg);
+      ACTORS.forEach((a) => { const n = buildNode(a); nodes[a.id] = { id: a.id, home: new T.Vector3(), ...n }; root.add(n.g); });
+      buildRing();
+      FLOWS.forEach((f) => { const F = buildFlow(f); if (F) flows.push(F); });
+      if (T.EffectComposer && T.UnrealBloomPass) {
+        composer = new T.EffectComposer(R);
+        composer.addPass(new T.RenderPass(scene, cam));
+        composer.addPass(new T.UnrealBloomPass(new T.Vector2(stageW, STAGE_H), 0.5, 0.55, 0.62));
+      }
+      size();
+      addEventListener('resize', () => requestAnimationFrame(() => { if (built) size(); }));
+      const i = slideIndex('s-eco');
+      if (i >= 0) hooks[i] = { enter, leave };
+      setEra('after');
+    }
+    function frame(now) {
+      const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016; last = now; time += dt;
+      const k = (r) => 1 - Math.pow(r, dt * 60), still = REDUCE || EXPORT;
+      st.intro = still ? 0 : Math.max(0, st.intro - dt / 3.4);
+      const io = 1 - st.intro, e = easeOut(io * 1.15);
+      st.idle += dt;
+      if (!st.drag && st.idle > 3 && !st.shift) { st.yawT += (0 - st.yawT) * k(0.985); st.pitchT += (PITCH - st.pitchT) * k(0.985); }
+      st.yaw += (st.yawT - st.yaw) * k(0.92); st.pitch += (st.pitchT - st.pitch) * k(0.92);
+      st.focus.lerp(st.focusT, k(0.94)); st.zoom += (st.zoomT - st.zoom) * k(0.94);
+      root.rotation.y = st.yaw - (1 - e) * 0.65;
+      const dist = DIST - st.zoom * 3 + (1 - e) * 9, pitch = st.pitch + (1 - e) * 0.38, ty = st.focus.y + LOOKY;
+      cam.position.set(st.focus.x, ty + Math.sin(pitch) * dist, st.focus.z + Math.cos(pitch) * dist);
+      cam.lookAt(st.focus.x, ty, st.focus.z);
+      floorM.uniforms.uA.value = easeOut(io * 3); floorM.uniforms.uR.value = io * 30;
+      // the hub rises first, the car turns slowly on its deck
+      const hi = easeBack(io * 2.4 - 0.1);
+      hub.scale.setScalar(Math.max(0.001, hi));
+      turn.rotation.y = -0.65 + (still ? 0 : time * 0.16);
+      reg.scale.setScalar(Math.max(0.001, easeOut(io * 2 - 0.5)));
+      reg.position.y = REGY + (still ? 0 : Math.sin(time * 0.6) * 0.04);
+      // pedestals rise one by one; groups not in play fade back
+      const sh = st.shift ? SHIFTS.find((s) => s.n === st.shift) : null;
+      [...SUP, ...DEM].forEach((id, ix) => {
+        const n = nodes[id], g = easeBack(io * 2.6 - 0.45 - ix * 0.07);
+        n.g.position.set(n.home.x, -(1 - c01(g)) * 0.4, n.home.z);
+        n.g.scale.setScalar(Math.max(0.001, g * (n.sc || 1) * (st.hot === id ? 1.12 : 1)));
+        n.orb.position.y = ORB + (still ? 0 : Math.sin(time * 0.8 + n.phase) * 0.025);
+        n.core.rotation.y = time * 0.25; n.core.rotation.x = time * 0.12;
+        const want = st.hot ? (related(st.hot, id) ? 1 : 0.2) : sh ? (sh.actors.includes(id) ? 1 : 0.2) : 1;
+        n.dimA += (want - n.dimA) * k(0.88);
+        n.mats.forEach((m) => { if (m.uniforms) m.uniforms.uO.value = m.userData.b * n.dimA; else m.opacity = m.userData.b * n.dimA; });
+      });
+      // lines of light
+      lanes.forEach((l) => {
+        const F = l.F;
+        let tgt = (F && F.isNew) || l.ring ? (st.era === 'after' ? 1 : 0) : 1;
+        tgt = Math.min(tgt, c01(io * 2.4 - 1.0 - l.order * 0.02));
+        if (still) l.draw = tgt; else l.draw += Math.sign(tgt - l.draw) * Math.min(Math.abs(tgt - l.draw), dt * 1.2);
+        let hl = 1;
+        if (st.hot) hl = (F && (F.A === st.hot || F.B === st.hot)) || (l.ring && ['consumers', 'fleets', 'hub'].includes(st.hot)) ? 1.8 : 0.1;
+        else if (sh) hl = (F && sh.flows.includes(F.f.id)) || (l.ring && sh.n === 2) ? 1.9 : 0.1;
+        l.hl += (hl - l.hl) * k(0.86);
+        const show = l.kind === 'rules' ? 1 : st.show[l.kind];
+        l.show = show;
+        if (!l.me) return;
+        const u = l.m.uniforms;
+        u.uA.value = (l.ring ? 0.7 : 0.5) * l.hl * show;
+        u.uD.value = l.draw; u.uP.value = REDUCE ? 0 : 0.8;
+        u.uT.value = l.ph + (REDUCE ? 0 : time * (l.ring ? 0.03 : 0.1));
+        l.me.visible = l.draw > 0.002 && show > 0;
+      });
+      if (composer) composer.render(); else R.render(scene, cam);
+      drawFx(still);
+      placeLabels(io);
+      if (active && !EXPORT) raf = requestAnimationFrame(frame);
+    }
+    const v = new T.Vector3();
+    const proj = (p) => { v.copy(p); root.localToWorld(v); v.project(cam); return [((v.x + 1) / 2) * stageW, ((1 - v.y) / 2) * STAGE_H]; };
+    function drawFx(still) {
+      const N = 30;
+      lanes.forEach((l) => {
+        if (!l.sb || !l.curve) return;
+        const on = l.draw > 0.002 && l.show > 0;
+        l.sb.parentNode.style.display = on ? '' : 'none';
+        if (!on) return;
+        const pts = []; let L = 0;
+        for (let i = 0; i <= N; i++) { const q = proj(l.curve.getPoint(i / N)); if (i) L += Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]); pts.push(q); }
+        const d = 'M' + pts.map((q) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join('L');
+        const hot = l.hl > 1.3, op = Math.min(1, 0.75 * l.hl) * l.show;
+        l.sb.setAttribute('d', d); l.sb.style.strokeDasharray = `${(L * l.draw).toFixed(1)} ${(L + 20).toFixed(1)}`; l.sb.style.opacity = op; l.sb.style.strokeWidth = hot ? 2.8 : 2;
+        const dash = Math.min(70, L * 0.22), ph = (l.ph + time * 0.085) % 1;
+        l.sc.setAttribute('d', d); l.sc.style.display = still || l.draw < 1 ? 'none' : '';
+        l.sc.style.strokeDasharray = `${dash.toFixed(1)} ${(L + dash * 2).toFixed(1)}`; l.sc.style.strokeDashoffset = (-(ph * (L + dash) - dash)).toFixed(1);
+        l.sc.style.opacity = Math.min(1, 0.85 * l.hl) * l.show;
+        const a = proj(l.curve.getPoint(0.41)), b = proj(l.curve.getPoint(0.47)), m = proj(l.curve.getPoint(0.44));
+        l.sa.style.display = l.draw < 0.5 ? 'none' : '';
+        l.sa.setAttribute('transform', `translate(${m[0].toFixed(1)} ${m[1].toFixed(1)}) rotate(${(Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI).toFixed(1)}) scale(${hot ? 1.3 : 1})`);
+        l.sa.style.opacity = Math.min(1, 1 * l.hl) * l.show;
+      });
+    }
+    function placeLabels(io) {
+      const W = stageW;
+      box.style.setProperty('--io', c01(io * 1.7 - 0.7).toFixed(3));
+      const pos = {};
+      $$('.e3-n', lbl).forEach((el) => {
+        const n = nodes[el.dataset.id], [x, y] = proj(new T.Vector3(n.home.x, ORB, n.home.z));
+        const left = el.classList.contains('e3-l'), w = el.offsetWidth, h = el.offsetHeight;
+        const lx = left ? Math.max(10, x - 46 - w) : Math.min(W - w - 10, x + 46);
+        el.style.transform = `translate(${lx}px, ${y - h / 2}px)`; pos[el.dataset.id] = [lx, y - h / 2, w];
+      });
+      const hubEl = $('.e3-hub', lbl), loopEl = $('.e3-loop', lbl);
+      { const [x, y] = proj(new T.Vector3(0, 0, RINGR + 0.15)); hubEl.style.transform = `translate(${x - hubEl.offsetWidth / 2}px, ${y + 4}px)`;
+        loopEl.style.transform = `translate(${x - loopEl.offsetWidth / 2}px, ${y + 10 + hubEl.offsetHeight}px)`;
+        loopEl.style.opacity = ring ? c01(ring.draw * 1.4 - 0.2) * (st.show.money ? 1 : 0.2) * (ring.hl < 0.5 ? 0.35 : 1) : 0; }
+      { const [x, y] = proj(new T.Vector3(1.62, REGY, 0)); const el = $('.e3-reg', lbl); el.style.transform = `translate(${x + 16}px, ${y - el.offsetHeight + 6}px)`; }
+      const zl = $('.e3-zl', lbl), zr = $('.e3-zr', lbl);
+      if (pos.semis) zl.style.transform = `translate(${pos.semis[0]}px, ${pos.semis[1] - zl.offsetHeight - 14}px)`;
+      if (pos.dealers) zr.style.transform = `translate(${pos.dealers[0] + pos.dealers[2] - zr.offsetWidth}px, ${pos.dealers[1] - zr.offsetHeight - 14}px)`;
+      $$('.e3-fl', lbl).forEach((el) => {
+        const F = flows.find((f) => f.f.id === el.dataset.f); if (!F || !F.main.curve) return;
+        const [x, y] = proj(F.main.curve.getPoint(0.5)); el.style.transform = `translate(${x - el.offsetWidth / 2}px, ${y - el.offsetHeight - 24}px)`;
+      });
+    }
+    function enter() {
+      if (!built) return;
+      active = true; last = 0; size();
+      st.intro = REDUCE || EXPORT ? 0 : 1; st.idle = 0;
+      if (!REDUCE && !EXPORT) lanes.forEach((l) => { l.draw = 0; });
+      if (EXPORT) { frame(performance.now()); frame(performance.now() + 16); return; }
+      cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+    }
+    function leave() { active = false; cancelAnimationFrame(raf); stopPlay(); setHot(null); }
+    if (/[?&]v3test/.test(location.search)) window.__e3 = st;
+    V16.push(build);
+  })();
+  /* v23:eco3d end */
+  /* v26:narrow start */
+  // How we narrowed, made simple: seven pockets on the left, one gate (team fit and three real
+  // companies) in the middle, what survived on the right. On entry each pocket's line runs to the
+  // gate: four stop there with a cross, three pass with a tick and land on W1 or W2; W3 joins last.
+  // Big counters on top tell the story. Click a pocket for what we learned; a wedge to open it.
+  V16.push(() => {
+    const sec = $('#s-evolve'), stage = sec && $('.stage', sec), N = window.NARROW;
+    if (!stage || !N) return;
+    const WC = { w1: 'Lthree', w2: 'Lvv', w3: 'Lone' };
+    const wd = (id) => WEDGES.list.find((w) => w.id === id) || {};
+    const WSUB = { w1: 'First to test · built from two pockets', w2: 'Narrowed from HIL to one open question', w3: 'Added after the check · same focus area' };
+    const nOut = N.rows.filter((r) => !r.to).length, nW = new Set(N.rows.filter((r) => r.to).map((r) => r.to)).size;
+    const box = document.createElement('div'); box.className = 'n26'; box.id = 'n26';
+    box.innerHTML = `
+      <div class="n26-h l"><b>${N.rows.length}</b><span>open pockets<small>from our value chain map</small></span></div>
+      <div class="n26-h g"><b>${nOut}</b><span>dropped<small>at the two checks</small></span></div>
+      <div class="n26-h r"><b>${nW}</b><span>survived<small>+ W3 added after</small></span></div>
+      <ol class="n26-rows" aria-label="Seven pockets and what happened to each">${N.rows.map((r, i) => `<li><button type="button" class="n26-p ${r.to ? 'in' : 'out'}" data-id="${r.id}" style="--c:var(--${r.colour}-m);--i:${i}" aria-label="${esc(r.name)}: ${esc(r.fate)}. Open what we learned">
+        <i aria-hidden="true"></i><b>${esc(r.name)}</b><em>${r.to ? esc(r.fate.replace('→', '→')) : 'Dropped'}</em></button></li>`).join('')}</ol>
+      <div class="n26-gate" aria-hidden="true"><i></i></div>
+      <div class="n26-gl"><span><b>①</b> Team fit</span><span><b>②</b> Real companies: dSPACE · Applied Intuition · Mobileye</span></div>
+      <div class="n26-ws">${['w1', 'w2', 'w3'].map((id) => { const w = wd(id); return `<button type="button" class="n26-w${id === 'w3' ? ' later' : ''}" data-w="${id}" style="--c:var(--${WC[id]}-m)" aria-label="${esc(w.code)}: ${esc(w.name)}. Open it">
+        <i>${esc(w.code)}</i><span><b>${esc(w.name)}</b><small>${esc(WSUB[id])}</small></span></button>`; }).join('')}</div>
+      <svg class="n26-ln" aria-hidden="true"></svg>
+      <div class="n26-mks" aria-hidden="true"></div>
+      <p class="n26-tip">Click any pocket for what we learned</p>
+      <button type="button" class="n26-re">↻ Replay</button>`;
+    stage.appendChild(box);
+    sec.classList.add('n26-on');
+
+    function dialog(r) {
+      let d = $('#n26Dlg');
+      if (!d) {
+        d = document.createElement('dialog');
+        d.id = 'n26Dlg'; d.className = 'nw-dlg n26d'; d.setAttribute('aria-labelledby', 'n26DlgH');
+        document.body.appendChild(d);
+        d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+      }
+      const out = !r.to;
+      d.style.cssText = cv(r.colour);
+      d.innerHTML = `<header><div><small class="${out ? 'out' : 'in'}">${esc(r.fate)}</small><h3 id="n26DlgH">${esc(r.name)}</h3></div><button type="button" class="tog" data-close>Close</button></header>
+        <div class="nw-dlg-b"><section><h5>What we thought at first</h5><p>${esc(r.thought)}</p></section>
+        <section><h5>What we learned</h5><p>${esc(r.learned)}</p></section>
+        <section class="nw-now"><h5>What we do now</h5><p>${esc(r.now)}</p></section>
+        <p class="more"><b>${out ? 'What would reopen it' : 'Note'}</b> ${esc(r.more)}</p></div>`;
+      d.showModal();
+    }
+    // positions inside the box from layout offsets (not screen rects), so the stage scale doesn't matter
+    const pos = (el) => { let l = 0, t = 0, e = el; while (e && e !== box) { l += e.offsetLeft; t += e.offsetTop; e = e.offsetParent; } return { l, t, w: el.offsetWidth, h: el.offsetHeight }; };
+    function layout() {
+      if (!box.offsetWidth) return;
+      const W = box.offsetWidth, H = box.offsetHeight, g = pos($('.n26-gate', box)), gx = g.l + g.w / 2;
+      const svg = $('.n26-ln', box); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
+      const cards = {}; $$('.n26-w', box).forEach((c) => { cards[c.dataset.w] = pos(c); });
+      let paths = '', mks = '', arrive = {};
+      N.rows.forEach((r, i) => {
+        const p = pos($(`.n26-p[data-id="${r.id}"]`, box)), x1 = p.l + p.w + 6, y = p.t + p.h / 2, d = 0.35 + i * 0.26;
+        if (r.to) {
+          const c = cards[r.to], x2 = c.l - 8, y2 = c.t + c.h / 2, mx = gx + (x2 - gx) * 0.55;
+          const len1 = gx - x1, len = len1 + Math.hypot(x2 - gx, y2 - y), dur = 1.15;
+          paths += `<path class="in" data-id="${r.id}" pathLength="1" style="--c:var(--${r.colour}-m);--d:${d}s;--dur:${dur}s" d="M${x1},${y} L${gx},${y} C${mx},${y} ${mx},${y2} ${x2},${y2}"/>`;
+          mks += `<span class="n26-mk ok" style="left:${gx}px;top:${y}px;--d2:${(d + dur * (len1 / len)).toFixed(2)}s">✓</span>`;
+          arrive[r.to] = Math.min(arrive[r.to] ?? 99, d + dur);
+        } else {
+          paths += `<path class="out" data-id="${r.id}" pathLength="1" style="--c:var(--${r.colour}-m);--d:${d}s;--dur:.65s" d="M${x1},${y} L${gx - 20},${y}"/>`;
+          mks += `<span class="n26-mk no" style="left:${gx}px;top:${y}px;--d2:${(d + 0.6).toFixed(2)}s">✕</span>`;
+          $(`.n26-p[data-id="${r.id}"]`, box).style.setProperty('--d2', `${(d + 0.6).toFixed(2)}s`);
+        }
+      });
+      const end = 0.35 + N.rows.length * 0.26 + 0.5;
+      $$('.n26-w', box).forEach((c) => c.style.setProperty('--d', `${(arrive[c.dataset.w] ?? end).toFixed(2)}s`));
+      svg.innerHTML = paths; $('.n26-mks', box).innerHTML = mks;
+    }
+    function play(instant) {
+      box.classList.remove('go'); box.classList.add('now');
+      void box.offsetWidth;
+      if (!instant) box.classList.remove('now');
+      box.classList.add('go');
+    }
+    box.addEventListener('click', (e) => {
+      const p = e.target.closest('.n26-p'); if (p) { dialog(N.rows.find((r) => r.id === p.dataset.id)); return; }
+      const w = e.target.closest('.n26-w'); if (w) { goId('s-wedges'); setTimeout(() => wedgeSlide.pop(w.dataset.w), 450); return; }
+      if (e.target.closest('.n26-re')) { layout(); play(false); }
+    });
+    const hot = (id) => { box.classList.toggle('hl', !!id); $$('.n26-ln path, .n26-p', box).forEach((el) => el.classList.toggle('on', el.dataset.id === id)); };
+    box.addEventListener('mouseover', (e) => { const p = e.target.closest('.n26-p'); hot(p ? p.dataset.id : null); });
+    box.addEventListener('mouseleave', () => hot(null));
+    addEventListener('resize', () => requestAnimationFrame(layout));
+    const i = slideIndex('s-evolve');
+    if (i >= 0) hooks[i] = { enter() { layout(); play(EXPORT || REDUCE); requestAnimationFrame(layout); }, leave() {} };
+  });
+  /* v26:narrow end */
+  /* v26:people start */
+  // Who we will interview: "So far" and "Goal" move out of the bottom corners into one tracker
+  // under the title, so the progress reads first.
+  V16.push(() => {
+    const box = $('#plBody');
+    if (!box || !box.classList.contains('pr')) return;
+    const F = PIPELINE.found, n = F.of || PIPELINE.rows.length;
+    $$('.pr-start, .pr-goal', box).forEach((el) => el.remove());
+    const t = document.createElement('div'); t.className = 'pr-track';
+    t.innerHTML = `<div class="pt-a"><small>So far</small><b>${F.people}</b><span>real people found<em>names stay private</em></span></div>
+      <div class="pt-m"><span class="pt-seg" aria-label="${F.personas} of ${n} personas have real people found">${Array.from({ length: n }, (_, k) => `<i class="${k < F.personas ? 'on' : ''}" style="--k:${k}"></i>`).join('')}</span>
+        <span class="pt-l"><b>${F.personas} of ${n}</b> personas matched to real people · nobody contacted yet</span></div>
+      <div class="pt-b"><small>Goal</small><b>~10</b><span>interviews<em><u>per wedge</u>${PIPELINE.convs.map(([id, c]) => { const w = WEDGES.list.find((x) => x.id === id); return `<i style="--k:var(--${w.colour}-m)">${w.code} ${c}</i>`; }).join('')}</em></span></div>`;
+    box.prepend(t);
+  });
+  /* v26:people end */
+  /* v27:gaps start */
+  // Risks & gaps: four cards on one shared grid (subgrid rows), so the headline, the risk and
+  // "what we do" line up across all four; each card says when the plan happens. The smaller gaps
+  // become a checklist with the studio each closes in.
+  V16.push(() => {
+    const rc = $('#riskCards'), gp = $('#gpBody');
+    if (!rc || !window.RISKS) return;
+    const RC = ['#f87171', '#fbbf24', '#22d3ee', '#a78bfa'];
+    const SVG = (p) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;
+    const WARN = 'M12 3 2 21h20L12 3zm0 6v6m0 3v.5', OK = 'M5 12.5l4.5 4.5L19 7';
+    const ICON = { people: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM1 21v-2c0-3 4-5 8-5s8 2 8 5v2zm17 0v-2c0-1.6-.6-2.9-1.7-3.9C19.6 15.4 23 16.8 23 19v2z',
+      car: 'M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11a2 2 0 0 1 2 2v4h-2v2h-3v-2H8v2H5v-2H3v-4a2 2 0 0 1 2-2zm2.2 0h9.6l-1-3H8.2zM7 15.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm10 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z',
+      key: 'M12.65 10A6 6 0 0 0 7 6a6 6 0 1 0 5.65 8H17v4h4v-4h2v-4zM7 14a2 2 0 1 1 0-4 2 2 0 0 1 0 4z',
+      tools: 'M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z' };
+    rc.className = 'rk27';
+    rc.innerHTML = RISKS.map((r, k) => `<article class="rk27-c" style="--i:${k};--rc:${RC[k % 4]}">
+        <header><span class="rk27-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[r.icon] || ICON.key}"/></svg></span><span class="rk27-k">${esc(r.k)}</span></header>
+        <div class="rk27-h"><h4>${esc(r.n)}</h4>${k === 0 ? `<div class="rk27-m" role="img" aria-label="No wedge pain confirmed yet">${WEDGES.list.map((w, j) => `<i style="--j:${j}">${esc(w.code)}</i>`).join('')}<span>none confirmed yet</span></div>` : ''}</div>
+        <div class="rk27-r"><small class="warn">${SVG(WARN)}Risk</small><p>${esc(r.t)}</p></div>
+        <div class="rk27-l" aria-hidden="true"><i></i></div>
+        <div class="rk27-do"><small>${SVG(OK)}What we do${r.by ? `<em>${esc(r.by)}</em>` : ''}</small><p>${esc(r.act)}</p></div></article>`).join('');
+    if (gp && window.GAPS) {
+      gp.className = 'rk27-more';
+      gp.innerHTML = `<h5>Smaller gaps we are closing</h5><ul>${GAPS.map((g, k) => `<li style="--i:${k}" title="${esc(g[1])} → ${esc(g[2])}"><i aria-hidden="true"></i><span>${esc(g[4] || g[2])}</span><em>${esc(g[3])}</em></li>`).join('')}</ul>`;
+    }
+  });
+  /* v27:gaps end */
+
+  /* v27:round1 start */
+  // Round 1 map as a tilted 3D board: four quadrant tiles, the engineering-whitespace corner raised
+  // and glowing; every pocket stands on the board as a pin, the four picks larger. On entry the board
+  // tilts up, the corner rises and the pins drop in. The board follows the mouse a little. Click a
+  // pick (on the board or in the list) for its story.
+  V16.push(() => {
+    const sec = $('#s-ws'), stage = sec && $('.stage', sec);
+    if (!stage || !window.DOTS) return;
+    const N = window.NARROW || { rows: [] }, FATE = window.CAND_FATE || {};
+    const row = (id) => N.rows.find((r) => r.id === id) || {};
+    const candOf = (n) => CANDIDATES.find((c) => c.n === n);
+    const picks = CANDIDATES.slice().sort((a, b) => a.n - b.n);
+    const box = document.createElement('div'); box.className = 'r1'; box.id = 'r1';
+    const pin = (d, k) => {
+      const c = d.cand ? candOf(d.cand) : null, f = c ? FATE[c.id] || {} : null, kept = f && f.k === 'narrowed';
+      const head = c ? (kept ? '<b>W2</b>' : '<b>✕</b>') : '';
+      return `<div class="r1-pin${c ? ' pick' : ''}${kept ? ' kept' : ''}${d.left || d.label === 'Edge-side data selection' ? ' lft' : ''}" ${c ? `data-cid="${c.id}" role="button" tabindex="0" aria-label="${esc(d.label)}: ${esc(f.tag)}. Open the story"` : ''}
+          style="--x:${d.x};--y:${d.y};--z:${d.x < 0.5 && d.y > 0.5 ? 30 : 0}px;--c:var(--${d.colour}-m);--k:${k}"><i class="r1-sh" aria-hidden="true"></i>
+          <div class="r1-bb"><span class="r1-st" aria-hidden="true"></span><span class="r1-hd">${head}</span><span class="r1-lb">${esc(d.label)}${d.label === 'L2+ ADAS stacks' ? '<em>W1 and W3 grew from here</em>' : ''}</span></div></div>`;
+    };
+    const nKept = picks.filter((c) => (FATE[c.id] || {}).k === 'narrowed').length;
+    box.innerHTML = `
+      <div class="r1-scene"><div class="r1-board">
+        <div class="r1-q ws"><b>Engineering whitespace</b><small>critical, fragmented: best first wedges</small></div>
+        <div class="r1-q core"><b>Crowded core</b><small>needs billions and years of design wins</small></div>
+        <div class="r1-q unp"><b>Unproven</b></div>
+        <div class="r1-q com"><b>Commodity</b></div>
+        <span class="r1-ax y">Criticality to launch, safety or approval →</span>
+        <span class="r1-ax x">Competitive intensity →</span>
+        <div class="r1-pins">${DOTS.map(pin).join('')}</div>
+      </div></div>
+      <aside class="r1-side">
+        <div class="r1-sum"><span><b>${picks.length}</b>picked</span><span class="ok"><b>${nKept}</b>survived, narrowed into W2</span><span class="no"><b>${picks.length - nKept}</b>dropped</span></div>
+        <ol class="r1-list">${picks.map((c) => { const f = FATE[c.id] || {}; return `<li><button type="button" class="r1-row ${f.k}" data-cid="${c.id}" style="--c:var(--${c.colour}-m)">
+          <i>${f.k === 'narrowed' ? 'W2' : '✕'}</i><b>${esc(row(c.id).name || c.title)}</b><em>${esc(f.tag || '')}</em></button></li>`; }).join('')}</ol>
+        <p class="r1-tip">Click a pick for what happened and why</p>
+        <p class="r1-note">Placements are team judgements, not measurements.</p>
+      </aside>`;
+    stage.appendChild(box);
+    sec.classList.add('r1-on');
+    function dialog(id) {
+      const r = row(id), f = FATE[id] || {}, c = CANDIDATES.find((x) => x.id === id) || {};
+      let d = $('#r1Dlg');
+      if (!d) {
+        d = document.createElement('dialog'); d.id = 'r1Dlg'; d.className = 'nw-dlg n26d'; d.setAttribute('aria-labelledby', 'r1DlgH');
+        document.body.appendChild(d);
+        d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+      }
+      const out = f.k !== 'narrowed';
+      d.style.cssText = cv(c.colour || r.colour);
+      d.innerHTML = `<header><div><small class="${out ? 'out' : 'in'}">${esc(f.tag || r.fate || '')}</small><h3 id="r1DlgH">${esc(r.name || c.title)}</h3></div><button type="button" class="tog" data-close>Close</button></header>
+        <div class="nw-dlg-b"><section class="nw-now"><h5>What happened</h5><p>${esc(f.why || r.why || '')}</p></section>
+        ${r.thought ? `<section><h5>What we thought at first</h5><p>${esc(r.thought)}</p></section>` : ''}
+        ${r.learned ? `<section><h5>What we learned</h5><p>${esc(r.learned)}</p></section>` : ''}
+        ${r.more ? `<p class="more"><b>${out ? 'What would reopen it' : 'Note'}</b> ${esc(r.more)}</p>` : ''}</div>`;
+      d.showModal();
+    }
+    box.addEventListener('click', (e) => { const t = e.target.closest('[data-cid]'); if (t) dialog(t.dataset.cid); });
+    box.addEventListener('keydown', (e) => { const t = e.target.closest('.r1-pin[data-cid]'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); dialog(t.dataset.cid); } });
+    const hot = (id) => { box.classList.toggle('hl', !!id); $$('[data-cid]', box).forEach((el) => el.classList.toggle('on', el.dataset.cid === id)); };
+    box.addEventListener('mouseover', (e) => { const t = e.target.closest('[data-cid]'); hot(t ? t.dataset.cid : null); });
+    box.addEventListener('mouseleave', () => hot(null));
+    // the board leans toward the pointer a little
+    const scene = $('.r1-scene', box);
+    scene.addEventListener('pointermove', (e) => {
+      if (REDUCE) return;
+      const r = scene.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+      box.style.setProperty('--rz', `${(-6 + x * 8).toFixed(2)}deg`); box.style.setProperty('--rx', `${(40 + y * 6).toFixed(2)}deg`);
+    });
+    scene.addEventListener('pointerleave', () => { box.style.removeProperty('--rz'); box.style.removeProperty('--rx'); });
+    const i = slideIndex('s-ws');
+    if (i >= 0) hooks[i] = { enter() { box.classList.remove('go'); void box.offsetWidth; box.classList.add('go'); if (EXPORT || REDUCE) box.classList.add('now'); }, leave() { hot(null); } };
+  });
+  /* v27:round1 end */
   // v16-modules-end
 
   // ------------------------------------------------------------------ INIT

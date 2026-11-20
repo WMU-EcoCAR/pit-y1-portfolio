@@ -6,11 +6,11 @@
 <title>SDV Studio 1 Portfolio</title>
 <meta name="description" content="Where an engineering team can win in the software-defined vehicle market: an audited, interactive map of the SDV ecosystem and value chain, from eight layers to three candidate wedges, and how our thinking changed along the way.">
 <meta name="theme-color" content="#060a18">
-<meta property="og:type" content="website">
+<meta property="og:url" content="https://wmu-ecocar.github.io/pit-y1-portfolio/">
+  <meta property="og:type" content="website">
 <meta property="og:title" content="Where an engineering team can win in the software-defined vehicle market">
 <meta property="og:description" content="Studio 1 business portfolio: ecosystem and value chain map, business model canvases for dSPACE and Applied Intuition, audited public sources, and three candidate wedges to test with real engineers in Studio 2.">
 <meta property="og:image" content="https://wmu-ecocar.github.io/pit-y1-portfolio/og.png">
-<meta property="og:url" content="https://wmu-ecocar.github.io/pit-y1-portfolio/">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -136,29 +136,70 @@
         </div>
       </div>
 
-      <div class="why-grid">
-        <article class="why-card tilt rv" style="--d:4; --c:var(--Lfive-m)">
-          <div class="wc-top"><span class="wc-ico" data-icon="cash"></span><span class="wc-k">Recurring revenue</span></div>
-          <div class="wc-num"><span data-count="3.1" data-prefix="$" data-suffix="B" data-dec="1">$3.1B</span> <small>OnStar, 2026 guide</small></div>
-          <p>GM guides ~$3.1B of OnStar revenue for 2026<sup class="cite" data-s="gm-q1"></sup> and targets <b>~70% gross margins</b> on OnStar and Super Cruise<sup class="cite" data-s="gm-q3l"></sup>.</p>
-        </article>
-        <article class="why-card tilt rv" style="--d:5; --c:var(--Lone-m)">
-          <div class="wc-top"><span class="wc-ico" data-icon="chip"></span><span class="wc-k">Cheaper hardware</span></div>
-          <div class="wc-num"><span class="ecu-from">17</span> <span class="wc-arrow">→</span> <span>7</span> <small>ECUs</small></div>
-          <div class="ecus" id="ecus" aria-hidden="true"></div>
-          <p>Rivian’s Gen 2 R1 cut ECUs from 17 to 7<sup class="cite" data-s="rivian"></sup>.</p>
-        </article>
-        <article class="why-card tilt rv" style="--d:6; --c:var(--Lfour-m)">
-          <div class="wc-top"><span class="wc-ico" data-icon="ota"></span><span class="wc-k">Cheaper recalls</span></div>
-          <div class="wc-num"><span data-count="29.3" data-suffix="M" data-dec="1">29.3M</span> <small>recalled</small></div>
-          <p>891 US vehicle recalls in 2025<sup class="cite" data-s="nhtsa"></sup>. OTA fixes could save US OEMs <b>$1.5B by 2028</b> (2023 forecast)<sup class="cite" data-s="abi"></sup>.</p>
-        </article>
-        <article class="why-card tilt rv" style="--d:7; --c:var(--Lthree-m)">
-          <div class="wc-top"><span class="wc-ico" data-icon="gauge"></span><span class="wc-k">Faster development</span></div>
-          <div class="wc-num"><span>18–24</span> <small>month cycles</small></div>
-          <p>Chinese rivals target development cycles of 18 to 24 months, about half the Western norm<sup class="cite" data-s="spg-china"></sup>.</p>
-        </article>
+      <div class="why-grid wf-grid">
+        <div class="wf tilt rv" style="--d:4; --c:var(--Lfive-m)" role="button" tabindex="0" aria-pressed="false" aria-label="Recurring revenue: show the detail">
+          <div class="wf-in">
+            <div class="wf-f">
+              <div class="wf-top"><span class="wf-k">Recurring revenue</span><span class="wf-hint" aria-hidden="true">↻</span></div>
+              <svg class="wf-vis v-rev" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring" cx="60" cy="60" r="44"/><path class="arc" d="M60 16 A44 44 0 1 1 18 72"/><path class="tip" d="M14 64 L18 76 L28 68"/><g class="orb"><circle cx="60" cy="16" r="7"/><circle cx="98" cy="82" r="5"/><circle cx="22" cy="82" r="4"/></g><text x="60" y="70" text-anchor="middle">$</text></svg>
+              <div class="wf-num"><span data-count="3.1" data-prefix="$" data-suffix="B" data-dec="1">$3.1B</span></div>
+              <p class="wf-cap">OnStar revenue GM expects in 2026</p>
+            </div>
+            <div class="wf-b">
+              <div class="wf-top"><span class="wf-k">Recurring revenue</span><span class="wf-hint" aria-hidden="true">↺</span></div>
+              <p>GM guides about <b>$3.1B</b> of OnStar revenue for 2026<sup class="cite" data-s="gm-q1"></sup> and targets <b>~70% gross margins</b> on OnStar and Super Cruise<sup class="cite" data-s="gm-q3l"></sup>.</p>
+              <p class="wf-so"><b>So what:</b> software keeps earning long after the car is sold.</p>
+            </div>
+          </div>
+        </div>
+        <div class="wf tilt rv" style="--d:5; --c:var(--Lone-m)" role="button" tabindex="0" aria-pressed="false" aria-label="Cheaper hardware: show the detail">
+          <div class="wf-in">
+            <div class="wf-f">
+              <div class="wf-top"><span class="wf-k">Cheaper hardware</span><span class="wf-hint" aria-hidden="true">↻</span></div>
+              <div class="wf-vis v-ecu" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="x"></i><i class="x"></i><i class="x"></i><i class="x"></i><i class="x"></i><i class="x"></i><i class="x"></i><i class="x"></i><i class="x"></i><i class="x"></i></div>
+              <div class="wf-num"><span>17</span><span class="wf-arr">→</span><span>7</span></div>
+              <p class="wf-cap">controllers in Rivian’s second-gen R1</p>
+            </div>
+            <div class="wf-b">
+              <div class="wf-top"><span class="wf-k">Cheaper hardware</span><span class="wf-hint" aria-hidden="true">↺</span></div>
+              <p>Rivian’s Gen 2 R1 cut its electronic control units (ECUs) from <b>17 to 7</b><sup class="cite" data-s="rivian"></sup>.</p>
+              <p class="wf-so"><b>So what:</b> fewer boxes and less wiring, with features moved into software on a few central computers.</p>
+            </div>
+          </div>
+        </div>
+        <div class="wf tilt rv" style="--d:6; --c:var(--Lfour-m)" role="button" tabindex="0" aria-pressed="false" aria-label="Cheaper recalls: show the detail">
+          <div class="wf-in">
+            <div class="wf-f">
+              <div class="wf-top"><span class="wf-k">Cheaper recalls</span><span class="wf-hint" aria-hidden="true">↻</span></div>
+              <svg class="wf-vis v-ota" viewBox="0 0 120 120" aria-hidden="true"><circle class="w w1" cx="60" cy="60" r="20"/><circle class="w w2" cx="60" cy="60" r="20"/><circle class="w w3" cx="60" cy="60" r="20"/><path class="cl" d="M38 70 a14 14 0 0 1 4-27 a19 19 0 0 1 36-2 a13 13 0 0 1 4 29 z"/><path class="dn" d="M60 46 V66 M52 59 L60 67 L68 59"/></svg>
+              <div class="wf-num"><span data-count="29.3" data-suffix="M" data-dec="1">29.3M</span></div>
+              <p class="wf-cap">US vehicles recalled in 2025</p>
+            </div>
+            <div class="wf-b">
+              <div class="wf-top"><span class="wf-k">Cheaper recalls</span><span class="wf-hint" aria-hidden="true">↺</span></div>
+              <p><b>891</b> US vehicle recalls covered 29.3M vehicles in 2025<sup class="cite" data-s="nhtsa"></sup>. Over-the-air fixes could save US automakers <b>$1.5B by 2028</b> (a 2023 forecast)<sup class="cite" data-s="abi"></sup>.</p>
+              <p class="wf-so"><b>So what:</b> a software fix sent over the air skips the dealer visit.</p>
+            </div>
+          </div>
+        </div>
+        <div class="wf tilt rv" style="--d:7; --c:var(--Lthree-m)" role="button" tabindex="0" aria-pressed="false" aria-label="Faster development: show the detail">
+          <div class="wf-in">
+            <div class="wf-f">
+              <div class="wf-top"><span class="wf-k">Faster development</span><span class="wf-hint" aria-hidden="true">↻</span></div>
+              <div class="wf-vis v-race" aria-hidden="true"><span><small>Western norm</small><i class="b1"></i></span><span><small>Chinese rivals</small><i class="b2"></i></span></div>
+              <div class="wf-num"><span>18–24</span><small>months</small></div>
+              <p class="wf-cap">Chinese cycles: about half the Western norm</p>
+            </div>
+            <div class="wf-b">
+              <div class="wf-top"><span class="wf-k">Faster development</span><span class="wf-hint" aria-hidden="true">↺</span></div>
+              <p>Chinese rivals target development cycles of <b>18 to 24 months</b>, about half the Western norm<sup class="cite" data-s="spg-china"></sup>.</p>
+              <p class="wf-so"><b>So what:</b> faster rivals push every automaker to build and test software faster.</p>
+            </div>
+          </div>
+        </div>
       </div>
+      <p class="wf-tip rv" style="--d:8">Click any card for the detail and its source</p>
+      <div id="ecus" hidden></div>
     </div>
   </section>
 
@@ -166,7 +207,7 @@
     <div class="stage eco" id="eco">
       <div class="head">
         <div class="kicker rv">Ecosystem diagram</div>
-        <h2 class="title rv" style="--d:1">The automaker stays the hub, but SDVs add a second revenue loop</h2>
+        <h2 class="title rv" style="--d:1">The automaker stays the hub; SDVs add a second revenue loop</h2>
         <p class="sub rv" style="--d:2">Nine groups of companies around the automaker (OEM), and what flows between them</p>
       </div>
       <svg class="eco-svg" id="ecoSvg" viewBox="0 0 1600 900" aria-hidden="true"></svg>
@@ -678,6 +719,13 @@
 
 <div class="tip" id="tip" role="tooltip"></div>
 
+<script src="vendor/three.min.js"></script>
+<script src="vendor/CopyShader.js"></script>
+<script src="vendor/LuminosityHighPassShader.js"></script>
+<script src="vendor/EffectComposer.js"></script>
+<script src="vendor/RenderPass.js"></script>
+<script src="vendor/ShaderPass.js"></script>
+<script src="vendor/UnrealBloomPass.js"></script>
 <script src="assets.js"></script>
 <script src="data.js"></script>
 <script src="app.js"></script>
