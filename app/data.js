@@ -2519,7 +2519,7 @@ Object.assign(window.NOTES, {
     'That becomes our interview target and drop rule for Studio 2.',
     'If bottom-up, we add price questions to every interview now.',
   ];
-  window.ASK_TAGS = [['Priority', 's-wedges'], ['Fit', 's-gaps'], ['Introductions', 's-pipeline'], ['Evidence bar', 's-wedges'], ['Market size', 's-dossier']];
+  window.ASK_TAGS = [['Priority', 's-wedges'], ['Fit', 's-gaps'], ['Introductions', 's-pipeline'], ['Evidence bar', 's-wedges'], ['Market size', 's-wedges']];
 
   Object.assign(window.NOTES, {
     's-society': 'Five areas, each with one risk and the one guardrail we build in. Stress two: safety (every result states what it does not cover) and fairness (results by condition, not only the average). The one open item: how safety assessors want limits stated.',
@@ -2731,7 +2731,7 @@ window.PERSONA_DETAIL = {
 };
 // v17:people end
 // v17:version start
-window.VERSION.n = 29;
+window.VERSION.n = 30;
 // v17:version end
 // v18:content start
 // Round 3 notes (13 Nov): W1 takes the faculty advisor's sharper hypothesis (failures in easy,
@@ -2891,3 +2891,217 @@ window.WEDGE_HOOK = {
     },
   });
 })();
+
+// v31:registry start
+// The Hypothesis & Assumptions Registry (scorecard: Innovation process quality). Only the
+// assumptions that end a wedge if wrong: one per lens (want, build, pay) for each wedge.
+// The same rows are in downloads/hypothesis-registry.xlsx, which the team keeps up to date.
+window.VERSION.n = 31;
+window.TEAM.updated = '29 Nov 2026';
+window.REGISTRY = {
+  file: 'downloads/hypothesis-registry.xlsx',
+  lenses: [
+    { k: 'Desirability', short: 'Want', q: 'Do they have the pain?' },
+    { k: 'Feasibility', short: 'Build', q: 'Can we make it work?' },
+    { k: 'Viability', short: 'Pay', q: 'Will someone pay?' },
+  ],
+  strength: { None: 'our guess so far', Weak: 'indirect, vendor-written or one source', Some: 'credible public sources, not yet from people with the problem', Strong: 'heard in interviews or shown in our own test' },
+  rule: 'Only beliefs that end a wedge go here; smaller unknowns stay on the Wedge hypotheses and Risks & gaps slides.',
+  ruleLong: 'Only beliefs that end a wedge if wrong go here. Smaller unknowns, such as market shares, licences and the draft W3 persona, stay on the Wedge hypotheses and Risks & gaps slides.',
+  how: 'Desirability first: those questions, and the pay questions, run in our first interviews; feasibility needs the prototype. After each interview or test we log what we saw and update the row.',
+  rows: [
+    {
+      "id": "W1-D",
+      "wedge": "W1",
+      "lens": "Desirability",
+      "order": 1,
+      "belief": "We believe that safety and validation engineers who sign off a small AI part in a driver-assist release still worry, after statistical tests pass, about everyday cases no test sampled.",
+      "if_wrong": "W1 has no problem to solve.",
+      "ev": "Weak",
+      "evidence": "Public only. dSPACE, Applied Intuition and Mobileye all describe relying on simulation, scenarios and statistics for AI parts, and ISO/PAS 8800 now gives guidance for AI components. No engineer has confirmed the worry.",
+      "test": "6 safety or V&V interviews: “When was evidence for an AI part last challenged, and by whom?”",
+      "measure": "How many describe a concrete, recent challenge",
+      "right": "3 or more of 6 describe one",
+      "drop": "Fewer than 3 of 6: we drop W1",
+      "who": "AI-1, AI-2, dS-1",
+      "when": "First interviews now; the rest in Studio 2",
+      "short": "Engineers still worry after statistical tests pass",
+      "dropShort": "Under 3 of 6 describe a recent case"
+    },
+    {
+      "id": "W2-D",
+      "wedge": "W2",
+      "lens": "Desirability",
+      "order": 2,
+      "belief": "We believe that test leads moving tests from hardware (HIL) benches to simulation have no measured data on what the simulated run misses.",
+      "if_wrong": "W2 has no problem to solve.",
+      "ev": "Weak",
+      "evidence": "Mostly vendor-written. In QNX's 2025 vendor survey, 36% of developers name debugging and testing a top challenge. No test lead has confirmed it.",
+      "test": "4 HIL interviews: “Walk me through the last time you moved a test from HIL to simulation. What made you trust it?”",
+      "measure": "How many report a recent decision where data on misses was missing",
+      "right": "2 or more of 4 report one",
+      "drop": "Fewer than 2 of 4: we drop W2",
+      "who": "dS-2, dS-3",
+      "when": "First interviews now; the rest in Studio 2",
+      "short": "Test leads lack data on what simulation misses",
+      "dropShort": "Under 2 of 4 describe a recent case"
+    },
+    {
+      "id": "W3-D",
+      "wedge": "W3",
+      "lens": "Desirability",
+      "order": 3,
+      "belief": "We believe that deciding what to re-test after a driver-assist AI model is retrained is a costly problem that current tools and in-house methods do not settle.",
+      "if_wrong": "W3 has no problem to solve, or someone already solves it.",
+      "ev": "None",
+      "evidence": "None. The workaround (re-run everything, or cut scope by judgement) is our inference. Published selection methods exist (arXiv 2601.08609), so some teams may already have an answer.",
+      "test": "6 interviews: “When a model last changed, how did you decide what to re-test? What have you tried, bought or built for that?”",
+      "measure": "How many describe a costly or disputed case in the past 12 months; how many say it is already solved",
+      "right": "3 or more of 6 describe a case, and fewer than 4 of 6 say it is solved",
+      "drop": "Fewer than 3 of 6 describe a case, or 4 of 6 say existing tools solve it: we drop W3",
+      "who": "AI-2, W3 persona (draft)",
+      "when": "Studio 2 interviews",
+      "short": "Re-test scoping is costly and still unsolved",
+      "dropShort": "Under 3 of 6 cases, or 4 of 6 say it is solved"
+    },
+    {
+      "id": "W1-F",
+      "wedge": "W1",
+      "lens": "Feasibility",
+      "order": 4,
+      "belief": "We believe that we can produce useful evidence for a realistic AI part within the time one software build allows.",
+      "if_wrong": "We can only do it on very small parts, so no team could use it.",
+      "ev": "None",
+      "evidence": "None yet. The research we reach through our faculty advisor has worked on smaller parts.",
+      "test": "Build a prototype on one small public simulation part and log the run time per build",
+      "measure": "Run time per build; size of the part covered",
+      "right": "Works on a realistic part within the stated build time (1 hour if none is stated)",
+      "drop": "Not working early in prototyping, or only on very small parts: we drop W1",
+      "who": "Our team with our faculty advisor",
+      "when": "Early prototyping",
+      "short": "We can make the evidence within one build's time",
+      "dropShort": "Not working early in prototyping"
+    },
+    {
+      "id": "W3-F",
+      "wedge": "W3",
+      "lens": "Feasibility",
+      "order": 5,
+      "belief": "We believe that we can pick what to re-test after a model change better than simple methods do.",
+      "if_wrong": "Teams can use a simple method instead, so W3 adds nothing.",
+      "ev": "None",
+      "evidence": "None. A published method sets the bar: it cut ADAS road-test suites by 89% while keeping 79% of failures (arXiv 2601.08609).",
+      "test": "Simulation benchmark with known faults, against re-running everything, random picks and the published method",
+      "measure": "Share of known faults caught; share of tests run",
+      "right": "Catches 90% or more of known faults while running half of the tests or fewer",
+      "drop": "Does not beat the simple methods early in prototyping: we drop W3",
+      "who": "Our team with our faculty advisor",
+      "when": "Early prototyping",
+      "short": "We pick re-tests better than simple methods",
+      "dropShort": "We do not beat simple methods early on"
+    },
+    {
+      "id": "W2-F",
+      "wedge": "W2",
+      "lens": "Feasibility",
+      "order": 6,
+      "belief": "We believe that the gaps between a simulated controller, the HIL bench and the real vehicle are large and repeatable enough to change where a test runs.",
+      "if_wrong": "The study changes no decision.",
+      "ev": "None",
+      "evidence": "None measured. Public sources say simulated controllers miss timing and input/output detail, but give no size. Depends on sponsor licences and bench time (Risks & gaps).",
+      "test": "Run one controller function three ways (simulated, HIL bench, vehicle) with the same test cases",
+      "measure": "Size and repeatability of timing, signal and fault-response differences",
+      "right": "Differences repeat and are large enough to move at least one test",
+      "drop": "Differences are small or random: we drop W2",
+      "who": "Our team",
+      "when": "Once licences are confirmed",
+      "short": "Simulation gaps are large and repeatable",
+      "dropShort": "Gaps are small or random"
+    },
+    {
+      "id": "W1-V",
+      "wedge": "W1",
+      "lens": "Viability",
+      "order": 7,
+      "belief": "We believe that someone owns a budget for new kinds of safety evidence for AI parts and would commit time or money to try ours.",
+      "if_wrong": "W1 is a research result, not a business.",
+      "ev": "None",
+      "evidence": "None. No source shows anyone paying for this kind of evidence, and nobody outside the team has named a buyer.",
+      "test": "Ask who funded the last new kind of safety evidence, then ask for a next step (a demo or pilot talk)",
+      "measure": "A named budget owner; an offer of time, reputation or money",
+      "right": "At least one names a budget owner and agrees to a next step",
+      "drop": "Nobody names a budget or offers time, reputation or money: we drop W1",
+      "who": "dS-1, AI-2",
+      "when": "End of the same interviews",
+      "short": "Someone owns a budget for this evidence",
+      "dropShort": "Nobody names a budget or a next step"
+    },
+    {
+      "id": "W2-V",
+      "wedge": "W2",
+      "lens": "Viability",
+      "order": 8,
+      "belief": "We believe that a test team would pay for this study rather than run it in-house or get it from its tool vendor.",
+      "if_wrong": "An automaker or dSPACE does it alone, so there is nothing to sell.",
+      "ev": "None",
+      "evidence": "None. dSPACE already sells simulation-to-bench tools, and an automaker could run the study itself.",
+      "test": "Show a one-page mock result, ask who funded the last comparable study, then ask for a next step",
+      "measure": "A named budget owner; whether they would buy it, build it or get it from the vendor",
+      "right": "At least one names a budget owner and prefers an outside study",
+      "drop": "Nobody names a budget, or all would do it in-house or through the vendor: we drop W2",
+      "who": "dS-3",
+      "when": "End of the same interviews",
+      "short": "A team would pay us rather than do it alone",
+      "dropShort": "No budget, or they do it in-house"
+    },
+    {
+      "id": "W3-V",
+      "wedge": "W3",
+      "lens": "Viability",
+      "order": 9,
+      "belief": "We believe that a validation director or release lead would pay to cut re-testing.",
+      "if_wrong": "W3 saves effort nobody pays to save.",
+      "ev": "None",
+      "evidence": "None. No price has been tested, and nobody outside the team has named a buyer.",
+      "test": "Ask who funds re-test work today, then ask for a next step",
+      "measure": "A named budget owner; an offer of time, reputation or money",
+      "right": "At least one names a budget owner and agrees to a next step",
+      "drop": "Nobody names a budget or offers time, reputation or money: we drop W3",
+      "who": "AI-2, W3 persona (draft)",
+      "when": "End of the same interviews",
+      "short": "Someone would pay to cut re-testing",
+      "dropShort": "Nobody names a budget or a next step"
+    }
+  ],
+};
+// the registry exists now: the gap becomes "fill it with results"
+window.GAPS = window.GAPS.map((g) => (g[0] === 'Process'
+  ? ['Process', 'Our registry has nine open assumptions and no results yet', 'Log every interview and test result in it, then update the wedges', 'Studio 2', 'Log results in the registry']
+  : g));
+// the scorecard map follows the Year 1 scorecard's seven rows
+window.GUIDE.groups = [
+  { cat: 'Desirability', rows: [
+    { q: 'Each wedge: the problem, the persona who has it, and what changes for them', where: [['s-wedges', '“All three” view'], ['s-pipeline']] },
+    { q: 'What is still assumed, and how interviews will test it', where: [['s-registry'], ['s-gaps']] },
+  ] },
+  { cat: 'Feasibility', rows: [
+    { q: 'Engineering pain points in each layer, and where our skills fit', where: [['s-vc', 'click any layer'], ['s-chain']] },
+    { q: 'Our edge and its gaps, checked against real companies', where: [['s-evolve'], ['s-registry', 'Build column']] },
+  ] },
+  { cat: 'Viability', rows: [
+    { q: 'How value is captured today: canvases, moats, low-competition space', where: [['s-bmc'], ['s-vc'], ['s-grow']] },
+    { q: 'Early TAM and SAM, with the limits of our sources', where: [['s-wedges', 'a wedge tab: Market and the biggest technical bet'], ['s-fc']] },
+  ] },
+  { cat: 'Innovation process quality', rows: [
+    { q: 'Evidence gathering and vetting: source types, conflicts, confidence', where: [['s-fc'], ['s-evolve']] },
+    { q: 'Hypothesis & Assumptions Registry: what is open, what would change our mind, Studio 2 tests', where: [['s-registry']] },
+  ] },
+  { cat: 'Innovation in society', rows: [
+    { q: 'Who could be helped or harmed, and the guardrail for each', where: [['s-society']] },
+  ] },
+  { cat: 'Communication', rows: [
+    { q: 'Can a reviewer follow it alone, and trace every claim to a source?', where: [['s-exec'], ['s-map'], ['s-fc']] },
+  ] },
+];
+window.NOTES['s-registry'] = 'Our Hypothesis & Assumptions Registry. Nine cells: for each wedge, the one belief per lens that ends it if wrong. Each has a test and a drop line, and all nine are still open. Click a cell for the full test card. The spreadsheet behind it is the working copy we update after every interview.';
+// v31:registry end

@@ -2402,6 +2402,8 @@
       flash = null;
     }
     function show(id, navigate) {
+      // v30: the Dossiers slide is cut; a Round 1 pick opens its short story in a pop-up instead
+      if (slideIndex('s-dossier') < 0) { r1Story(id); return; }
       if (mode.is('read')) { reader.jumpTo(`r-dossier-${id}`); return; }
       const onSlide = slides[cur].id === 's-dossier';
       if (navigate && !onSlide) { goId('s-dossier'); setTimeout(() => select(id), 120); } else select(id);
@@ -2671,7 +2673,7 @@
           <span class="wx-hc-m">${W.qs.map(([k], r) => `<span class="${level(p[k])[0]}"><small>${SHORTQ[k]}</small>${dots(p[k], r * 3)}</span>`).join('')}</span>
           <span class="wx-hc-go">Open the detail <u aria-hidden="true">↗</u></span></button>`;
       }).join('')}</div>
-      <div class="wx-home-f"><span>Dots: our desk check before any interviews</span><button type="button" class="wx-more" data-w="dfv">How we scored them →</button></div>`;
+      <div class="wx-home-f"><span>Dots: how strong public signals look to us. No interview has confirmed any yet</span><button type="button" class="wx-more" data-w="dfv">How we scored them →</button></div>`;
     }
     function pop(id) {
       const w = W.list.find((x) => x.id === id); if (!w) return;
@@ -3384,7 +3386,7 @@
         }).join(''),
         'Confidence rubric: High needs external interviews and primary data, so nothing can be above Low before Studio 2 interviews.');
 
-      h += sec('r-people', 'B-2.3.3 · Engineering personas', 'Six personas: fictional archetypes of the engineers we will interview',
+      h += sec('r-people', 'B-2.3.3 · Engineering personas', 'Six written personas, plus a draft W3 persona: fictional archetypes of the engineers we will interview',
         `<div class="r-cards c2">${PERSONAS.map((p) => `<article><h4>${esc(p.code)} · ${esc(p.title)} <em>${esc(p.company)} · fictional archetype</em></h4><p><b>${esc(p.tag)}, interview #${p.rank}.</b> ${esc(p.role)}</p><p class="r-persona-q">“${esc(p.quote)}” <small>(imagined quote)</small></p><p><a href="${esc(p.img)}">Full persona card</a></p></article>`).join('')}</div>
          <p class="r-note">Every persona is a fictional archetype, not a real person, and every quote is illustrative. These replace the P1–P8 persona codes from Round 1. ${esc(PERSONA_INSIGHTS.map((x) => x.t + ': ' + x.d).join(' '))}${citeHtml('b133v2')}</p>`,
         'Ranked by who decides and who we can reach first.');
@@ -3413,7 +3415,7 @@
       if (!map) { const tmp = document.createElement('div'); tmp.innerHTML = extra.readerMap(sec); wrap.insertBefore(tmp.firstElementChild, $('#r-why', root)); }
       const R_ORDER = ['r-exec', 'r-map', 'r-why', 'r-eco', 'r-chain', 'r-vc', 'r-grow', 'r-bmc', 'r-evolve', 'r-people', 'r-wedges', 'r-pipeline', 'r-society', 'r-gaps', 'r-asks', 'r-ws', 'r-dossier', 'r-audit'];
       // v16: the company-score grid and Round 1 scoring are no longer part of the portfolio
-      ['r-round2', 'r-funnel'].forEach((id) => { const el = document.getElementById(id); if (el) el.remove(); });
+      ['r-round2', 'r-funnel', 'r-dossier'].forEach((id) => { const el = document.getElementById(id); if (el) el.remove(); });
       R_ORDER.forEach((id) => { const el = document.getElementById(id); if (el) wrap.insertBefore(el, foot); });
       R_ORDER.forEach((id) => {
         const el = document.getElementById(id), sl = document.getElementById(id === 'r-audit' ? 's-fc' : id.replace(/^r-/, 's-'));
@@ -4820,527 +4822,6 @@
     });
   })();
   /* v21:intro end */
-  /* v23:eco3d start */
-  // Ecosystem as a calm 3D stage. The automaker hub is a turntable in the middle with a sculpted EV on
-  // it; supplier pedestals stand in an arc on the left, customer and partner pedestals on the right,
-  // and regulators are a gold ring above. Each flow is a thin line of light: goods or data in one lane,
-  // money in a parallel lane going the other way, each with one soft glow drifting slowly along it.
-  // "With SDV" draws in the new links and a green second-revenue ring around the hub; the four shifts
-  // light up the flows involved. Hover a group to isolate its flows; click it for the detail panel.
-  (() => {
-    const T = window.THREE;
-    if (!T || !T.WebGLRenderer || !T.PMREMGenerator) return;
-    try { const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) return; } catch (e) { return; }
-    const cssv = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-    const FC = { goods: '#5cc8ff', money: '#3ee48a', data: '#b18cff', rules: '#fbbf24' };
-    const FCL = { goods: '#d2efff', money: '#d0f9e2', data: '#ebe2ff', rules: '#fde68a' };
-    const FOV = 30, DIST = 16.5, PITCH = 0.52, LOOKY = 0.35, HUBR = 1.8, ORB = 0.62, RINGR = 2.5, REGY = 2.9;
-    const SUP = ['semis', 'tier1', 'swp', 'spec', 'cloud'], DEM = ['dealers', 'consumers', 'fleets', 'partners'];
-    const st = { era: 'after', yaw: 0, yawT: 0, pitch: PITCH, pitchT: PITCH, drag: null, idle: 0, intro: 1, hot: null, shift: 0, play: null, show: { goods: 1, money: 1, data: 1 }, focus: new T.Vector3(), focusT: new T.Vector3(), zoom: 0, zoomT: 0 };
-    let built = false, active = false, raf = 0, last = 0, time = 0;
-    let fx, R, scene, cam, composer, root, box, cv, lbl, cap, hub, turn, reg, floorM, ring = null;
-    const nodes = {}, flows = [], lanes = [], picks = [];
-    const mesh = (g, m) => new T.Mesh(g, m);
-    const ARROW_G = new T.ConeGeometry(0.078, 0.23, 16), UP = new T.Vector3(0, 1, 0);
-    const c01 = (x) => Math.min(1, Math.max(0, x));
-    const easeOut = (x) => 1 - Math.pow(1 - c01(x), 3);
-    const easeBack = (x) => { x = c01(x); const s = 1.5; return 1 + (s + 1) * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2); };
-    const smooth = (a, b, x) => { const t = c01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-    const fres = (color, o = {}) => new T.ShaderMaterial({
-      uniforms: { uC: { value: new T.Color(color) }, uO: { value: o.op ?? 1 }, uBase: { value: o.base ?? 0.06 }, uP: { value: o.pow ?? 2.2 }, uK: { value: o.k ?? 1.3 } },
-      vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }',
-      fragmentShader: 'uniform vec3 uC; uniform float uO; uniform float uBase; uniform float uP; uniform float uK; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), uP); gl_FragColor = vec4(uC*(uBase + f*uK), clamp((uBase + f)*uO, 0., 1.)); }',
-      transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending,
-    });
-    const glow = (color, op = 1) => new T.MeshBasicMaterial({ color, transparent: true, opacity: op, toneMapped: false, depthWrite: false, blending: T.AdditiveBlending });
-    const canvasTex = (n, draw) => { const c = document.createElement('canvas'); c.width = c.height = n; draw(c.getContext('2d'), n); return new T.CanvasTexture(c); };
-    const radTex = canvasTex(128, (g, n) => { const r = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.45, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, n, n); });
-    const pool = (r, color, op) => { const m = mesh(new T.CircleGeometry(r, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: radTex, color, transparent: true, opacity: op, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })); m.position.y = 0.012; return m; };
-
-    // lines of light: a faint steady line with one soft glow drifting from source to target.
-    // uD draws the line in from its source end (used for the entrance and the era switch).
-    const LANE_VS = 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }';
-    const LANE_FS = 'uniform vec3 uC; uniform float uT; uniform float uA; uniform float uD; uniform float uP; uniform float uN; uniform float uW; varying vec2 vU;' +
-      'void main(){ float u = vU.x; float e = uD >= 0.999 ? 1.0 : 1.0 - smoothstep(uD - 0.06, uD, u); if (e <= 0.001) discard;' +
-      ' float d = fract(u*uN - uT + 0.5) - 0.5; float w = exp(-d*d*uW);' +
-      ' gl_FragColor = vec4(uC*(0.8 + 1.2*w*uP), uA*(0.45 + 0.85*w*uP)*e); }';
-    const laneMat = (color, n = 1, w = 55) => new T.ShaderMaterial({ uniforms: { uC: { value: new T.Color(color) }, uT: { value: 0 }, uA: { value: 0 }, uD: { value: 0 }, uP: { value: 1 }, uN: { value: n }, uW: { value: w } },
-      vertexShader: LANE_VS, fragmentShader: LANE_FS, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
-
-    // ---------------------------------------------------------------- the car
-    // A lofted body: each station along the car is a superellipse (flatter on top, rounder below),
-    // with round wheel arches pressed in and dark lower cladding; a separate glass greenhouse sits on
-    // top; real wheels, a front light bar and a rear light bar.
-    function makeCar() {
-      const car = new T.Group(), L = 2.3;
-      const topY = (x) => (x > 0 ? 0.92 - 0.2 * (x / L) ** 2 : 0.94 - 0.05 * (x / L) ** 2);
-      const botY = (x) => 0.27 + 0.12 * (x / L) ** 4;
-      const halfW = (x) => 0.94 * Math.cbrt(Math.max(0, 1 - (Math.abs(x) / L) ** 6));
-      const hf = (x) => Math.pow(Math.max(0, 1 - (Math.abs(x) / L) ** 8), 0.25);
-      const sec = (x) => { const t = topY(x), b = botY(x); return { yc: (t + b) / 2, h: Math.max(0.0005, (t - b) / 2 * hf(x)), w: Math.max(0.0005, halfW(x)) }; };
-      const pe = (v, n) => Math.sign(v) * Math.pow(Math.abs(v), 2 / n);
-      const WX = [1.42, -1.42], WY = 0.35, AR = 0.43;
-      const loft = (NS, NT, xAt, ptAt, colAt) => {
-        const pos = [], col = [], idx = [];
-        for (let i = 0; i <= NS; i++) {
-          const x = xAt(i / NS);
-          for (let j = 0; j <= NT; j++) {
-            const th = -Math.PI / 2 + (j / NT) * Math.PI * 2, p = ptAt(x, Math.cos(th), Math.sin(th));
-            pos.push(p[0], p[1], p[2]); if (colAt) col.push(...colAt(p));
-          }
-        }
-        for (let i = 0; i < NS; i++) for (let j = 0; j < NT; j++) { const a = i * (NT + 1) + j, b = a + NT + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
-        const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-        if (colAt) g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
-        g.setIndex(idx); g.computeVertexNormals(); return g;
-      };
-      const paint = [0.5, 0.56, 0.7], clad = [0.05, 0.06, 0.09];
-      const archK = (x, y) => WX.reduce((k, wx) => Math.max(k, 1 - smooth(AR - 0.05, AR, Math.hypot(x - wx, y - WY))), 0);
-      const bodyG = loft(150, 84, (t) => -L * Math.cos(Math.PI * t) * 0.9995, (x, c, s) => {
-        const S = sec(x), n = s > 0 ? 6 : 3, y = S.yc + S.h * pe(s, n);
-        return [x, y, S.w * pe(c, n) * (1 - 0.19 * archK(x, y))];
-      }, ([x, y]) => { const m = Math.max(archK(x, y), (1 - smooth(0.37, 0.43, y)) * 0.92); return paint.map((p, i) => p + (clad[i] - p) * m); });
-      const paintM = new T.MeshPhysicalMaterial({ color: '#ffffff', vertexColors: true, metalness: 0.75, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.35 });
-      const body = mesh(bodyG, paintM);
-      // the glass greenhouse: rises from the beltline, a fast windshield, a long fastback rear
-      const G0 = -1.62, G1 = 1.0;
-      const prof = (x) => { const tf = c01((G1 - x) / 0.95), tr = c01((x - G0) / 1.05); return (1 - (1 - tf) ** 2.2) * (1 - (1 - tr) ** 1.8); };
-      const glassG = loft(90, 64, (t) => G0 + (G1 - G0) * (0.5 - 0.5 * Math.cos(Math.PI * t)), (x, c, s) => {
-        const p = prof(x), belt = topY(x) - 0.045, top = 1.4 - 0.07 * Math.max(0, -x) / 1.6;
-        const hu = Math.max(0.0005, (top - belt) * p), w = halfW(x) * 0.8 * (0.6 + 0.4 * Math.sqrt(p));
-        return [x, belt + (s > 0 ? hu * pe(s, 2.6) : 0.2 * pe(s, 3)), w * pe(c, s > 0 ? 2.6 : 3)];
-      });
-      const glass = mesh(glassG, new T.MeshPhysicalMaterial({ color: '#070b1c', metalness: 0.9, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.8 }));
-      // light bars that follow the nose and the tail
-      const inside = (x, y, z) => { const S = sec(x), n = y > S.yc ? 6 : 3; return Math.pow(Math.abs(z) / S.w, n) + Math.pow(Math.abs(y - S.yc) / S.h, n) <= 1; };
-      const surfX = (y, z, sg) => { let lo = 0, hi = L * 0.999; for (let i = 0; i < 28; i++) { const m = (lo + hi) / 2; if (inside(sg * m, y, z)) lo = m; else hi = m; } return sg * lo; };
-      const bar = (y, zs, sg, color) => {
-        const ptsA = []; for (let i = 0; i <= 16; i++) { const z = -zs + (2 * zs * i) / 16; ptsA.push(new T.Vector3(surfX(y, z, sg) + sg * 0.012, y, z)); }
-        return mesh(new T.TubeGeometry(new T.CatmullRomCurve3(ptsA), 48, 0.021, 6), new T.MeshBasicMaterial({ color, toneMapped: false }));
-      };
-      const head = bar(0.68, 0.7, 1, new T.Color(1.7, 1.8, 2.1)), tail = bar(0.8, 0.76, -1, new T.Color(2.2, 0.25, 0.35));
-      // wheels: tyre, a bright rim ring, five spokes on a dark face
-      const tyreM = new T.MeshStandardMaterial({ color: '#07080d', roughness: 0.85, metalness: 0.1 });
-      const rimM = new T.MeshPhysicalMaterial({ color: '#cfd6e6', metalness: 1, roughness: 0.22, clearcoat: 1, envMapIntensity: 1.4 });
-      const faceM = new T.MeshStandardMaterial({ color: '#1a1f2e', metalness: 0.7, roughness: 0.4 });
-      const tyreG = new T.CylinderGeometry(0.35, 0.35, 0.24, 48).rotateX(Math.PI / 2);
-      const faceG = new T.CircleGeometry(0.245, 40), rimG = new T.TorusGeometry(0.245, 0.02, 10, 48), spokeG = new T.BoxGeometry(0.06, 0.23, 0.03).translate(0, 0.115, 0);
-      [[1.42, 1], [1.42, -1], [-1.42, 1], [-1.42, -1]].forEach(([x, sd]) => {
-        const w = new T.Group(); w.position.set(x, WY, sd * 0.79); if (sd < 0) w.rotation.y = Math.PI;
-        const face = new T.Group(); face.position.z = 0.122;
-        face.add(mesh(faceG, faceM), mesh(rimG, rimM));
-        for (let k = 0; k < 5; k++) { const sp = mesh(spokeG, rimM); sp.rotation.z = (k / 5) * Math.PI * 2; face.add(sp); }
-        w.add(mesh(tyreG, tyreM), face); car.add(w);
-      });
-      const shadow = mesh(new T.CircleGeometry(1, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: radTex, color: '#000000', transparent: true, opacity: 1, depthWrite: false }));
-      shadow.scale.set(2.75, 1, 1.25); shadow.position.y = 0.004;
-      car.add(shadow, body, glass, head, tail);
-      [body, glass].forEach((m) => { m.userData.node = 'hub'; picks.push(m); });
-      return car;
-    }
-
-    // ---------------------------------------------------------------- scene parts
-    function buildHub() {
-      const g = new T.Group();
-      g.add(pool(4.4, '#4f46e5', 0.55));
-      const deck = mesh(new T.CylinderGeometry(HUBR, HUBR + 0.12, 0.22, 96), new T.MeshPhysicalMaterial({ color: '#10163a', metalness: 0.85, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.1, envMapIntensity: 1 }));
-      deck.position.y = 0.11; deck.userData.node = 'hub'; picks.push(deck); g.add(deck);
-      const rim = mesh(new T.TorusGeometry(HUBR, 0.024, 10, 128).rotateX(Math.PI / 2), glow('#a5b4fc', 1)); rim.position.y = 0.222; g.add(rim);
-      const base = mesh(new T.TorusGeometry(HUBR + 0.12, 0.012, 8, 128).rotateX(Math.PI / 2), glow('#6366f1', 0.7)); base.position.y = 0.01; g.add(base);
-      // the turntable: deck markings and the car turn together
-      turn = new T.Group(); turn.position.y = 0.224; g.add(turn);
-      const marks = canvasTex(512, (c, n) => {
-        c.translate(n / 2, n / 2);
-        const r = c.createRadialGradient(0, 0, 0, 0, 0, n / 2); r.addColorStop(0, 'rgba(129,140,248,.30)'); r.addColorStop(0.75, 'rgba(99,102,241,.06)'); r.addColorStop(1, 'rgba(99,102,241,0)');
-        c.fillStyle = r; c.beginPath(); c.arc(0, 0, n / 2, 0, 7); c.fill();
-        c.strokeStyle = 'rgba(165,180,252,.28)'; c.lineWidth = 1.5; for (let k = 1; k <= 6; k++) { c.beginPath(); c.arc(0, 0, k * 36, 0, 7); c.stroke(); }
-        c.strokeStyle = 'rgba(199,210,254,.55)'; c.lineWidth = 2;
-        for (let k = 0; k < 96; k++) { const a = (k / 96) * Math.PI * 2, r0 = 236, r1 = k % 8 ? 244 : 252; c.beginPath(); c.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); c.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); c.stroke(); }
-      });
-      turn.add(mesh(new T.CircleGeometry(HUBR, 96).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: marks, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })));
-      const car = makeCar(); car.scale.setScalar(0.64); car.position.y = 0.002; turn.add(car);
-      // a soft curtain of light rising from the deck edge
-      const curtain = mesh(new T.CylinderGeometry(HUBR - 0.02, HUBR - 0.02, 1.5, 96, 1, true), new T.ShaderMaterial({
-        uniforms: { uC: { value: new T.Color('#818cf8') }, uA: { value: 0.09 } },
-        vertexShader: LANE_VS, fragmentShader: 'uniform vec3 uC; uniform float uA; varying vec2 vU; void main(){ gl_FragColor = vec4(uC, pow(1.0 - vU.y, 2.4)*uA); }',
-        transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending }));
-      curtain.position.y = 0.97; g.add(curtain);
-      return g;
-    }
-    function buildNode(a) {
-      const c = cssv(`--${a.colour}-m`) || '#818cf8';
-      const g = new T.Group();
-      const base = mesh(new T.CylinderGeometry(0.46, 0.52, 0.16, 48), new T.MeshPhysicalMaterial({ color: '#0e1433', metalness: 0.8, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.15 }));
-      base.position.y = 0.08;
-      const rim = mesh(new T.TorusGeometry(0.46, 0.012, 8, 64).rotateX(Math.PI / 2), glow(c, 0.6)); rim.position.y = 0.162;
-      const lit = pool(0.95, c, 0.26);
-      const stem = mesh(new T.CylinderGeometry(0.02, 0.09, ORB - 0.16, 16, 1, true), glow(c, 0.18)); stem.position.y = 0.16 + (ORB - 0.16) / 2;
-      const orb = new T.Group(); orb.position.y = ORB;
-      const shell = mesh(new T.SphereGeometry(0.26, 40, 28), fres(c, { op: 1, base: 0.08, pow: 1.9, k: 1.15 }));
-      const core = mesh(new T.IcosahedronGeometry(0.115, 1), glow(c, 1));
-      orb.add(shell, core);
-      g.add(lit, base, rim, stem, orb);
-      [shell, base].forEach((m) => { m.userData.node = a.id; picks.push(m); });
-      const mats = [rim.material, lit.material, stem.material, shell.material, core.material];
-      mats.forEach((m) => { m.userData.b = m.uniforms ? m.uniforms.uO.value : m.opacity; });
-      return { g, c, orb, core, mats, phase: Math.random() * 6, dimA: 1 };
-    }
-    function buildReg() {
-      const g = new T.Group(); g.position.y = REGY;
-      const r1 = mesh(new T.TorusGeometry(1.45, 0.018, 10, 128).rotateX(Math.PI / 2), glow('#fcd34d', 0.7));
-      const r2 = mesh(new T.TorusGeometry(1.62, 0.007, 6, 128).rotateX(Math.PI / 2), glow('#fde68a', 0.3));
-      const halo = mesh(new T.CircleGeometry(1.7, 64).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: radTex, color: '#b45309', transparent: true, opacity: 0.16, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide }));
-      const hit = mesh(new T.TorusGeometry(1.5, 0.3, 6, 48).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ visible: false }));
-      hit.userData.node = 'reg'; picks.push(hit);
-      g.add(halo, r1, r2, hit);
-      return g;
-    }
-
-    // ---------------------------------------------------------------- flows
-    const homeOf = (id) => (id === 'hub' ? new T.Vector3() : nodes[id].home.clone());
-    const edgeTo = (from, to) => {
-      if (from === 'hub') { const d = homeOf(to).setY(0).normalize(); return d.multiplyScalar(HUBR + 0.06).setY(0.3); }
-      const P = homeOf(from), d = homeOf(to).sub(P).setY(0).normalize();
-      return P.add(d.multiplyScalar(0.5)).setY(0.3);
-    };
-    function bezier(a, b, lift, side) {
-      const d = b.clone().sub(a), perp = new T.Vector3(-d.z, 0, d.x).normalize().multiplyScalar(side);
-      const p0 = a.clone().add(perp), p2 = b.clone().add(perp), m = p0.clone().lerp(p2, 0.5); m.y += lift;
-      return new T.QuadraticBezierCurve3(p0, m, p2);
-    }
-    function addLane(F, kind, make, o = {}) {
-      const l = { F, kind, make, draw: 0, hl: 1, ph: Math.random(), order: lanes.length, ...o };
-      if (o.svg) {
-        // a crisp hairline with one small chevron at its middle and one soft streak of light gliding along it
-        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-        g.innerHTML = `<path class="fx-b" stroke="${FC[kind]}"/><path class="fx-c" stroke="${FCL[kind]}"/><path class="fx-a" stroke="${FC[kind]}" d="M-5,-5.5 L1.5,0 L-5,5.5"/>`;
-        fx.appendChild(g); [l.sb, l.sc, l.sa] = g.children;
-      } else { l.m = laneMat(FC[kind], o.n || 1, o.w || 55); l.me = mesh(new T.BufferGeometry(), l.m); root.add(l.me); }
-      l.rebuild = () => { l.curve = l.make(); if (l.me) { l.me.geometry.dispose(); l.me.geometry = new T.TubeGeometry(l.curve, o.closed ? 160 : 64, o.r || 0.021, 6, !!o.closed); } };
-      lanes.push(l); return l;
-    }
-    function buildFlow(f) {
-      const type = f.type === 'rules' ? 'rules' : f.type === 'data' ? 'data' : 'goods';
-      const [A, B] = type === 'rules' ? ['reg', 'hub'] : typeof f.from === 'string' && typeof f.to === 'string' ? [f.from, f.to] : f.a ? f.a : [];
-      if (!A || !B) return null;
-      const F = { f, A, B, type, isNew: !!f.isNew, lanes: [] };
-      if (type === 'rules') {
-        [0.95, Math.PI - 0.95, Math.PI + 0.95, -0.95].forEach((an, k) => {
-          F.lanes.push(addLane(F, 'rules', () => {
-            const a = new T.Vector3(Math.cos(an) * 1.45, REGY, Math.sin(an) * 1.45), b = new T.Vector3(Math.cos(an) * (HUBR + 0.02), 0.26, Math.sin(an) * (HUBR + 0.02));
-            const m = a.clone().lerp(b, 0.5).add(new T.Vector3(Math.cos(an), 0, Math.sin(an)).multiplyScalar(0.35));
-            return new T.QuadraticBezierCurve3(a, m, b);
-          }, { r: 0.012, arrows: 1, as: 0.75 }));
-        });
-        F.main = F.lanes[0];
-      } else {
-        const lift = () => (A === 'hub' || B === 'hub' ? 0.5 + homeOf(A === 'hub' ? B : A).length() * 0.05 : 0.38);
-        F.main = addLane(F, type, () => bezier(edgeTo(A, B), edgeTo(B, A), lift() + (type === 'data' ? 0.12 : 0), type === 'data' ? 0.22 : 0.075), { svg: true });
-        F.lanes.push(F.main);
-        if (f.money) F.lanes.push(addLane(F, 'money', () => bezier(edgeTo(B, A), edgeTo(A, B), lift(), 0.075), { svg: true }));
-      }
-      return F;
-    }
-    function buildRing() {
-      ring = addLane(null, 'money', () => {
-        const p = []; for (let i = 0; i < 64; i++) { const a = (i / 64) * Math.PI * 2; p.push(new T.Vector3(Math.cos(a) * RINGR, 0.05, -Math.sin(a) * RINGR)); }
-        return new T.CatmullRomCurve3(p, true, 'catmullrom', 0.5);
-      }, { closed: true, ring: true, r: 0.034, n: 4, w: 26 });
-      ring.order = 0;
-    }
-    const flowsOf = (id) => flows.filter((F) => F.A === id || F.B === id);
-
-    // ---------------------------------------------------------------- layout
-    // Nodes are placed by their screen position: each target point on the slide is cast onto the
-    // floor at the camera's resting pose, so the cards line up neatly at every screen width.
-    function restCam() { cam.position.set(0, LOOKY + Math.sin(PITCH) * DIST, Math.cos(PITCH) * DIST); cam.lookAt(0, LOOKY, 0); cam.updateMatrixWorld(); }
-    function place() {
-      if (!cam) return;
-      const W = stageW, ray = new T.Raycaster(), plane = new T.Plane(new T.Vector3(0, 1, 0), -ORB), hit = new T.Vector3(), q = new T.Vector2();
-      restCam();
-      const wOf = (id) => { const el = $(`.e3-n[data-id="${id}"]`, lbl); return (el && el.offsetWidth) || 320; };
-      const wL = Math.max(...SUP.map(wOf)), wR = Math.max(...DEM.map(wOf));
-      const inL = Math.max(wL + 60, W / 2 - 620), inR = Math.max(wR + 60, W / 2 - 620);
-      const at = (id, sx, sy) => { q.set((sx / W) * 2 - 1, -((sy / STAGE_H) * 2 - 1)); ray.setFromCamera(q, cam); if (ray.ray.intersectPlane(plane, hit)) nodes[id].home.set(hit.x, 0, hit.z); };
-      SUP.forEach((id, i) => at(id, inL + 90 * (1 - Math.sin((Math.PI * i) / (SUP.length - 1))), 296 + i * 102));
-      DEM.forEach((id, i) => at(id, W - inR - 90 * (1 - Math.sin((Math.PI * i) / (DEM.length - 1))), 312 + i * 128));
-      const d0 = cam.position.length();
-      [...SUP, ...DEM].forEach((id) => { nodes[id].sc = Math.min(1.15, Math.max(0.7, nodes[id].home.distanceTo(cam.position) / d0)); });
-      lanes.forEach((l) => l.rebuild());
-    }
-
-    // ---------------------------------------------------------------- DOM
-    function buildDom() {
-      const sec = $('#s-eco'), stage = $('.stage', sec);
-      box = document.createElement('div'); box.className = 'e3 e23'; box.id = 'e3';
-      const card = (a) => `<button type="button" class="e3-n e3-${a.side === 'L' ? 'l' : 'r'}" data-id="${a.id}" style="--c:${cssv(`--${a.colour}-m`)}">
-          <i class="e3-ic">${icon(a.icon)}</i><span class="e3-t"><b>${esc(a.title)}${a.focus ? '<u>★ Our focus</u>' : ''}</b><em>${esc(a.sub)}</em></span></button>`;
-      box.innerHTML = `<svg class="e3-fx" aria-hidden="true"></svg><canvas class="e3-cv" aria-label="A 3D map of the vehicle ecosystem: suppliers on the left, the automaker in the middle, customers and partners on the right, with goods, money and data flowing between them."></canvas>
-        <div class="e3-lb">
-          ${ACTORS.map(card).join('')}
-          <button type="button" class="e3-hub" data-id="hub"><b>Automakers (OEMs)</b><em class="e3-hg"></em><span class="e3-hl">${HUB.oems.slice(0, 6).map((o) => chip(o)).join('')}</span></button>
-          <button type="button" class="e3-reg" data-id="reg"><b>Regulators &amp; standards</b><em>${esc(REGULATORS.sub)}</em></button>
-          <span class="e3-zone e3-zl">Supply side<small>sells to the automaker</small></span>
-          <span class="e3-zone e3-zr">Customers &amp; partners<small>buy from the automaker</small></span>
-          <span class="e3-loop"><i></i>Second revenue loop: drivers and fleets pay after the sale</span>
-          <div class="e3-fls"></div>
-        </div>
-        <div class="e3-cap" aria-live="polite"></div>
-        <div class="e3-bar rv" style="--d:6">
-          <div class="e3-era" role="radiogroup" aria-label="Era"><button type="button" data-era="before" role="radio">Before SDV</button><button type="button" data-era="after" class="on" role="radio">With SDV</button></div>
-          <span class="e3-sep"></span>
-          ${['goods', 'money', 'data'].map((k) => `<button type="button" class="e3-tg on" data-tg="${k}"><i style="--fc:${FC[k]}"></i>${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}<span class="e3-tg e3-rl on"><i style="--fc:${FC.rules}"></i>Rules</span>
-          <span class="e3-sep"></span><span class="e3-k">SDV shifts</span>
-          ${SHIFTS.map((s) => `<button type="button" class="e3-sh" data-sh="${s.n}"><b>${s.n}</b>${esc(s.title)}</button>`).join('')}
-          <button type="button" class="e3-play" data-act="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Play</button>
-        </div>
-        <p class="e3-hint">Follow the arrows · hover a group to light up its flows · click it for detail</p>`;
-      stage.insertBefore(box, $('#drawer', stage));
-      sec.classList.add('e3-on');
-      cv = $('.e3-cv', box); fx = $('.e3-fx', box); lbl = $('.e3-lb', box); cap = $('.e3-cap', box);
-      $$('[data-id]', lbl).forEach((b) => {
-        const id = b.dataset.id;
-        b.addEventListener('mouseenter', () => setHot(id)); b.addEventListener('mouseleave', () => setHot(null));
-        b.addEventListener('focus', () => setHot(id)); b.addEventListener('blur', () => setHot(null));
-        b.addEventListener('click', (e) => { e.stopPropagation(); stopPlay(); eco.open(id); });
-      });
-      $$('.e3-era button', box).forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); setEra(b.dataset.era); }));
-      $$('.e3-tg', box).forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); b.classList.toggle('on'); st.show[b.dataset.tg] = b.classList.contains('on') ? 1 : 0; }));
-      $$('.e3-sh', box).forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); stopPlay(); setShift(st.shift === +b.dataset.sh ? 0 : +b.dataset.sh); }));
-      $('[data-act="play"]', box).addEventListener('click', (e) => { e.stopPropagation(); if (st.play) stopPlay(); else startPlay(); });
-      const ray = new T.Raycaster(), pt = new T.Vector2();
-      const pickAt = (e) => { const r = cv.getBoundingClientRect(); pt.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(pt, cam); const h = ray.intersectObjects(picks, false)[0]; return h ? h.object.userData.node : null; };
-      cv.addEventListener('pointerdown', (e) => { st.drag = { x: e.clientX, y: e.clientY, yaw: st.yawT, pitch: st.pitchT, moved: 0 }; cv.setPointerCapture(e.pointerId); });
-      cv.addEventListener('pointermove', (e) => {
-        if (st.drag) { const dx = e.clientX - st.drag.x, dy = e.clientY - st.drag.y; st.drag.moved = Math.max(st.drag.moved, Math.abs(dx) + Math.abs(dy)); st.yawT = Math.max(-0.6, Math.min(0.6, st.drag.yaw + dx * 0.005)); st.pitchT = Math.max(0.3, Math.min(0.85, st.drag.pitch + dy * 0.003)); st.idle = 0; return; }
-        const id = pickAt(e); cv.style.cursor = id ? 'pointer' : 'grab'; if (id !== st.hot && !st.play) setHot(id);
-      });
-      cv.addEventListener('pointerup', (e) => { const d = st.drag; st.drag = null; if (d && d.moved < 6) { const id = pickAt(e); if (id) { e.stopPropagation(); stopPlay(); eco.open(id); } } });
-      cv.addEventListener('click', (e) => { if (pickAt(e)) e.stopPropagation(); });
-      cv.addEventListener('pointerleave', () => { if (!st.drag && !st.play) setHot(null); });
-    }
-    const related = (id, a) => id === a || flowsOf(id).some((F) => F.A === a || F.B === a);
-    function setHot(id) {
-      st.hot = id;
-      $$('[data-id]', lbl).forEach((b) => { b.classList.toggle('hot', b.dataset.id === id); b.classList.toggle('dim', !!id && !related(id, b.dataset.id)); });
-      drawFlowLabels();
-    }
-    function drawFlowLabels() {
-      const sh = st.shift ? SHIFTS.find((s) => s.n === st.shift) : null;
-      const list = st.hot ? flowsOf(st.hot) : sh ? flows.filter((F) => sh.flows.includes(F.f.id)) : [];
-      $('.e3-fls', lbl).innerHTML = list.filter((F) => F.f.label && (!F.isNew || st.era === 'after')).map((F) => `<span class="e3-fl" data-f="${F.f.id}"><b style="color:${FC[F.type]}">${esc(F.f.label)}</b>${F.f.money ? `<i>$ ${esc(F.f.money)}</i>` : ''}</span>`).join('');
-    }
-    function setEra(e) {
-      st.era = e;
-      $$('.e3-era button', box).forEach((b) => { b.classList.toggle('on', b.dataset.era === e); b.setAttribute('aria-checked', b.dataset.era === e); });
-      box.classList.toggle('before', e === 'before');
-      $('.e3-hg', box).textContent = e === 'before' ? 'vehicle margin, paid once at the sale' : 'vehicle margin + recurring software revenue';
-      drawFlowLabels();
-    }
-    function setShift(n) {
-      st.shift = n;
-      $$('.e3-sh', box).forEach((b) => b.classList.toggle('on', +b.dataset.sh === n));
-      const s = SHIFTS.find((x) => x.n === n);
-      box.classList.toggle('capon', !!s);
-      if (s) {
-        if (st.era !== 'after') setEra('after');
-        const c = new T.Vector3(); s.actors.forEach((a) => c.add(nodes[a].home)); c.multiplyScalar(1 / s.actors.length);
-        st.focusT.set(c.x * 0.1, 0, c.z * 0.06); st.zoomT = 0.3; st.yawT = 0;
-        cap.innerHTML = `<span class="n">${s.n}</span><div><b>${esc(s.title)}</b><p>${rich(s.text)}</p></div>`;
-        hydrateCites(cap); cap.classList.add('on');
-        $$('[data-id]', lbl).forEach((b) => { b.classList.toggle('hot', s.actors.includes(b.dataset.id)); b.classList.toggle('dim', !s.actors.includes(b.dataset.id) && b.dataset.id !== 'hub'); });
-      } else {
-        st.focusT.set(0, 0, 0); st.zoomT = 0; st.yawT = 0; cap.classList.remove('on');
-        $$('[data-id]', lbl).forEach((b) => b.classList.remove('hot', 'dim'));
-      }
-      drawFlowLabels();
-    }
-    function startPlay() {
-      let i = 0; $('[data-act="play"]', box).classList.add('on');
-      const step = () => { if (i >= SHIFTS.length) { stopPlay(); return; } setShift(SHIFTS[i++].n); st.play = setTimeout(step, 5200); };
-      step();
-    }
-    function stopPlay() { if (!st.play) return; clearTimeout(st.play); st.play = null; $('[data-act="play"]', box).classList.remove('on'); setShift(0); }
-
-    // ---------------------------------------------------------------- render
-    function size() {
-      const W = stageW, H = STAGE_H, pr = Math.min(2, Math.max(1, scale * (window.devicePixelRatio || 1)));
-      R.setPixelRatio(EXPORT ? 1.5 : pr); R.setSize(W, H, false);
-      cv.style.width = W + 'px'; cv.style.height = H + 'px';
-      fx.setAttribute('viewBox', `0 0 ${W} ${H}`); fx.style.width = W + 'px'; fx.style.height = H + 'px';
-      if (composer) { composer.setPixelRatio(EXPORT ? 1.5 : pr); composer.setSize(W, H); }
-      cam.aspect = W / H; cam.updateProjectionMatrix();
-      place();
-    }
-    function envMap() {
-      const es = new T.Scene();
-      es.add(mesh(new T.SphereGeometry(20, 32, 16), new T.ShaderMaterial({ side: T.BackSide,
-        vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-        fragmentShader: 'varying vec3 vP; void main(){ float h = normalize(vP).y; vec3 c = mix(vec3(0.015,0.02,0.05), vec3(0.16,0.18,0.42), smoothstep(-0.25, 0.25, h)); c = mix(c, vec3(0.35,0.38,0.7), smoothstep(0.35, 1.0, h)); gl_FragColor = vec4(c, 1.); }' })));
-      const panel = (w, h, col, p) => { const m = mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: col, side: T.DoubleSide })); m.position.set(...p); m.lookAt(0, 0, 0); es.add(m); };
-      panel(18, 2.2, new T.Color(2.6, 2.6, 2.8), [0, 13, 3]);
-      panel(7, 5, new T.Color(0.9, 1.0, 2.4), [-13, 4, 6]);
-      panel(7, 4, new T.Color(2.2, 1.4, 0.9), [13, 3, -5]);
-      panel(14, 1.2, new T.Color(1.4, 1.5, 2.0), [0, 2, 14]);
-      const pm = new T.PMREMGenerator(R), tex = pm.fromScene(es, 0.03).texture; pm.dispose();
-      return tex;
-    }
-    function build() {
-      if (built) return; built = true;
-      buildDom();
-      R = new T.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: !!EXPORT, powerPreference: 'high-performance' });
-      scene = new T.Scene();
-      scene.background = canvasTex(512, (g, n) => { const r = g.createRadialGradient(n / 2, n * 0.42, 6, n / 2, n * 0.42, n * 0.7); r.addColorStop(0, '#161c4c'); r.addColorStop(0.55, '#0b1030'); r.addColorStop(1, '#050812'); g.fillStyle = r; g.fillRect(0, 0, n, n); });
-      try { scene.environment = envMap(); } catch (e) { /* plain lighting still works */ }
-      cam = new T.PerspectiveCamera(FOV, 16 / 9, 0.1, 200);
-      scene.add(new T.HemisphereLight('#c7d2fe', '#0a0f26', 0.7));
-      const key = new T.DirectionalLight('#ffffff', 0.9); key.position.set(4, 9, 7); scene.add(key);
-      const rimL = new T.DirectionalLight('#818cf8', 0.6); rimL.position.set(-6, 3, -6); scene.add(rimL);
-      root = new T.Group(); scene.add(root);
-      { // a few faint stars, far away
-        const N = 260, a = new Float32Array(N * 3);
-        for (let k = 0; k < N; k++) { const r = 40 + Math.random() * 20, t = Math.random() * Math.PI - Math.PI, p = Math.random() * 0.9 + 0.15; a[k * 3] = r * Math.cos(t) * Math.cos(p); a[k * 3 + 1] = r * Math.sin(p) * 0.7; a[k * 3 + 2] = r * Math.sin(t) * Math.cos(p); }
-        const s = new T.Points(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(a, 3)), new T.PointsMaterial({ color: '#c7d2fe', size: 0.12, map: radTex, transparent: true, opacity: 0.45, depthWrite: false, blending: T.AdditiveBlending }));
-        scene.add(s);
-      }
-      floorM = new T.ShaderMaterial({ uniforms: { uA: { value: 1 }, uR: { value: 40 } }, extensions: { derivatives: true }, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-        vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
-        fragmentShader: 'uniform float uA; uniform float uR; varying vec3 vW; void main(){ vec2 p = vW.xz; float r = length(p); vec2 q = p/1.25; vec2 g = abs(fract(q - 0.5) - 0.5)/fwidth(q); float line = 1.0 - min(min(g.x, g.y), 1.0);' +
-          ' float fade = exp(-r*0.12); float rip = exp(-pow((r - uR)*1.4, 2.0))*(1.0 - clamp(uR/24.0, 0.0, 1.0));' +
-          ' vec3 c = vec3(0.45,0.48,1.0)*line*(0.14*fade + rip*0.9) + vec3(0.25,0.27,0.75)*exp(-r*r*0.035)*0.16; gl_FragColor = vec4(c*uA, 1.0); }' });
-      root.add(mesh(new T.PlaneGeometry(90, 90).rotateX(-Math.PI / 2), floorM));
-      hub = buildHub(); root.add(hub);
-      reg = buildReg(); root.add(reg);
-      ACTORS.forEach((a) => { const n = buildNode(a); nodes[a.id] = { id: a.id, home: new T.Vector3(), ...n }; root.add(n.g); });
-      buildRing();
-      FLOWS.forEach((f) => { const F = buildFlow(f); if (F) flows.push(F); });
-      if (T.EffectComposer && T.UnrealBloomPass) {
-        composer = new T.EffectComposer(R);
-        composer.addPass(new T.RenderPass(scene, cam));
-        composer.addPass(new T.UnrealBloomPass(new T.Vector2(stageW, STAGE_H), 0.5, 0.55, 0.62));
-      }
-      size();
-      addEventListener('resize', () => requestAnimationFrame(() => { if (built) size(); }));
-      const i = slideIndex('s-eco');
-      if (i >= 0) hooks[i] = { enter, leave };
-      setEra('after');
-    }
-    function frame(now) {
-      const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016; last = now; time += dt;
-      const k = (r) => 1 - Math.pow(r, dt * 60), still = REDUCE || EXPORT;
-      st.intro = still ? 0 : Math.max(0, st.intro - dt / 3.4);
-      const io = 1 - st.intro, e = easeOut(io * 1.15);
-      st.idle += dt;
-      if (!st.drag && st.idle > 3 && !st.shift) { st.yawT += (0 - st.yawT) * k(0.985); st.pitchT += (PITCH - st.pitchT) * k(0.985); }
-      st.yaw += (st.yawT - st.yaw) * k(0.92); st.pitch += (st.pitchT - st.pitch) * k(0.92);
-      st.focus.lerp(st.focusT, k(0.94)); st.zoom += (st.zoomT - st.zoom) * k(0.94);
-      root.rotation.y = st.yaw - (1 - e) * 0.65;
-      const dist = DIST - st.zoom * 3 + (1 - e) * 9, pitch = st.pitch + (1 - e) * 0.38, ty = st.focus.y + LOOKY;
-      cam.position.set(st.focus.x, ty + Math.sin(pitch) * dist, st.focus.z + Math.cos(pitch) * dist);
-      cam.lookAt(st.focus.x, ty, st.focus.z);
-      floorM.uniforms.uA.value = easeOut(io * 3); floorM.uniforms.uR.value = io * 30;
-      // the hub rises first, the car turns slowly on its deck
-      const hi = easeBack(io * 2.4 - 0.1);
-      hub.scale.setScalar(Math.max(0.001, hi));
-      turn.rotation.y = -0.65 + (still ? 0 : time * 0.16);
-      reg.scale.setScalar(Math.max(0.001, easeOut(io * 2 - 0.5)));
-      reg.position.y = REGY + (still ? 0 : Math.sin(time * 0.6) * 0.04);
-      // pedestals rise one by one; groups not in play fade back
-      const sh = st.shift ? SHIFTS.find((s) => s.n === st.shift) : null;
-      [...SUP, ...DEM].forEach((id, ix) => {
-        const n = nodes[id], g = easeBack(io * 2.6 - 0.45 - ix * 0.07);
-        n.g.position.set(n.home.x, -(1 - c01(g)) * 0.4, n.home.z);
-        n.g.scale.setScalar(Math.max(0.001, g * (n.sc || 1) * (st.hot === id ? 1.12 : 1)));
-        n.orb.position.y = ORB + (still ? 0 : Math.sin(time * 0.8 + n.phase) * 0.025);
-        n.core.rotation.y = time * 0.25; n.core.rotation.x = time * 0.12;
-        const want = st.hot ? (related(st.hot, id) ? 1 : 0.2) : sh ? (sh.actors.includes(id) ? 1 : 0.2) : 1;
-        n.dimA += (want - n.dimA) * k(0.88);
-        n.mats.forEach((m) => { if (m.uniforms) m.uniforms.uO.value = m.userData.b * n.dimA; else m.opacity = m.userData.b * n.dimA; });
-      });
-      // lines of light
-      lanes.forEach((l) => {
-        const F = l.F;
-        let tgt = (F && F.isNew) || l.ring ? (st.era === 'after' ? 1 : 0) : 1;
-        tgt = Math.min(tgt, c01(io * 2.4 - 1.0 - l.order * 0.02));
-        if (still) l.draw = tgt; else l.draw += Math.sign(tgt - l.draw) * Math.min(Math.abs(tgt - l.draw), dt * 1.2);
-        let hl = 1;
-        if (st.hot) hl = (F && (F.A === st.hot || F.B === st.hot)) || (l.ring && ['consumers', 'fleets', 'hub'].includes(st.hot)) ? 1.8 : 0.1;
-        else if (sh) hl = (F && sh.flows.includes(F.f.id)) || (l.ring && sh.n === 2) ? 1.9 : 0.1;
-        l.hl += (hl - l.hl) * k(0.86);
-        const show = l.kind === 'rules' ? 1 : st.show[l.kind];
-        l.show = show;
-        if (!l.me) return;
-        const u = l.m.uniforms;
-        u.uA.value = (l.ring ? 0.7 : 0.5) * l.hl * show;
-        u.uD.value = l.draw; u.uP.value = REDUCE ? 0 : 0.8;
-        u.uT.value = l.ph + (REDUCE ? 0 : time * (l.ring ? 0.03 : 0.1));
-        l.me.visible = l.draw > 0.002 && show > 0;
-      });
-      if (composer) composer.render(); else R.render(scene, cam);
-      drawFx(still);
-      placeLabels(io);
-      if (active && !EXPORT) raf = requestAnimationFrame(frame);
-    }
-    const v = new T.Vector3();
-    const proj = (p) => { v.copy(p); root.localToWorld(v); v.project(cam); return [((v.x + 1) / 2) * stageW, ((1 - v.y) / 2) * STAGE_H]; };
-    function drawFx(still) {
-      const N = 30;
-      lanes.forEach((l) => {
-        if (!l.sb || !l.curve) return;
-        const on = l.draw > 0.002 && l.show > 0;
-        l.sb.parentNode.style.display = on ? '' : 'none';
-        if (!on) return;
-        const pts = []; let L = 0;
-        for (let i = 0; i <= N; i++) { const q = proj(l.curve.getPoint(i / N)); if (i) L += Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]); pts.push(q); }
-        const d = 'M' + pts.map((q) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join('L');
-        const hot = l.hl > 1.3, op = Math.min(1, 0.75 * l.hl) * l.show;
-        l.sb.setAttribute('d', d); l.sb.style.strokeDasharray = `${(L * l.draw).toFixed(1)} ${(L + 20).toFixed(1)}`; l.sb.style.opacity = op; l.sb.style.strokeWidth = hot ? 2.8 : 2;
-        const dash = Math.min(70, L * 0.22), ph = (l.ph + time * 0.085) % 1;
-        l.sc.setAttribute('d', d); l.sc.style.display = still || l.draw < 1 ? 'none' : '';
-        l.sc.style.strokeDasharray = `${dash.toFixed(1)} ${(L + dash * 2).toFixed(1)}`; l.sc.style.strokeDashoffset = (-(ph * (L + dash) - dash)).toFixed(1);
-        l.sc.style.opacity = Math.min(1, 0.85 * l.hl) * l.show;
-        const a = proj(l.curve.getPoint(0.41)), b = proj(l.curve.getPoint(0.47)), m = proj(l.curve.getPoint(0.44));
-        l.sa.style.display = l.draw < 0.5 ? 'none' : '';
-        l.sa.setAttribute('transform', `translate(${m[0].toFixed(1)} ${m[1].toFixed(1)}) rotate(${(Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI).toFixed(1)}) scale(${hot ? 1.3 : 1})`);
-        l.sa.style.opacity = Math.min(1, 1 * l.hl) * l.show;
-      });
-    }
-    function placeLabels(io) {
-      const W = stageW;
-      box.style.setProperty('--io', c01(io * 1.7 - 0.7).toFixed(3));
-      const pos = {};
-      $$('.e3-n', lbl).forEach((el) => {
-        const n = nodes[el.dataset.id], [x, y] = proj(new T.Vector3(n.home.x, ORB, n.home.z));
-        const left = el.classList.contains('e3-l'), w = el.offsetWidth, h = el.offsetHeight;
-        const lx = left ? Math.max(10, x - 46 - w) : Math.min(W - w - 10, x + 46);
-        el.style.transform = `translate(${lx}px, ${y - h / 2}px)`; pos[el.dataset.id] = [lx, y - h / 2, w];
-      });
-      const hubEl = $('.e3-hub', lbl), loopEl = $('.e3-loop', lbl);
-      { const [x, y] = proj(new T.Vector3(0, 0, RINGR + 0.15)); hubEl.style.transform = `translate(${x - hubEl.offsetWidth / 2}px, ${y + 4}px)`;
-        loopEl.style.transform = `translate(${x - loopEl.offsetWidth / 2}px, ${y + 10 + hubEl.offsetHeight}px)`;
-        loopEl.style.opacity = ring ? c01(ring.draw * 1.4 - 0.2) * (st.show.money ? 1 : 0.2) * (ring.hl < 0.5 ? 0.35 : 1) : 0; }
-      { const [x, y] = proj(new T.Vector3(1.62, REGY, 0)); const el = $('.e3-reg', lbl); el.style.transform = `translate(${x + 16}px, ${y - el.offsetHeight + 6}px)`; }
-      const zl = $('.e3-zl', lbl), zr = $('.e3-zr', lbl);
-      if (pos.semis) zl.style.transform = `translate(${pos.semis[0]}px, ${pos.semis[1] - zl.offsetHeight - 14}px)`;
-      if (pos.dealers) zr.style.transform = `translate(${pos.dealers[0] + pos.dealers[2] - zr.offsetWidth}px, ${pos.dealers[1] - zr.offsetHeight - 14}px)`;
-      $$('.e3-fl', lbl).forEach((el) => {
-        const F = flows.find((f) => f.f.id === el.dataset.f); if (!F || !F.main.curve) return;
-        const [x, y] = proj(F.main.curve.getPoint(0.5)); el.style.transform = `translate(${x - el.offsetWidth / 2}px, ${y - el.offsetHeight - 24}px)`;
-      });
-    }
-    function enter() {
-      if (!built) return;
-      active = true; last = 0; size();
-      st.intro = REDUCE || EXPORT ? 0 : 1; st.idle = 0;
-      if (!REDUCE && !EXPORT) lanes.forEach((l) => { l.draw = 0; });
-      if (EXPORT) { frame(performance.now()); frame(performance.now() + 16); return; }
-      cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
-    }
-    function leave() { active = false; cancelAnimationFrame(raf); stopPlay(); setHot(null); }
-    if (/[?&]v3test/.test(location.search)) window.__e3 = st;
-    V16.push(build);
-  })();
-  /* v23:eco3d end */
   /* v26:narrow start */
   // How we narrowed, made simple: seven pockets on the left, one gate (team fit and three real
   // companies) in the middle, what survived on the right. On entry each pocket's line runs to the
@@ -5442,9 +4923,9 @@
     const F = PIPELINE.found, n = F.of || PIPELINE.rows.length;
     $$('.pr-start, .pr-goal', box).forEach((el) => el.remove());
     const t = document.createElement('div'); t.className = 'pr-track';
-    t.innerHTML = `<div class="pt-a"><small>So far</small><b>${F.people}</b><span>real people found<em>names stay private</em></span></div>
+    t.innerHTML = `<div class="pt-a"><small>So far</small><b>${F.people}</b><span>real people found</span></div>
       <div class="pt-m"><span class="pt-seg" aria-label="${F.personas} of ${n} personas have real people found">${Array.from({ length: n }, (_, k) => `<i class="${k < F.personas ? 'on' : ''}" style="--k:${k}"></i>`).join('')}</span>
-        <span class="pt-l"><b>${F.personas} of ${n}</b> personas matched to real people · nobody contacted yet</span></div>
+        <span class="pt-l"><b>${F.personas} of ${n}</b> written personas matched to real people · the 7th is a draft · nobody contacted yet</span></div>
       <div class="pt-b"><small>Goal</small><b>~10</b><span>interviews<em><u>per wedge</u>${PIPELINE.convs.map(([id, c]) => { const w = WEDGES.list.find((x) => x.id === id); return `<i style="--k:var(--${w.colour}-m)">${w.code} ${c}</i>`; }).join('')}</em></span></div>`;
     box.prepend(t);
   });
@@ -5477,80 +4958,112 @@
   });
   /* v27:gaps end */
 
-  /* v27:round1 start */
-  // Round 1 map as a tilted 3D board: four quadrant tiles, the engineering-whitespace corner raised
-  // and glowing; every pocket stands on the board as a pin, the four picks larger. On entry the board
-  // tilts up, the corner rises and the pins drop in. The board follows the mouse a little. Click a
-  // pick (on the board or in the list) for its story.
-  V16.push(() => {
-    const sec = $('#s-ws'), stage = sec && $('.stage', sec);
-    if (!stage || !window.DOTS) return;
+  /* v30:r1story start */
+  // The Dossiers slide is cut, so a Round 1 pick (on the Round 1 map) opens its story here:
+  // what happened, what we thought at first, what we learned.
+  function r1Story(id) {
     const N = window.NARROW || { rows: [] }, FATE = window.CAND_FATE || {};
-    const row = (id) => N.rows.find((r) => r.id === id) || {};
-    const candOf = (n) => CANDIDATES.find((c) => c.n === n);
-    const picks = CANDIDATES.slice().sort((a, b) => a.n - b.n);
-    const box = document.createElement('div'); box.className = 'r1'; box.id = 'r1';
-    const pin = (d, k) => {
-      const c = d.cand ? candOf(d.cand) : null, f = c ? FATE[c.id] || {} : null, kept = f && f.k === 'narrowed';
-      const head = c ? (kept ? '<b>W2</b>' : '<b>✕</b>') : '';
-      return `<div class="r1-pin${c ? ' pick' : ''}${kept ? ' kept' : ''}${d.left || d.label === 'Edge-side data selection' ? ' lft' : ''}" ${c ? `data-cid="${c.id}" role="button" tabindex="0" aria-label="${esc(d.label)}: ${esc(f.tag)}. Open the story"` : ''}
-          style="--x:${d.x};--y:${d.y};--z:${d.x < 0.5 && d.y > 0.5 ? 30 : 0}px;--c:var(--${d.colour}-m);--k:${k}"><i class="r1-sh" aria-hidden="true"></i>
-          <div class="r1-bb"><span class="r1-st" aria-hidden="true"></span><span class="r1-hd">${head}</span><span class="r1-lb">${esc(d.label)}${d.label === 'L2+ ADAS stacks' ? '<em>W1 and W3 grew from here</em>' : ''}</span></div></div>`;
-    };
-    const nKept = picks.filter((c) => (FATE[c.id] || {}).k === 'narrowed').length;
-    box.innerHTML = `
-      <div class="r1-scene"><div class="r1-board">
-        <div class="r1-q ws"><b>Engineering whitespace</b><small>critical, fragmented: best first wedges</small></div>
-        <div class="r1-q core"><b>Crowded core</b><small>needs billions and years of design wins</small></div>
-        <div class="r1-q unp"><b>Unproven</b></div>
-        <div class="r1-q com"><b>Commodity</b></div>
-        <span class="r1-ax y">Criticality to launch, safety or approval →</span>
-        <span class="r1-ax x">Competitive intensity →</span>
-        <div class="r1-pins">${DOTS.map(pin).join('')}</div>
-      </div></div>
-      <aside class="r1-side">
-        <div class="r1-sum"><span><b>${picks.length}</b>picked</span><span class="ok"><b>${nKept}</b>survived, narrowed into W2</span><span class="no"><b>${picks.length - nKept}</b>dropped</span></div>
-        <ol class="r1-list">${picks.map((c) => { const f = FATE[c.id] || {}; return `<li><button type="button" class="r1-row ${f.k}" data-cid="${c.id}" style="--c:var(--${c.colour}-m)">
-          <i>${f.k === 'narrowed' ? 'W2' : '✕'}</i><b>${esc(row(c.id).name || c.title)}</b><em>${esc(f.tag || '')}</em></button></li>`; }).join('')}</ol>
-        <p class="r1-tip">Click a pick for what happened and why</p>
-        <p class="r1-note">Placements are team judgements, not measurements.</p>
-      </aside>`;
-    stage.appendChild(box);
-    sec.classList.add('r1-on');
-    function dialog(id) {
-      const r = row(id), f = FATE[id] || {}, c = CANDIDATES.find((x) => x.id === id) || {};
-      let d = $('#r1Dlg');
-      if (!d) {
-        d = document.createElement('dialog'); d.id = 'r1Dlg'; d.className = 'nw-dlg n26d'; d.setAttribute('aria-labelledby', 'r1DlgH');
-        document.body.appendChild(d);
-        d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
-      }
-      const out = f.k !== 'narrowed';
-      d.style.cssText = cv(c.colour || r.colour);
-      d.innerHTML = `<header><div><small class="${out ? 'out' : 'in'}">${esc(f.tag || r.fate || '')}</small><h3 id="r1DlgH">${esc(r.name || c.title)}</h3></div><button type="button" class="tog" data-close>Close</button></header>
-        <div class="nw-dlg-b"><section class="nw-now"><h5>What happened</h5><p>${esc(f.why || r.why || '')}</p></section>
-        ${r.thought ? `<section><h5>What we thought at first</h5><p>${esc(r.thought)}</p></section>` : ''}
-        ${r.learned ? `<section><h5>What we learned</h5><p>${esc(r.learned)}</p></section>` : ''}
-        ${r.more ? `<p class="more"><b>${out ? 'What would reopen it' : 'Note'}</b> ${esc(r.more)}</p>` : ''}</div>`;
-      d.showModal();
+    const r = N.rows.find((x) => x.id === id) || {}, f = FATE[id] || {}, c = (window.CANDIDATES || []).find((x) => x.id === id) || {};
+    let d = $('#r1Dlg');
+    if (!d) {
+      d = document.createElement('dialog'); d.id = 'r1Dlg'; d.className = 'nw-dlg n26d'; d.setAttribute('aria-labelledby', 'r1DlgH');
+      document.body.appendChild(d);
+      d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
     }
-    box.addEventListener('click', (e) => { const t = e.target.closest('[data-cid]'); if (t) dialog(t.dataset.cid); });
-    box.addEventListener('keydown', (e) => { const t = e.target.closest('.r1-pin[data-cid]'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); dialog(t.dataset.cid); } });
-    const hot = (id) => { box.classList.toggle('hl', !!id); $$('[data-cid]', box).forEach((el) => el.classList.toggle('on', el.dataset.cid === id)); };
-    box.addEventListener('mouseover', (e) => { const t = e.target.closest('[data-cid]'); hot(t ? t.dataset.cid : null); });
-    box.addEventListener('mouseleave', () => hot(null));
-    // the board leans toward the pointer a little
-    const scene = $('.r1-scene', box);
-    scene.addEventListener('pointermove', (e) => {
-      if (REDUCE) return;
-      const r = scene.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-      box.style.setProperty('--rz', `${(-6 + x * 8).toFixed(2)}deg`); box.style.setProperty('--rx', `${(40 + y * 6).toFixed(2)}deg`);
+    const out = f.k !== 'narrowed';
+    d.style.cssText = cv(c.colour || r.colour || 'blue');
+    d.innerHTML = `<header><div><small class="${out ? 'out' : 'in'}">${esc(f.tag || r.fate || '')}</small><h3 id="r1DlgH">${esc(r.name || c.title || '')}</h3></div><button type="button" class="tog" data-close>Close</button></header>
+      <div class="nw-dlg-b"><section class="nw-now"><h5>What happened</h5><p>${esc(f.why || r.why || c.now || '')}</p></section>
+      ${r.thought ? `<section><h5>What we thought at first</h5><p>${esc(r.thought)}</p></section>` : ''}
+      ${r.learned ? `<section><h5>What we learned</h5><p>${esc(r.learned)}</p></section>` : ''}
+      ${r.more ? `<p class="more"><b>${out ? 'What would reopen it' : 'Note'}</b> ${esc(r.more)}</p>` : ''}</div>`;
+    if (!d.open) d.showModal();
+  }
+  /* v30:r1story end */
+
+  /* v31:registry start */
+  // Hypothesis & Assumptions Registry: wedges down the side, want / build / pay across the top.
+  // Each cell is the belief that ends that wedge if wrong, with its drop line and status;
+  // clicking a cell opens the full test card. The reading view gets the same rows.
+  const REG = window.REGISTRY;
+  const regWedge = (code) => WEDGES.list.find((w) => w.code === code) || { code, name: code, colour: 'Lthree' };
+  const regRow = (code, lens) => REG.rows.find((r) => r.wedge === code && r.lens === lens);
+  function regCard(id) {
+    const r = REG.rows.find((x) => x.id === id); if (!r) return;
+    const w = regWedge(r.wedge), L = REG.lenses.find((x) => x.k === r.lens);
+    let d = $('#rgDlg');
+    if (!d) {
+      d = document.createElement('dialog'); d.id = 'rgDlg'; d.className = 'nw-dlg n26d rg31-dlg'; d.setAttribute('aria-labelledby', 'rgDlgH');
+      document.body.appendChild(d);
+      d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+    }
+    d.style.cssText = cv(w.colour);
+    d.innerHTML = `<header><div><small>${esc(w.code)} · ${esc(L.short)} · ${esc(r.lens)}</small><h3 id="rgDlgH">${esc(r.belief)}</h3></div><button type="button" class="tog" data-close>Close</button></header>
+      <div class="nw-dlg-b">
+        <section class="nw-now"><h5>If it is wrong</h5><p>${esc(r.if_wrong)}</p></section>
+        <section><h5>Evidence so far: ${esc(r.ev.toLowerCase())}</h5><p>${esc(r.evidence)}</p></section>
+        <div class="rg31-tc">
+          <section><h5>To check it, we will</h5><p>${esc(r.test)}</p></section>
+          <section><h5>And measure</h5><p>${esc(r.measure)}</p></section>
+          <section class="ok"><h5>We are right if</h5><p>${esc(r.right)}</p></section>
+          <section class="no"><h5>We drop it if</h5><p>${esc(r.drop)}</p></section>
+        </div>
+        <p class="more"><b>Who</b> ${esc(r.who)} <b>When</b> ${esc(r.when)} <b>Status</b> Open</p></div>`;
+    if (!d.open) d.showModal();
+  }
+  V16.push(() => {
+    const box = $('#rgBody');
+    if (!box || !REG) return;
+    const n = REG.rows.length, done = REG.rows.filter((r) => r.status && r.status !== 'Open').length;
+    const codes = ['W1', 'W2', 'W3'];
+    const DL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v10.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6zM4 19h16v2H4z"/></svg>';
+    box.innerHTML = `<div class="rg31-track">
+        <div class="rg31-a"><b>${n}</b><span>assumptions<em>each ends a wedge if wrong</em></span></div>
+        <div class="rg31-m"><span class="rg31-seg" aria-label="${done} of ${n} tested">${REG.rows.map((r, k) => `<i class="${r.status && r.status !== 'Open' ? 'on' : ''}" style="--k:${k}"></i>`).join('')}</span>
+          <span class="rg31-l"><b>${done} of ${n}</b> tested so far · the first interviews test the want and pay columns</span></div>
+        ${EXPORT ? '' : `<a class="rg31-dl" href="${esc(REG.file)}" download>${DL}<span>Full registry<em>spreadsheet (.xlsx)</em></span></a>`}
+      </div>
+      <div class="rg31-grid" role="table" aria-label="Assumptions that could end each wedge">
+        <div class="rg31-corner" role="columnheader"></div>
+        ${REG.lenses.map((L) => `<div class="rg31-lh" role="columnheader"><b>${esc(L.short)}</b><span>${esc(L.k)} · ${esc(L.q)}</span></div>`).join('')}
+        ${codes.map((code, i) => { const w = regWedge(code); return `<div class="rg31-wh" role="rowheader" style="${cv(w.colour)}"><b>${esc(w.code)}</b><span>${esc(w.name)}</span></div>`
+          + REG.lenses.map((L, j) => { const r = regRow(code, L.k); if (!r) return '<div></div>';
+            return `<button type="button" class="rg31-c" role="cell" data-rg="${esc(r.id)}" style="${cv(w.colour)};--i:${i * 3 + j}">
+              <span class="rg31-top"><small>${esc(r.id)}</small><em>${esc(r.status || 'Open')}</em></span>
+              <strong>${esc(r.short)}</strong>
+              <span class="rg31-drop"><u>Drop if</u> ${esc(r.dropShort)}</span></button>`; }).join(''); }).join('')}
+      </div>
+      <p class="rg31-foot">${esc(REG.rule)} Click a cell for its full test card.</p>`;
+    box.addEventListener('click', (e) => { const c = e.target.closest('[data-rg]'); if (c) regCard(c.dataset.rg); });
+    hookOn('s-registry', {
+      enter() { box.classList.remove('go'); void box.offsetWidth; box.classList.add('go'); },
+      leave() { const d = $('#rgDlg'); if (d && d.open) d.close(); },
     });
-    scene.addEventListener('pointerleave', () => { box.style.removeProperty('--rz'); box.style.removeProperty('--rx'); });
-    const i = slideIndex('s-ws');
-    if (i >= 0) hooks[i] = { enter() { box.classList.remove('go'); void box.offsetWidth; box.classList.add('go'); if (EXPORT || REDUCE) box.classList.add('now'); }, leave() { hot(null); } };
   });
-  /* v27:round1 end */
+  // reading view: the same nine rows, grouped by wedge, right after the wedge hypotheses
+  {
+    const show0 = reader.show;
+    reader.show = function () {
+      show0.call(this);
+      const root = $('#reader');
+      if (!REG || !root || $('#r-registry', root)) return;
+      const after = $('#r-wedges', root);
+      if (!after) return;
+      const s = document.createElement('section');
+      s.className = 'r-sec'; s.id = 'r-registry'; s.setAttribute('aria-labelledby', 'r-registry-h');
+      s.innerHTML = `<div class="r-k">Chapter 4 · Our wedges · Assumptions registry</div><h2 id="r-registry-h">Nine assumptions could each end a wedge, and each has a kill test</h2>
+        <p>Our Hypothesis &amp; Assumptions Registry. For each wedge, the one belief per lens (want, build, pay) that ends it if wrong, with how we test it and the result that would make us drop it. All nine are still open: no interview or prototype test has run yet. ${esc(REG.how)} <a href="${esc(REG.file)}">Full registry (spreadsheet)</a>.</p>
+        ${['W1', 'W2', 'W3'].map((code) => { const w = regWedge(code); return `<h3>${esc(w.code)} · ${esc(w.name)}</h3><div class="r-cards c3">${REG.lenses.map((L) => { const r = regRow(code, L.k); if (!r) return '';
+          return `<article style="${cv(w.colour)}"><h4>${esc(L.short)} · ${esc(r.lens)} <em>${esc(r.status || 'Open')}</em></h4><p>${esc(r.belief)}</p>
+            <p class="r-dim"><b>Evidence so far (${esc(r.ev.toLowerCase())}):</b> ${esc(r.evidence)}</p>
+            <p><b>Test:</b> ${esc(r.test)}</p><p><b>Right if:</b> ${esc(r.right)}</p><p><b>Drop if:</b> ${esc(r.drop)}</p></article>`; }).join('')}</div>`; }).join('')}
+        <p class="r-note">${esc(REG.ruleLong || REG.rule)} Evidence levels: ${Object.entries(REG.strength).map(([k, v]) => `<b>${esc(k.toLowerCase())}</b> = ${esc(v)}`).join('; ')}.</p>`;
+      after.after(s);
+      const a = $('.r-toc a[data-r="r-wedges"]', root);
+      if (a && !$('.r-toc a[data-r="r-registry"]', root)) a.insertAdjacentHTML('afterend', '<a href="#r-registry" data-r="r-registry">Registry</a>');
+    };
+  }
+  /* v31:registry end */
   // v16-modules-end
 
   // ------------------------------------------------------------------ INIT

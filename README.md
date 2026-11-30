@@ -14,7 +14,8 @@ Studio 1 business portfolio · Check-In 1
 [Reading version](https://wmu-ecocar.github.io/pit-y1-portfolio/?mode=read) ·
 [Slides (PDF)](https://wmu-ecocar.github.io/pit-y1-portfolio/downloads/portfolio.pdf) ·
 [Full document (PDF)](https://wmu-ecocar.github.io/pit-y1-portfolio/downloads/portfolio-document.pdf) ·
-[Evidence audit](https://wmu-ecocar.github.io/pit-y1-portfolio/downloads/fact-check-report.html)
+[Evidence audit](https://wmu-ecocar.github.io/pit-y1-portfolio/downloads/fact-check-report.html) ·
+[Assumptions registry (spreadsheet)](https://wmu-ecocar.github.io/pit-y1-portfolio/downloads/hypothesis-registry.xlsx)
 
 </div>
 
@@ -29,9 +30,9 @@ It runs in any modern browser with no login and no install. Every market figure 
 | | |
 |---|---|
 | **Deliverables covered** | Check-In 1 (B-1.3.1 to B-1.3.3) · Studio 1 (B-2.3.1 to B-2.3.4) |
-| **Format** | 18 interactive slides, plus a reading version and two PDFs |
+| **Format** | 18 interactive slides, plus a reading version, two PDFs and the assumptions registry |
 | **Sources** | Public sources only; no automaker or supplier data |
-| **Last updated** | 20 Nov 2026 |
+| **Last updated** | 29 Nov 2026 |
 
 ## Three ways to read it
 
@@ -49,19 +50,19 @@ It runs in any modern browser with no login and no install. Every market figure 
 | 2 | Executive summary | Overview | |
 | 3 | How it is organized | Overview | |
 | 4 | Why SDVs | 1 · The market | B-2.3.1 |
-| 5 | Ecosystem (3D) | 1 · The market | B-2.3.1 |
+| 5 | Ecosystem | 1 · The market | B-2.3.1 |
 | 6 | Value chain stages | 1 · The market | B-2.3.1 |
 | 7 | Value chain (3D) | 1 · The market | B-2.3.1 |
 | 8 | Where value grows | 1 · The market | B-2.3.1 |
 | 9 | Business models | 2 · How incumbents make money | B-2.3.2 |
 | 10 | How we narrowed | 3 · Where we fit | B-2.3.3 |
 | 11 | Wedge hypotheses | 4 · Our wedges | B-2.3.4 |
-| 12 | Who we will interview | 5 · Next steps | |
-| 13 | Innovation in society | 5 · Next steps | |
-| 14 | Risks and gaps | 5 · Next steps | |
-| 15 | How you can help | 5 · Next steps | |
-| 16 | Round 1 map (3D) | Appendix | |
-| 17 | Dossiers | Appendix | |
+| 12 | Assumptions registry | 4 · Our wedges | B-2.3.4 |
+| 13 | Who we will interview | 5 · Next steps | |
+| 14 | Innovation in society | 5 · Next steps | |
+| 15 | Risks and gaps | 5 · Next steps | |
+| 16 | How you can help | 5 · Next steps | |
+| 17 | Round 1 map | Appendix | |
 | 18 | Evidence audit | Appendix | |
 
 ## Getting around
@@ -71,7 +72,7 @@ It runs in any modern browser with no login and no install. Every market figure 
 - **Search everything:** <kbd>/</kbd>
 - **Fullscreen:** <kbd>F</kbd>
 - **More detail:** most tiles, cards and 3D parts open a pop-out when clicked; small numbers next to figures open their source
-- **3D slides:** drag to turn, hover to highlight, click for detail
+- **3D slide (value chain):** drag to turn, hover to highlight, click for detail
 
 ## How the repository is organized
 
@@ -86,7 +87,7 @@ pit-y1-portfolio/
 ├── assets/             Files the page loads
 │   ├── fonts/            Inter, Inter Tight and JetBrains Mono (self-hosted)
 │   ├── logos/            Company and team logos
-│   ├── vendor/           three.js (r147) for the 3D slides
+│   ├── vendor/           three.js (r147) for the 3D value chain
 │   └── og.png            Preview image used when the link is shared
 ├── docs/               Supporting documents linked from the slides
 │   ├── bmc/              Business model canvases: Applied Intuition, dSPACE, Mobileye
@@ -95,7 +96,8 @@ pit-y1-portfolio/
     ├── portfolio.pdf             The 18 slides, one per page
     ├── portfolio-document.pdf    The reading version as a document
     ├── fact-check-report.html    Evidence audit: every claim and how it was checked
-    └── fact-check-report.md      The same audit as plain text
+    ├── fact-check-report.md      The same audit as plain text
+    └── hypothesis-registry.xlsx  Hypothesis & assumptions registry: the nine assumptions that could end a wedge
 ```
 
 **Where to change things:** words and numbers live in `app/data.js`; layout and behaviour live in `app/app.js` and `app/deck.css`. There is no build step: edit, refresh the page, done.
@@ -120,7 +122,7 @@ Add `?mode=read` to the address for the reading version, or `?export=1` for the 
 
 - **Personas** are fictional archetypes of real jobs, built from public job postings and company material. They are not real people, and the real contacts we have found stay in our private tracker.
 - **Our approach** to the wedges is described in general terms only; the method itself is kept private.
-- **Confidence** is low for every wedge until Studio 2 interviews; each one carries a test that could kill it.
+- **Confidence** is low for every wedge until Studio 2 interviews; each one carries a test that could kill it, listed in the assumptions registry.
 - **Placements and scores** on the maps are team judgements, not measurements, and are labelled that way.
 
 ---
