@@ -5008,7 +5008,7 @@
           <section class="ok"><h5>We are right if</h5><p>${esc(r.right)}</p></section>
           <section class="no"><h5>We drop it if</h5><p>${esc(r.drop)}</p></section>
         </div>
-        <p class="more"><b>Who</b> ${esc(r.who)} <b>When</b> ${esc(r.when)} <b>Status</b> Open</p></div>`;
+        <p class="more"><b>Owner</b> ${esc(r.owner || '')} <b>With whom</b> ${esc(r.who)} <b>When</b> ${esc(r.when)} <b>Status</b> ${esc(r.status || 'Open')}</p></div>`;
     if (!d.open) d.showModal();
   }
   V16.push(() => {
@@ -5026,7 +5026,7 @@
       <div class="rg31-grid" role="table" aria-label="Assumptions that could end each wedge">
         <div class="rg31-corner" role="columnheader"></div>
         ${REG.lenses.map((L) => `<div class="rg31-lh" role="columnheader"><b>${esc(L.short)}</b><span>${esc(L.k)} · ${esc(L.q)}</span></div>`).join('')}
-        ${codes.map((code, i) => { const w = regWedge(code); return `<div class="rg31-wh" role="rowheader" style="${cv(w.colour)}"><b>${esc(w.code)}</b><span>${esc(w.name)}</span></div>`
+        ${codes.map((code, i) => { const w = regWedge(code); return `<div class="rg31-wh" role="rowheader" style="${cv(w.colour)}"><b>${esc(w.code)}</b><span>${esc(w.name)}</span>${REG.owners && REG.owners[code] ? `<em class="rg32-own">Owner · ${esc(REG.owners[code])}</em>` : ''}</div>`
           + REG.lenses.map((L, j) => { const r = regRow(code, L.k); if (!r) return '<div></div>';
             return `<button type="button" class="rg31-c" role="cell" data-rg="${esc(r.id)}" style="${cv(w.colour)};--i:${i * 3 + j}">
               <span class="rg31-top"><small>${esc(r.id)}</small><em>${esc(r.status || 'Open')}</em></span>
@@ -5053,10 +5053,10 @@
       s.className = 'r-sec'; s.id = 'r-registry'; s.setAttribute('aria-labelledby', 'r-registry-h');
       s.innerHTML = `<div class="r-k">Chapter 4 · Our wedges · Assumptions registry</div><h2 id="r-registry-h">Nine assumptions could each end a wedge, and each has a kill test</h2>
         <p>Our Hypothesis &amp; Assumptions Registry. For each wedge, the one belief per lens (want, build, pay) that ends it if wrong, with how we test it and the result that would make us drop it. All nine are still open: no interview or prototype test has run yet. ${esc(REG.how)} <a href="${esc(REG.file)}">Full registry (spreadsheet)</a>.</p>
-        ${['W1', 'W2', 'W3'].map((code) => { const w = regWedge(code); return `<h3>${esc(w.code)} · ${esc(w.name)}</h3><div class="r-cards c3">${REG.lenses.map((L) => { const r = regRow(code, L.k); if (!r) return '';
+        ${['W1', 'W2', 'W3'].map((code) => { const w = regWedge(code); return `<h3>${esc(w.code)} · ${esc(w.name)}${REG.owners && REG.owners[code] ? ` <small>(owner: ${esc(REG.owners[code])})</small>` : ''}</h3><div class="r-cards c3">${REG.lenses.map((L) => { const r = regRow(code, L.k); if (!r) return '';
           return `<article style="${cv(w.colour)}"><h4>${esc(L.short)} · ${esc(r.lens)} <em>${esc(r.status || 'Open')}</em></h4><p>${esc(r.belief)}</p>
             <p class="r-dim"><b>Evidence so far (${esc(r.ev.toLowerCase())}):</b> ${esc(r.evidence)}</p>
-            <p><b>Test:</b> ${esc(r.test)}</p><p><b>Right if:</b> ${esc(r.right)}</p><p><b>Drop if:</b> ${esc(r.drop)}</p></article>`; }).join('')}</div>`; }).join('')}
+            <p><b>Test:</b> ${esc(r.test)}</p><p><b>Right if:</b> ${esc(r.right)}</p><p><b>Drop if:</b> ${esc(r.drop)}</p><p class="r-dim"><b>When:</b> ${esc(r.when)}</p></article>`; }).join('')}</div>`; }).join('')}
         <p class="r-note">${esc(REG.ruleLong || REG.rule)} Evidence levels: ${Object.entries(REG.strength).map(([k, v]) => `<b>${esc(k.toLowerCase())}</b> = ${esc(v)}`).join('; ')}.</p>`;
       after.after(s);
       const a = $('.r-toc a[data-r="r-wedges"]', root);

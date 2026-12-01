@@ -3105,3 +3105,14 @@ window.GUIDE.groups = [
 ];
 window.NOTES['s-registry'] = 'Our Hypothesis & Assumptions Registry. Nine cells: for each wedge, the one belief per lens that ends it if wrong. Each has a test and a drop line, and all nine are still open. Click a cell for the full test card. The spreadsheet behind it is the working copy we update after every interview.';
 // v31:registry end
+// v32:owners start
+// Registry owners: one team member runs each wedge's three tests. Phases, not dates.
+window.VERSION.n = 32;
+window.TEAM.updated = '30 Nov 2026';
+window.REGISTRY.owners = { W1: 'Menuka', W2: 'Riya', W3: 'Khang Le' };
+window.REGISTRY.rows.forEach((r) => {
+  r.owner = window.REGISTRY.owners[r.wedge];
+  if (r.when === 'First interviews now; the rest in Studio 2') r.when = 'First interviews in Studio 1; the rest early in Studio 2';
+  if (r.when === 'Studio 2 interviews') r.when = 'Early in Studio 2';
+});
+// v32:owners end

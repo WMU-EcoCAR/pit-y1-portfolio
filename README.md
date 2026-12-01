@@ -32,7 +32,7 @@ It runs in any modern browser with no login and no install. Every market figure 
 | **Deliverables covered** | Check-In 1 (B-1.3.1 to B-1.3.3) · Studio 1 (B-2.3.1 to B-2.3.4) |
 | **Format** | 18 interactive slides, plus a reading version, two PDFs and the assumptions registry |
 | **Sources** | Public sources only; no automaker or supplier data |
-| **Last updated** | 29 Nov 2026 |
+| **Last updated** | 30 Nov 2026 |
 
 ## Three ways to read it
 
@@ -97,7 +97,7 @@ pit-y1-portfolio/
     ├── portfolio-document.pdf    The reading version as a document
     ├── fact-check-report.html    Evidence audit: every claim and how it was checked
     ├── fact-check-report.md      The same audit as plain text
-    └── hypothesis-registry.xlsx  Hypothesis & assumptions registry: the nine assumptions that could end a wedge
+    └── hypothesis-registry.xlsx  Hypothesis & assumptions registry: the nine assumptions that could end a wedge, with an owner for each wedge
 ```
 
 **Where to change things:** words and numbers live in `app/data.js`; layout and behaviour live in `app/app.js` and `app/deck.css`. There is no build step: edit, refresh the page, done.

@@ -5400,3 +5400,7 @@ body.wide #s-registry .rg31-drop { font-size: 21px; }
 #s-registry .rg31-c strong { font-size: 23px; line-height: 1.2; }
 #s-registry .rg31-drop { font-size: 19px; line-height: 1.25; }
 /* v31:registry fit end */
+/* v32:owners start */
+#s-registry .rg31-wh em.rg32-own { font: 600 17px/1.2 var(--sans); font-style: normal; color: color-mix(in srgb, var(--c) 55%, white); margin-top: 2px; }
+body.wide #s-registry .rg31-wh em.rg32-own { font-size: 19px; }
+/* v32:owners end */
