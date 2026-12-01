@@ -3116,3 +3116,264 @@ window.REGISTRY.rows.forEach((r) => {
   if (r.when === 'Studio 2 interviews') r.when = 'Early in Studio 2';
 });
 // v32:owners end
+// v33:registry start
+// Registry columns follow the Studio 2 register in Rev 7 (B-6.3.1): Hypothesis, Type, Importance,
+// Confidence, Pass/fail criteria, Direction, Source/evidence, Revisit trigger. The nine rows keep
+// their tests; each gains the Rev 7 fields. "history" records beliefs Studio 1 already dropped or
+// reshaped, so the register shows how our thinking changed, not only what is open.
+window.VERSION.n = 33;
+window.TEAM.updated = '1 Dec 2026';
+(function () {
+  const R = window.REGISTRY;
+  R.rev = 'Columns follow the Studio 2 register in Rev 7 (B-6.3.1).';
+  R.conf = {
+    Validated: 'met its pass line in an interview or our own test',
+    Estimate: 'reasoned from credible but indirect public sources; nobody with the problem has confirmed it',
+    'To-source': 'no evidence yet; the planned test produces the first',
+    Contested: 'some evidence already points the other way',
+  };
+  R.dirs = {
+    Supports: 'evidence so far leans toward the belief',
+    Refutes: 'evidence so far leans against it',
+    Mixed: 'evidence points both ways',
+    'None yet': 'nothing to weigh yet',
+  };
+  R.importance = 'All nine are High by design: each ends a wedge if wrong. Medium and low unknowns stay on the wedge and risks slides.';
+  const X = {
+    'W1-D': { imp: 'High', conf: 'Estimate', dir: 'Supports', src: ['bmc-ds', 'bmc-ai', 'bmc-me', 'iso8800'],
+      revisit: 'After the first 3 interviews; again if ISO/PAS 8800 practice or an assessor changes what evidence AI parts need' },
+    'W2-D': { imp: 'High', conf: 'Estimate', dir: 'Supports', src: ['qnx-survey', 'w-grva'],
+      revisit: 'After the first 2 test-bench interviews; again if a tool vendor publishes measured simulation-fidelity data' },
+    'W3-D': { imp: 'High', conf: 'Contested', dir: 'Mixed', src: ['w-rts', 'w-qnx'],
+      revisit: 'After the first 3 interviews; again if a test-tool vendor ships re-test selection for AI models' },
+    'W1-F': { imp: 'High', conf: 'To-source', dir: 'None yet', src: [],
+      revisit: 'After the first prototype run; again if the component we choose changes size' },
+    'W3-F': { imp: 'High', conf: 'To-source', dir: 'None yet', src: ['w-rts'],
+      revisit: 'After the first benchmark run; again if a stronger published method appears' },
+    'W2-F': { imp: 'High', conf: 'Estimate', dir: 'Supports', src: ['w-grva'],
+      revisit: 'After the first three-way run; again if licences or bench access change' },
+    'W1-V': { imp: 'High', conf: 'To-source', dir: 'None yet', src: [],
+      revisit: 'After every interview that reaches a budget owner' },
+    'W2-V': { imp: 'High', conf: 'Contested', dir: 'Refutes', src: ['bmc-ds'],
+      revisit: 'After 2 test leads see the mock result; again if dSPACE adds this as a service' },
+    'W3-V': { imp: 'High', conf: 'To-source', dir: 'None yet', src: [],
+      revisit: 'After every interview that reaches a budget owner' },
+  };
+  R.rows.forEach((r) => Object.assign(r, X[r.id] || {}));
+  // the two contested rows have evidence, but it points against us: say so
+  const W3D = R.rows.find((r) => r.id === 'W3-D'), W2V = R.rows.find((r) => r.id === 'W2-V');
+  W3D.ev = 'Weak';
+  W3D.evidence = 'Both ways. Indirectly for: in QNX’s 2026 vendor survey, 44% of developers name debugging and testing their biggest challenge. Against: published selection methods exist (arXiv 2601.08609), so some teams may already have an answer. The workaround (re-run everything, or cut scope by judgement) is still our inference.';
+  W2V.ev = 'Weak';
+  W2V.evidence = 'Against us so far: dSPACE already sells simulation-to-bench tools, and an automaker could run the study itself. Nothing in favour yet.';
+  // Studio 1 history: earlier beliefs already tested against desk and company evidence
+  // (Round 1 on 5 Oct, the company screen on 26 Oct). Rev 7 asks the register to keep what
+  // was dropped rather than erase it.
+  R.history = [
+    { id: 'H1', when: '26 Oct', lens: 'Desirability', status: 'Pivoted', to: 'W1',
+      belief: 'We believed mid-size automakers want outside validation evidence for AI parts.',
+      saw: 'The company check found no stated demand from mid-size automakers. The gap sits at large programs, where all three companies rely on simulation, scenarios and statistics.',
+      now: 'Reshaped into W1: safety and validation engineers in large driver-assist programs.', reopen: 'A mid-size automaker describes the need in an interview.', src: ['b133v2', 'bmc-me'] },
+    { id: 'H2', when: '26 Oct', lens: 'Viability', status: 'Narrowed', to: 'W2',
+      belief: 'We believed HIL and virtual-ECU validation was an open business for a student team.',
+      saw: 'dSPACE already sells HIL and virtual-ECU tools, and Applied Intuition’s HIL tool runs on benches customers already own. Running benches gives us empathy, not an edge.',
+      now: 'Narrowed to one open question, which tests can leave the bench (W2), and named our weakest wedge.', reopen: '', src: ['b133v2', 'bmc-ds', 'bmc-ai'] },
+    { id: 'H3', when: '26 Oct', lens: 'Feasibility', status: 'Dropped', to: '',
+      belief: 'We believed we could serve zonal migration of legacy controllers.',
+      saw: 'Migration lives inside automakers’ own multi-year programs and needs AUTOSAR and ISO 26262 depth we lack; dSPACE already tests zonal ECUs.',
+      now: 'Dropped. The market view stands; we are not the team to reach it.', reopen: 'AUTOSAR and ISO 26262 training plus a Tier 1 sponsor.', src: ['b133v2', 'mck'] },
+    { id: 'H4', when: '26 Oct', lens: 'Viability', status: 'Dropped', to: '',
+      belief: 'We believed commercial and off-highway makers would buy full-vehicle OTA from a new entrant.',
+      saw: 'Large automakers build OTA in-house, Applied Intuition sells it inside vehicle-OS deals, and open-source updaters exist.',
+      now: 'Dropped. Round 1 had already rated our confidence low.', reopen: 'A specialty-automaker design partner and a certified update partner.', src: ['b133v2', 'bmc-ai'] },
+    { id: 'H5', when: '5 Oct and 26 Oct', lens: 'Desirability', status: 'Dropped', to: '',
+      belief: 'We believed a buyer would take SBOM and cyber lifecycle evidence from a student team.',
+      saw: 'Dropped twice: buyers need audit credibility we lack, specialists already compete, and none of the three companies sells SBOM tooling.',
+      now: 'Dropped. Cybersecurity stays a requirement of whatever we build.', reopen: 'A cybersecurity faculty partner and a supplier design partner.', src: ['team', 'upstream'] },
+    { id: 'H6', when: '26 Oct', lens: 'Desirability', status: 'Dropped', to: '',
+      belief: 'We believed fleets need mixed-make data normalization that we could win.',
+      saw: 'Telematics firms crowd the space, and we found no link to any of the three companies we studied.',
+      now: 'Dropped for now.', reopen: 'A fleet operator names it as an unmet need.', src: ['team', 'samsara'] },
+  ];
+  R.historyLine = 'Six earlier beliefs were already dropped or reshaped in Studio 1, on desk and company evidence. We keep them, with what would reopen each.';
+})();
+window.SOURCES.iso8800 = { post: true, pub: 'ISO', title: 'ISO/PAS 8800:2024 Road vehicles: Safety and artificial intelligence', date: 'Dec 2024', kind: 'primary', url: 'https://www.iso.org/standard/83303.html' };
+window.NOTES['s-registry'] = 'Our Hypothesis & Assumptions Registry, in the Studio 2 columns from Rev 7. Nine cells: for each wedge, the one belief per lens that ends it if wrong, with its confidence and the direction of the evidence so far. All nine are still open. Click a cell for the full card: pass and fail lines, evidence, sources and revisit trigger. The history button shows six beliefs Studio 1 already dropped or reshaped.';
+// v33:registry end
+// v33:society start
+// Innovation in society (scorecard: who is helped or harmed, tied to a layer or wedge, with
+// evidence rather than generic statements). Each card names who is harmed, the wedges and layer
+// it ties to, one or two cited facts, and our guardrail. A band above names who is helped.
+// Sources checked on 1 Dec 2026; quotes verified on the source page unless noted.
+Object.assign(window.SOURCES, {
+  'nhtsa-aeb': { post: true, pub: 'NHTSA (Federal Register)', title: 'FMVSS No. 127, Automatic Emergency Braking Systems for Light Vehicles, final rule ("estimated to save at least 362 lives ... a year")', date: '9 May 2024', kind: 'primary', url: 'https://www.govinfo.gov/content/pkg/FR-2024-05-09/html/2024-09054.htm' },
+  'iihs-aeb': { post: true, pub: 'IIHS', title: 'Front crash prevention slashes police-reported rear-end crashes (AEB cut rear-end crashes by 50%)', date: '28 Jan 2016', kind: 'analyst', url: 'https://www.iihs.org/news/detail/front-crash-prevention-slashes-police-reported-rear-end-crashes' },
+  'iihs-night': { post: true, pub: 'IIHS', title: 'Pedestrian crash avoidance systems cut crashes, but not in the dark', date: '3 Feb 2022', kind: 'analyst', url: 'https://www.iihs.org/news/detail/pedestrian-crash-avoidance-systems-cut-crashes--but-not-in-the-dark' },
+  'fair-li': { post: true, pub: 'Li et al., ACM TOSEM (arXiv 2308.02935)', title: 'Bias Behind the Wheel: Fairness Testing of Autonomous Driving Systems ("undetected children is 20.14% higher compared to adults")', date: '17 Oct 2024 (v4)', kind: 'primary', url: 'https://arxiv.org/abs/2308.02935' },
+  'ntsb-uber': { post: true, pub: 'NTSB', title: 'Collision between vehicle controlled by developmental automated driving system and pedestrian, Tempe, Arizona (HWY18MH010)', date: '2019', kind: 'primary', url: 'https://www.ntsb.gov/investigations/Pages/HWY18MH010.aspx' },
+  'tesla-26v283': { post: true, pub: 'NHTSA (Tesla Part 573 report 26V283)', title: 'Rear camera image delayed up to 11 s after software release 2026.8.6; 218,868 vehicles; fixed by OTA update', date: '21 May 2026', kind: 'primary', url: 'https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26V283-8114.pdf' },
+  'jlr-cyber': { post: true, pub: 'Cybersecurity Dive', title: 'Jaguar Land Rover attack cost the British economy an estimated $2.5B (£1.9B), per the UK Cyber Monitoring Centre', date: '22 Oct 2025', kind: 'press', url: 'https://www.cybersecuritydive.com/news/jaguar-land-rover-attack-british-economy-25-billion/803491/' },
+  'rand-miles': { post: true, pub: 'RAND (Kalra & Paddock)', title: 'Driving to Safety: How Many Miles of Driving Would It Take to Demonstrate Autonomous Vehicle Reliability?', date: '2016', kind: 'analyst', url: 'https://www.rand.org/pubs/research_reports/RR1478.html' },
+});
+window.SOCIETY.helped = {
+  big: '362', unit: 'lives a year',
+  head: 'Who is helped: people on the road',
+  body: 'NHTSA expects required emergency braking alone to save at least 362 lives a year in the US[^nhtsa-aeb]. Those gains depend on AI parts working, so better evidence protects pedestrians, children and drivers.',
+  bodyLong: 'NHTSA expects required automatic emergency braking alone to save at least 362 lives a year in the US[^nhtsa-aeb]; IIHS found it halves rear-end crashes[^iihs-aeb]. Those gains depend on the AI parts working, so better evidence about them protects pedestrians, children and drivers.',
+  also: [['Safety engineers', 'a sign-off they can defend', 'W1'], ['Test teams', 'bench time spent where it matters', 'W2'], ['Release leads', 're-test scope with recorded reasons', 'W3']],
+};
+window.SOCIETY.cards = [
+  { k: 'Safety', icon: 'shield', ties: ['W1', 'W3'], layer: 'ADAS · V&V',
+    harm: 'Road users, if an AI part is trusted beyond its tests',
+    ev: 'In 2026 one software release delayed a rear-camera image by up to 11 s in 218,868 cars[^tesla-26v283].',
+    evLong: 'NTSB found the 2018 Uber test system “never accurately classified” the pedestrian it struck[^ntsb-uber]. In 2026 one software release delayed a rear-camera image by up to 11 s in 218,868 cars, fixed by another update[^tesla-26v283]: the re-test problem W3 targets.',
+    act: 'Every result states what it does not cover', actLong: 'Every result states what it does not cover; W3 ranks tests and never drops one without sign-off; nothing we build claims ISO 26262 qualification' },
+  { k: 'Fairness', icon: 'people', ties: ['W1', 'W3'], layer: 'ADAS',
+    harm: 'Children and people at night, if results are averaged',
+    ev: 'Tested pedestrian detectors missed 20% more children than adults[^fair-li].',
+    evLong: 'Tested pedestrian detectors missed 20% more children than adults[^fair-li]. IIHS found pedestrian emergency braking cut crashes, but not on unlit roads at night[^iihs-night].',
+    act: 'Report results by condition, not the average', actLong: 'Include children, night and rain in W1’s checks and W3’s benchmarks, and report results by condition, not only the average' },
+  { k: 'Security', icon: 'lock', ties: ['W1', 'W3'], layer: 'Cyber',
+    harm: 'Automakers and suppliers, if a tool opens a way in',
+    ev: '494 public automotive cyber incidents in 2025, 92% of them remote[^upstream].',
+    evLong: '494 public automotive cyber incidents in 2025, 92% of them remote[^upstream]. One attack on Jaguar Land Rover cost the UK economy about £1.9B[^jlr-cyber].',
+    act: 'Year 1 uses only public or simulation models', actLong: 'Year 1 uses only public or simulation models; any later design keeps customer models in the customer’s environment' },
+  { k: 'Privacy', icon: 'eye', ties: ['W2'], layer: 'Data',
+    harm: 'Drivers, if test or driving data identifies them',
+    ev: 'An FTC order now makes opt-in consent the gate for GM’s driving-data revenue[^ftc].',
+    evLong: 'The FTC’s January 2026 order makes opt-in consent the gate for GM’s driving-data revenue and bars sharing with consumer reporting agencies for 5 years[^ftc].',
+    act: 'Simulation data only; no driver data', actLong: 'W1 and W3 use simulation data only; W2 uses controller signals, never driver data; interview notes stay in a private tracker' },
+  { k: 'Environment', icon: 'leaf', ties: ['W2', 'W3'], layer: 'V&V',
+    harm: 'Everyone, if re-runs burn energy for no new safety',
+    ev: 'Proving AI driving safe on roads alone would take hundreds of millions of miles[^rand-miles].',
+    evLong: 'Proving AI driving safe on roads alone would take hundreds of millions of miles[^rand-miles], so simulation is needed; we found no credible estimate of its energy use.',
+    act: 'Cut needless re-runs; log compute per run', actLong: 'W2 and W3 aim to cut bench hours and re-runs that add no safety; we log compute per run so the cost is visible' },
+];
+window.SOCIETY.foot = {
+  all: 'public sources only, no automaker data; the facts above are cited and dated in the sources list.',
+  open: 'how safety assessors want limits stated, and an energy estimate for simulation. We ask in our first interviews.',
+};
+// older renderers read risk / guard / open / line: keep them filled (citations stripped)
+window.SOCIETY.cards.forEach((c) => { c.risk = c.harm; c.line = c.harm; c.guard = [c.actLong || c.act]; c.open = ''; });
+window.SOCIETY.rows = window.SOCIETY.cards.map((c) => [c.k, `${c.harm}. ${(c.evLong || c.ev).replace(/\[\^[\w-]+\]/g, '')}`, c.actLong || c.act, '']);
+window.NOTES['s-society'] = 'Who is helped first: people on the road (the 362 lives a year comes from NHTSA’s emergency-braking rule), then the engineers each wedge serves. Then five cards: who could be harmed, which wedge and layer it ties to, the cited fact behind it, and our guardrail. Stress safety (the 2026 recall where one software release broke a rear camera is exactly W3’s problem) and fairness (children are missed more than adults).';
+// v33:society end
+// v33:pipeline start
+// The outreach plan in Rev 7's pipeline terms (B-6.3.2): persona role (economic buyer, end user,
+// champion, technical evaluator), sourcing method, commitment-ladder stage, last touch and next
+// action. Counts come from the team's second persona-matching search, which found two real
+// people for each of the six written personas (ME-1 through similar roles at other companies).
+// Names and links stay in the private tracker; the public spreadsheet lists roles and companies only.
+(function () {
+  const P = window.PIPELINE;
+  const X = {
+    'dS-2': { buyer: 'Champion', buyerWhy: 'gets us in and routes us to product management', src: 'Sponsor intro', found: 2, n: '2 matches found', co: ['dSPACE', 'dSPACE'] },
+    'dS-1': { buyer: 'Economic buyer', buyerWhy: 'decides what enters the tool and its budget', src: 'Sponsor intro', found: 2, n: '2 matches found', co: ['dSPACE', 'dSPACE'] },
+    'dS-3': { buyer: 'End user', buyerWhy: 'would use the evidence day to day', src: 'Both', found: 2, n: '2 matches found, both WMU alumni', co: ['IT services firm', 'Automaker'] },
+    'AI-1': { buyer: 'Technical evaluator', buyerWhy: 'accepts or vetoes new evidence in the safety case', src: 'Independent', found: 2, n: '2 matches found', co: ['Applied Intuition', 'Applied Intuition'] },
+    'AI-2': { buyer: 'Economic buyer', buyerWhy: 'decides which validation methods get adopted', src: 'Independent', found: 2, n: '2 matches found; one is a WMU alum', co: ['Applied Intuition', 'Applied Intuition'], next: 'Message the WMU alum first' },
+    'New': { buyer: 'End user', buyerWhy: 'decides what to re-test after a model update', src: 'Independent', found: 0, n: 'Not started', co: [] },
+    'ME-1': { buyer: 'Technical evaluator', buyerWhy: 'owns the safety-assurance method', src: 'Both', kind: 'Both', found: 2, n: '2 similar-role matches at other companies', co: ['Automaker (similar role)', 'Tier 1 supplier (similar role)'], next: 'Message a similar-role match; Mobileye itself waits for a warm introduction' },
+  };
+  P.rows.forEach((r) => {
+    const x = X[r.p]; if (!x) return;
+    Object.assign(r, { buyer: x.buyer, buyerWhy: x.buyerWhy, src: x.src, found: x.found, n: x.n, co: x.co, stage: 'Target', touch: '' });
+    if (x.kind) r.kind = x.kind;
+    if (x.next) { r.next = x.next; r.step = x.next; }
+  });
+  P.found = { people: 12, personas: 6, of: 6, date: 'Nov 2026' };
+  // ME-1: Mobileye itself still needs a warm introduction, but similar roles elsewhere are reachable now
+  const D = window.PERSONA_DETAIL || {};
+  if (D['ME-1']) { D['ME-1'].hold = false; D['ME-1'].reach = 'Start with similar safety-assurance roles at an automaker and a Tier 1 (LinkedIn); Mobileye itself through a warm introduction from Stellantis engineers.'; }
+  P.ladder = [
+    ['Target', 'identified, not yet contacted'],
+    ['Contacted', 'outreach sent'],
+    ['Discovery held', 'interview completed'],
+    ['Commitment secured', 'offered time, reputation or money for a next step'],
+    ['Dead', 'unresponsive or disqualified'],
+  ];
+  P.ladderNow = { Target: 12, Contacted: 0, 'Discovery held': 0, 'Commitment secured': 0, Dead: 0 };
+  P.roles = 'Rev 7 asks for a mix of stakeholder types: we target 2 economic buyers, 2 end users, 2 technical evaluators and 1 champion.';
+  P.file = 'downloads/outreach-pipeline.xlsx';
+  P.guide = 'downloads/interview-guide.pdf';
+  P.note = 'Names and contact details stay in our private tracker, not on this public site. We have not contacted anyone yet. Every persona can be reached through our own outreach (LinkedIn, WMU alumni, events); a sponsor introduction is a faster first route for two of them, so at least half of our outreach will be independent, as Studio 2 requires.';
+  P.aim = 'About 10 interviews, covering 6 W1, 4 W2 and 6 W3 conversations (many speak to two wedges), with licence and data access confirmed before the interviews begin.';
+})();
+// the interview plan exists now: the roadblock asks for review, not for a method
+(function () {
+  const rb = (window.ROADBLOCKS || []).find((r) => r.k === 'Interview plan');
+  if (rb) {
+    rb.hit = 'We wrote an interview guide on The Mom Test rules (past behaviour, no pitching, a kill-test question per wedge), but nobody outside the team has reviewed it.';
+    rb.ask = 'Review our interview guide before our first interviews, or share an EcoCAR standard we should follow instead.';
+  }
+})();
+window.NOTES['s-pipeline'] = 'Seven personas in contact order. A second search found two real people for each of the six written personas (names private); nobody contacted yet. The tracker view shows the Studio 2 pipeline columns from Rev 7: role type, sourcing, commitment-ladder stage and next action. The interview guide and the pipeline spreadsheet are downloads.';
+// v33:pipeline end
+// v33:vetting start
+// Evidence gathering and vetting (scorecard: diverse, triangulated sources; credibility, bias,
+// conflicting data and confidence made explicit). A "How we vetted" view on the evidence audit,
+// plus the fresh 1 Dec re-check of five fast-moving claims.
+Object.assign(window.SOURCES, {
+  'applied-bbg': { post: true, pub: 'Bloomberg', title: 'Applied Intuition in talks to raise $1.5 billion at $30 billion value (headline; paywalled)', date: '11 Nov 2026', kind: 'press', url: 'https://www.bloomberg.com/news/articles/2026-11-11/applied-intuition-in-talks-to-raise-1-5-billion-at-30-billion-value' },
+  'ec-harman': { post: true, pub: 'European Commission', title: 'Case M.12324 HARMAN / ZF CAPRI: cleared in Phase 1, 9 Oct 2026', date: '9 Oct 2026', kind: 'primary', url: 'https://competition-cases.ec.europa.eu/cases/M.12324' },
+});
+(function () {
+  const L = (id) => window.LAYERS.find((l) => l.id === id) || window.LAYERS[id];
+  const swap = (arr, from, to) => (Array.isArray(arr) ? arr.map((t) => (typeof t === 'string' ? t.replace(from, to) : t)) : arr);
+  window.LAYERS.forEach((l) => {
+    ['moats', 'winning', 'critical', 'pain'].forEach((k) => {
+      l[k] = swap(l[k], 'India’s AIS-189/190 are still draft[^india]', 'India has published AIS-189/190, but the rule making them mandatory is still a draft[^india]');
+      l[k] = swap(l[k], 'with ~$30B offers reported Oct 2026[^applied-30]', 'reported in talks at ~$30B in Oct–Nov 2026[^applied-30][^applied-bbg], no round closed yet');
+    });
+  });
+  window.ACTORS.forEach((a) => {
+    if (typeof a.sdv === 'string') a.sdv = a.sdv.replace('Harman agreed to buy ZF’s ADAS business in Dec 2025[^harman-zf].', 'Harman agreed to buy ZF’s ADAS business in Dec 2025[^harman-zf]; the EU cleared it in Oct 2026[^ec-harman] and China’s review is still open.');
+  });
+  const c = window.CLAIMS.find((x) => x.src === 'applied-30');
+  if (c) { c.claim = 'Applied Intuition: $15B valuation (June 2025); talks at ~$30B reported Oct–Nov 2026, no round closed yet'; c.hand = 'Re-checked 1 Dec 2026: Bloomberg (11 Nov) reports talks to raise $1.5B at $30B; the last confirmed round is the $15B Series F (June 2025)'; }
+})();
+window.VETTING = {
+  head: 'Every claim was checked twice, and we say where sources disagree',
+  steps: [
+    { n: '43', t: 'claims audited against their sources', d: 'An automated pass on 13 Oct checked every market claim against 49 sources: 18 verified, 19 corrected, 6 relabelled as forecasts, estimates or hypotheses.', when: '13 Oct' },
+    { n: '9', t: 'hard claims re-checked by a teammate', d: 'The nine claims whose sources were paywalled or blocked were checked by hand: 8 matched (one needed a date correction), 1 could not be opened (the ISO/SAE 21434 count, paywalled).', when: '11 Nov' },
+    { n: '15', t: 'blocked links opened in a browser', d: 'A teammate opened every source link our checker could not reach, then checked the canvases and persona cards on a phone. All 15 load.', when: '11 Nov' },
+    { n: '5', t: 'fast-moving claims re-checked', d: 'Funding, deals and rules change fast, so we re-checked five before this version: the QNX figures held, and three were updated (Applied Intuition’s round, Harman–ZF, India’s rule).', when: '1 Dec' },
+  ],
+  weigh: [
+    ['Primary', 'filings, regulators, standards, company releases', 'Trusted for what the company or agency itself states; company claims about itself (customer counts, ARR) are marked as such'],
+    ['Analyst', 'McKinsey, ABI, IIHS, market reports', 'Forecasts are labelled as forecasts; a report with an undisclosed method is flagged (HIL and virtual-ECU markets)'],
+    ['Vendor survey', 'QNX, NXP', 'Used for direction only, always with the year and the vendor named'],
+    ['Press', 'news and trade reports', 'Used for deals and events; estimates such as Sacra’s ARR are labelled estimates'],
+    ['Team', 'our canvases, screen and personas', 'Labelled as team judgements until interviews test them'],
+  ],
+  conflicts: [
+    ['Applied Intuition’s size', 'About $400M ARR at end-2024 (press-reported) against about $830M in 2026 (Sacra estimate).', 'Different dates, and neither is company-disclosed. We show both as estimates and never add them.', ['sacra', 'bmc-ai']],
+    ['Applied Intuition’s value', '~$30B offers reported in October; Bloomberg says in November it is still in talks.', 'No round has closed, so we write “reported in talks” and keep $15B as the last confirmed valuation.', ['applied-30', 'applied-bbg', 'applied']],
+    ['QNX survey figures', 'Debugging and testing: 36% in 2025, 44% in 2026. A teammate read 37% as integration complexity.', 'Re-read the report: 37% is long development cycles; integration complexity is 36% of all developers and 52% of VPs. We cite each figure with its year.', ['qnx-survey', 'w-qnx', 'qnx-dn']],
+    ['W3 market size', 'Top-down $90M–$360M a year against bottom-up $3M–$18M.', 'They differ 5 to 100 times; we trust the bottom-up view for a first product and ask about price in interviews.', ['mck']],
+    ['HIL and virtual-ECU markets', 'Two reports whose scopes may overlap; one has an undisclosed method.', 'We do not add them for 2030, and we flag the source’s limits.', ['w-mm', 'w-mq']],
+    ['Wedge pains', 'Our pains come from vendor and public sources; no engineer has confirmed them.', 'Every wedge stays at low confidence until interviews, and each has a drop line in the registry.', []],
+  ],
+  confidence: [
+    ['Market and value chain', 'High', 'Mostly primary filings and one analyst baseline (McKinsey), audited twice'],
+    ['Business model canvases', 'Medium', 'Two private companies: revenue and staff figures are company-reported or press estimates'],
+    ['Innovation in society', 'Medium', 'Regulators, NTSB, IIHS and peer-reviewed work; no energy estimate found'],
+    ['Wedge pains and market sizes', 'Low', 'Desk research only until Studio 2 interviews; SAM shares are our assumptions'],
+  ],
+};
+window.NOTES['s-fc'] = 'Appendix. 43 market claims, each checked against its source; the filters show how many were corrected. The How we vetted tab shows the second checks (a teammate re-checked the nine hardest claims and opened every blocked link), how we weigh each kind of source, six conflicts we found and what we did about them, and our confidence by chapter.';
+// v33:vetting end
+// v33:map start
+// The scorecard map points to the new evidence: the vetting tab, the registry's Rev 7 columns and
+// history, the pipeline tracker view, and the cited society cards.
+(function () {
+  const g = (cat) => window.GUIDE.groups.find((x) => x.cat === cat);
+  g('Desirability').rows[0].where = [['s-wedges', '“All three” view'], ['s-pipeline', 'Tracker view and interview guide']];
+  g('Innovation process quality').rows[0] = { q: 'Evidence gathering and vetting: second checks, source credibility, conflicts, confidence', where: [['s-fc', 'How we vetted tab'], ['s-evolve']] };
+  g('Innovation process quality').rows[1] = { q: 'Hypothesis & Assumptions Registry in Rev 7 columns: confidence, direction, pass and fail lines, revisit triggers, and what we already dropped', where: [['s-registry', 'click a cell; Studio 1 history']] };
+  g('Innovation in society').rows[0] = { q: 'Who is helped and who could be harmed, tied to a wedge and layer, with cited evidence', where: [['s-society']] };
+  g('Communication').rows[0].where = [['s-exec'], ['s-map'], ['s-fc', 'Claims and Sources tabs']];
+  window.NOTES['s-wedges'] = window.NOTES['s-wedges'].replace('Rev 5 asks us', 'Check-In asks us');
+})();
+// v33:map end

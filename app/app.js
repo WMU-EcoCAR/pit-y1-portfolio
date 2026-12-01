@@ -1789,6 +1789,23 @@
         list.innerHTML = desc + items.map((c, i) => `<div class="ax-row" style="--k:${COLORS[c.status]};--i:${Math.min(i, 10)}">
             <span class="ax-pill">${esc(STATUS[c.status].label)}</span>
             <div class="ax-m"><p>${esc(c.claim)}</p><div class="ax-meta"><span>${esc(c.slide)}</span>${srcLink(c.src)}</div></div></div>`).join('');
+      } else if (tab === 'vetting' && window.VETTING) {
+        // v33: how the evidence was vetted: second checks, how we weigh sources, conflicts, confidence
+        const V = window.VETTING;
+        const mix = {}; SRC_IDS.forEach((id) => { const k = SOURCES[id].kind; mix[k] = (mix[k] || 0) + 1; });
+        const MIXC = { primary: '#22c55e', analyst: '#38bdf8', press: '#a78bfa', survey: '#f59e0b', team: '#94a3b8' };
+        const cites = (ks) => (ks || []).filter((k) => SOURCES[k]).map(citeHtml).join('');
+        list.innerHTML = `<div class="vt33">
+          <h4 class="vt33-h">${esc(V.head)}</h4>
+          <div class="vt33-steps">${V.steps.map((s, i) => `<div class="vt33-s" style="--i:${i}"><b>${esc(s.n)}</b><div><p class="vt33-st">${esc(s.t)} <em>${esc(s.when)}</em></p><p>${esc(s.d)}</p></div></div>`).join('')}</div>
+          <h5>Where our ${SRC_IDS.length} sources come from, and how we weigh each kind</h5>
+          <div class="vt33-mix" role="img" aria-label="${Object.entries(mix).map(([k, n]) => `${KIND[k]}: ${n}`).join(', ')}">${Object.keys(MIXC).filter((k) => mix[k]).map((k) => `<i style="flex:${mix[k]};background:${MIXC[k]}"><span>${mix[k]}</span></i>`).join('')}</div>
+          <div class="vt33-weigh">${V.weigh.map(([k, w, h]) => { const kk = { Primary: 'primary', Analyst: 'analyst', 'Vendor survey': 'survey', Press: 'press', Team: 'team' }[k]; return `<div class="vt33-w"><span class="vt33-k" style="--k:${MIXC[kk]}">${esc(k)} <em>${mix[kk] || 0}</em></span><p><b>${esc(w)}.</b> ${esc(h)}</p></div>`; }).join('')}</div>
+          <h5>Where sources disagree, and what we did</h5>
+          <div class="vt33-cf">${V.conflicts.map(([k, a, b, s]) => `<div class="vt33-c"><b>${esc(k)}</b><p>${esc(a)}${cites(s)}</p><p class="vt33-do"><u>What we did</u> ${esc(b)}</p></div>`).join('')}</div>
+          <h5>Our confidence, chapter by chapter</h5>
+          <div class="vt33-conf">${V.confidence.map(([k, lv, why]) => `<div class="vt33-l lv-${lv.toLowerCase()}"><span>${esc(lv)}</span><p><b>${esc(k)}.</b> ${esc(why)}</p></div>`).join('')}</div>
+        </div>`;
       } else if (tab === 'sources') {
         list.innerHTML = SRC_IDS.map((id, i) => {
           const s = SOURCES[id];
@@ -4998,17 +5015,44 @@
       d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
     }
     d.style.cssText = cv(w.colour);
-    d.innerHTML = `<header><div><small>${esc(w.code)} · ${esc(L.short)} · ${esc(r.lens)}</small><h3 id="rgDlgH">${esc(r.belief)}</h3></div><button type="button" class="tog" data-close>Close</button></header>
+    // v33: the card follows the Rev 7 register columns (B-6.3.1)
+    const srcs = (r.src || []).filter((k) => SOURCES[k]);
+    d.innerHTML = `<header><div><small>${esc(r.id)} · ${esc(w.name)}</small><h3 id="rgDlgH">${esc(r.belief)}</h3>
+        <div class="rg33-meta">${regChip('Type', r.lens)}${regChip('Importance', r.imp || 'High')}${regChip('Confidence', r.conf, 'cf')}${regChip('Direction', r.dir, 'dr')}${regChip('Status', r.status || 'Open')}</div></div><button type="button" class="tog" data-close>Close</button></header>
       <div class="nw-dlg-b">
-        <section class="nw-now"><h5>If it is wrong</h5><p>${esc(r.if_wrong)}</p></section>
-        <section><h5>Evidence so far: ${esc(r.ev.toLowerCase())}</h5><p>${esc(r.evidence)}</p></section>
-        <div class="rg31-tc">
-          <section><h5>To check it, we will</h5><p>${esc(r.test)}</p></section>
-          <section><h5>And measure</h5><p>${esc(r.measure)}</p></section>
-          <section class="ok"><h5>We are right if</h5><p>${esc(r.right)}</p></section>
-          <section class="no"><h5>We drop it if</h5><p>${esc(r.drop)}</p></section>
+        <div class="rg31-tc rg33-pf">
+          <section class="ok"><h5>Pass: we are right if</h5><p>${esc(r.right)}</p></section>
+          <section class="no"><h5>Fail: we drop it if</h5><p>${esc(r.drop)}</p></section>
         </div>
-        <p class="more"><b>Owner</b> ${esc(r.owner || '')} <b>With whom</b> ${esc(r.who)} <b>When</b> ${esc(r.when)} <b>Status</b> ${esc(r.status || 'Open')}</p></div>`;
+        <section><h5>Source and evidence so far <em class="rg33-ev">${esc(r.ev.toLowerCase())}</em></h5><p>${esc(r.evidence)}${srcs.map(citeHtml).join('')}</p></section>
+        <div class="rg31-tc">
+          <section><h5>Test</h5><p>${esc(r.test)}</p></section>
+          <section><h5>We measure</h5><p>${esc(r.measure)}</p></section>
+        </div>
+        <section class="rg33-rv"><h5>Revisit trigger</h5><p>${esc(r.revisit || '')}</p></section>
+        <section class="nw-now"><h5>If it is wrong</h5><p>${esc(r.if_wrong)}</p></section>
+        <p class="more"><b>Owner</b> ${esc(r.owner || '')} <b>With whom</b> ${esc(r.who)} <b>When</b> ${esc(r.when)}</p></div>`;
+    if (!d.open) d.showModal();
+  }
+  // v33: Rev 7 field chips, with the definition as a tooltip
+  const DIR_MARK = { Supports: '▲', Refutes: '▼', Mixed: '◆', 'None yet': '○' };
+  const slug = (t) => String(t || '').toLowerCase().replace(/[^a-z]+/g, '-');
+  function regChip(k, v, kind) {
+    if (!v) return '';
+    const tip = kind === 'cf' ? (REG.conf || {})[v] : kind === 'dr' ? (REG.dirs || {})[v] : '';
+    return `<span class="rg33-ch${kind ? ` ${kind}-${slug(v)}` : ''}"${tip ? ` title="${esc(v)}: ${esc(tip)}"` : ''}><small>${esc(k)}</small>${kind === 'dr' ? `<i aria-hidden="true">${DIR_MARK[v] || ''}</i>` : ''}${esc(v)}</span>`;
+  }
+  function regHistory() {
+    let d = $('#rhDlg');
+    if (!d) {
+      d = document.createElement('dialog'); d.id = 'rhDlg'; d.className = 'nw-dlg n26d rg31-dlg rg33-hd'; d.setAttribute('aria-labelledby', 'rhDlgH');
+      document.body.appendChild(d);
+      d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+    }
+    d.innerHTML = `<header><div><small>Registry history · Studio 1</small><h3 id="rhDlgH">Six beliefs we already dropped or reshaped</h3></div><button type="button" class="tog" data-close>Close</button></header>
+      <div class="nw-dlg-b"><p class="rg33-hl">${esc(REG.historyLine)} Direction for all six: the evidence refuted the belief as first stated.</p>
+      <ol class="rg33-hist">${REG.history.map((h) => `<li class="st-${slug(h.status)}"><div class="rg33-hh"><small>${esc(h.id)} · ${esc(h.lens)} · ${esc(h.when)}</small><b>${esc(h.status)}${h.to ? ` → ${esc(h.to)}` : ''}</b></div>
+        <p class="rg33-hb">${esc(h.belief)}</p><p><u>What we found</u> ${esc(h.saw)}${(h.src || []).filter((k) => SOURCES[k]).map(citeHtml).join('')}</p><p><u>Now</u> ${esc(h.now)}</p>${h.reopen ? `<p class="rg33-ro"><u>Would reopen if</u> ${esc(h.reopen)}</p>` : ''}</li>`).join('')}</ol></div>`;
     if (!d.open) d.showModal();
   }
   V16.push(() => {
@@ -5021,6 +5065,7 @@
         <div class="rg31-a"><b>${n}</b><span>assumptions<em>each ends a wedge if wrong</em></span></div>
         <div class="rg31-m"><span class="rg31-seg" aria-label="${done} of ${n} tested">${REG.rows.map((r, k) => `<i class="${r.status && r.status !== 'Open' ? 'on' : ''}" style="--k:${k}"></i>`).join('')}</span>
           <span class="rg31-l"><b>${done} of ${n}</b> tested so far · the first interviews test the want and pay columns</span></div>
+        ${REG.history ? `<button type="button" class="rg33-hb-btn" id="rgHist"><b>${REG.history.length}</b><span>already dropped or reshaped<em>Studio 1 history ›</em></span></button>` : ''}
         ${EXPORT ? '' : `<a class="rg31-dl" href="${esc(REG.file)}" download>${DL}<span>Full registry<em>spreadsheet (.xlsx)</em></span></a>`}
       </div>
       <div class="rg31-grid" role="table" aria-label="Assumptions that could end each wedge">
@@ -5029,15 +5074,15 @@
         ${codes.map((code, i) => { const w = regWedge(code); return `<div class="rg31-wh" role="rowheader" style="${cv(w.colour)}"><b>${esc(w.code)}</b><span>${esc(w.name)}</span>${REG.owners && REG.owners[code] ? `<em class="rg32-own">Owner · ${esc(REG.owners[code])}</em>` : ''}</div>`
           + REG.lenses.map((L, j) => { const r = regRow(code, L.k); if (!r) return '<div></div>';
             return `<button type="button" class="rg31-c" role="cell" data-rg="${esc(r.id)}" style="${cv(w.colour)};--i:${i * 3 + j}">
-              <span class="rg31-top"><small>${esc(r.id)}</small><em>${esc(r.status || 'Open')}</em></span>
+              <span class="rg31-top"><small>${esc(r.id)}</small>${r.conf ? `<span class="rg33-cf cf-${slug(r.conf)}" title="Confidence: ${esc(r.conf)} (${esc((REG.conf || {})[r.conf] || '')}). Direction: ${esc(r.dir)}"><i aria-hidden="true">${DIR_MARK[r.dir] || ''}</i>${esc(r.conf)}</span>` : ''}<em>${esc(r.status || 'Open')}</em></span>
               <strong>${esc(r.short)}</strong>
               <span class="rg31-drop"><u>Drop if</u> ${esc(r.dropShort)}</span></button>`; }).join(''); }).join('')}
       </div>
-      <p class="rg31-foot">${esc(REG.rule)} Click a cell for its full test card.</p>`;
-    box.addEventListener('click', (e) => { const c = e.target.closest('[data-rg]'); if (c) regCard(c.dataset.rg); });
+      <p class="rg31-foot">${REG.conf ? `<span class="rg33-key"><b>Confidence</b> ${Object.keys(REG.conf).map((k) => `<span class="rg33-cf cf-${slug(k)}">${esc(k)}</span>`).join('')} <b>Evidence so far</b> ${Object.entries(DIR_MARK).map(([k, m]) => `<span class="rg33-dk"><i>${m}</i>${esc(k === 'None yet' ? 'none yet' : k.toLowerCase())}</span>`).join('')}</span>` : ''}${esc(REG.rule)} Click a cell for its full card.</p>`;
+    box.addEventListener('click', (e) => { if (e.target.closest('#rgHist')) { regHistory(); return; } const c = e.target.closest('[data-rg]'); if (c) regCard(c.dataset.rg); });
     hookOn('s-registry', {
       enter() { box.classList.remove('go'); void box.offsetWidth; box.classList.add('go'); },
-      leave() { const d = $('#rgDlg'); if (d && d.open) d.close(); },
+      leave() { ['#rgDlg', '#rhDlg'].forEach((s) => { const d = $(s); if (d && d.open) d.close(); }); },
     });
   });
   // reading view: the same nine rows, grouped by wedge, right after the wedge hypotheses
@@ -5055,15 +5100,150 @@
         <p>Our Hypothesis &amp; Assumptions Registry. For each wedge, the one belief per lens (want, build, pay) that ends it if wrong, with how we test it and the result that would make us drop it. All nine are still open: no interview or prototype test has run yet. ${esc(REG.how)} <a href="${esc(REG.file)}">Full registry (spreadsheet)</a>.</p>
         ${['W1', 'W2', 'W3'].map((code) => { const w = regWedge(code); return `<h3>${esc(w.code)} · ${esc(w.name)}${REG.owners && REG.owners[code] ? ` <small>(owner: ${esc(REG.owners[code])})</small>` : ''}</h3><div class="r-cards c3">${REG.lenses.map((L) => { const r = regRow(code, L.k); if (!r) return '';
           return `<article style="${cv(w.colour)}"><h4>${esc(L.short)} · ${esc(r.lens)} <em>${esc(r.status || 'Open')}</em></h4><p>${esc(r.belief)}</p>
-            <p class="r-dim"><b>Evidence so far (${esc(r.ev.toLowerCase())}):</b> ${esc(r.evidence)}</p>
-            <p><b>Test:</b> ${esc(r.test)}</p><p><b>Right if:</b> ${esc(r.right)}</p><p><b>Drop if:</b> ${esc(r.drop)}</p><p class="r-dim"><b>When:</b> ${esc(r.when)}</p></article>`; }).join('')}</div>`; }).join('')}
-        <p class="r-note">${esc(REG.ruleLong || REG.rule)} Evidence levels: ${Object.entries(REG.strength).map(([k, v]) => `<b>${esc(k.toLowerCase())}</b> = ${esc(v)}`).join('; ')}.</p>`;
+            <p class="r-dim"><b>Importance:</b> ${esc(r.imp || 'High')} · <b>Confidence:</b> ${esc(r.conf || '')} · <b>Direction:</b> ${esc(r.dir || '')}</p>
+            <p class="r-dim"><b>Evidence so far (${esc(r.ev.toLowerCase())}):</b> ${esc(r.evidence)}${(r.src || []).filter((k) => SOURCES[k]).map(citeHtml).join('')}</p>
+            <p><b>Test:</b> ${esc(r.test)}</p><p><b>Pass if:</b> ${esc(r.right)}</p><p><b>Fail (drop) if:</b> ${esc(r.drop)}</p><p class="r-dim"><b>Revisit:</b> ${esc(r.revisit || '')}</p><p class="r-dim"><b>When:</b> ${esc(r.when)}</p></article>`; }).join('')}</div>`; }).join('')}
+        ${REG.history ? `<h3>Studio 1 history: beliefs already dropped or reshaped</h3><p>${esc(REG.historyLine)}</p><div class="r-cards c3">${REG.history.map((h) => `<article><h4>${esc(h.id)} · ${esc(h.status)}${h.to ? ` → ${esc(h.to)}` : ''} <em>${esc(h.when)}</em></h4><p>${esc(h.belief)}</p><p class="r-dim"><b>What we found:</b> ${esc(h.saw)}${(h.src || []).filter((k) => SOURCES[k]).map(citeHtml).join('')}</p><p><b>Now:</b> ${esc(h.now)}</p>${h.reopen ? `<p class="r-dim"><b>Would reopen if:</b> ${esc(h.reopen)}</p>` : ''}</article>`).join('')}</div>` : ''}
+        <p class="r-note">${esc(REG.ruleLong || REG.rule)} ${esc(REG.rev || '')} ${REG.importance ? esc(REG.importance) : ''} Confidence: ${Object.entries(REG.conf || {}).map(([k, v]) => `<b>${esc(k)}</b> = ${esc(v)}`).join('; ')}. Evidence levels: ${Object.entries(REG.strength).map(([k, v]) => `<b>${esc(k.toLowerCase())}</b> = ${esc(v)}`).join('; ')}.</p>`;
       after.after(s);
       const a = $('.r-toc a[data-r="r-wedges"]', root);
       if (a && !$('.r-toc a[data-r="r-registry"]', root)) a.insertAdjacentHTML('afterend', '<a href="#r-registry" data-r="r-registry">Registry</a>');
     };
   }
   /* v31:registry end */
+  /* v33:society start */
+  // Innovation in society: who is helped (a band with the cited headline), then five cards that
+  // name who could be harmed, the wedges and layer each ties to, the cited fact, and the guardrail.
+  V16.push(() => {
+    const so = $('#soBody');
+    if (!so || !SOCIETY.helped) return;
+    const icons = {};
+    $$('.so16-c', so).forEach((c) => { const h = $('h4', c), s = $('.so16-i', c); if (h && s) icons[h.textContent.trim()] = s.innerHTML; });
+    const H = SOCIETY.helped, F = SOCIETY.foot || {};
+    const wc = (codes) => codes.map((code) => { const w = WEDGES.list.find((x) => x.code === code); return w ? `<i class="so33-w" style="${cv(w.colour)}">${esc(code)}</i>` : ''; }).join('');
+    so.className = 'so16 so33';
+    so.innerHTML = `<div class="so33-help">
+        <div class="so33-big"><b>${esc(H.big)}</b><span>${esc(H.unit)}</span></div>
+        <div class="so33-ht"><h4>${esc(H.head)}</h4><p>${rich(H.body)}</p></div>
+        <ul class="so33-also">${H.also.map(([who, what, w]) => `<li>${wc([w])}<span><b>${esc(who)}</b><em>${esc(what)}</em></span></li>`).join('')}</ul></div>
+      <div class="so16-row">${SOCIETY.cards.map((c, k) => `<article class="so16-c so33-c" style="--i:${k}">
+          <header><span class="so16-i">${icons[c.k] || ''}</span><h4>${esc(c.k)}</h4><span class="so33-tie" title="Ties to ${esc(c.ties.join(' and '))}, ${esc(c.layer)} layer">${wc(c.ties)}</span></header>
+          <div class="so16-r"><small>Who could be harmed <span class="so33-ly">· ${esc(c.layer)}</span></small><p class="so33-hm">${esc(c.harm)}</p><p class="so33-ev">${rich(c.ev)}</p></div>
+          <i class="so16-ar" aria-hidden="true"></i>
+          <div class="so16-g"><small>What we do</small><p>${esc(c.act)}</p></div></article>`).join('')}</div>
+      <p class="so16-foot">${F.open ? `<span><b class="op">Still open:</b> ${esc(F.open)}</span>` : ''}<span class="so33-pub">Public sources only; no automaker data.</span></p>`;
+    const sec = $('#s-society');
+    if (sec) {
+      $('.title', sec).textContent = 'Who our work helps, who it could harm, and our guardrails';
+      $('.sub', sec).textContent = 'Each card names who could be harmed, the wedge it ties to, the cited evidence and our guardrail';
+    }
+  });
+  /* v33:society end */
+  /* v33:pipeline start */
+  // Who we will interview, in Rev 7's pipeline terms: the tracker shows the commitment ladder,
+  // a Tracker view lists the Studio 2 pipeline columns, and the interview guide and pipeline
+  // spreadsheet are downloads.
+  V16.push(() => {
+    const box = $('#plBody');
+    if (!box || !PIPELINE.ladder) return;
+    const P = PIPELINE, F = P.found, rows = P.rows;
+    const t = $('.pr-track', box);
+    if (t) {
+      const m = $('.pt-m', t);
+      if (m) m.innerHTML = `<span class="pt33-lad" aria-label="Commitment ladder">${P.ladder.map(([k, d], i) => `<span class="pt33-st${P.ladderNow[k] ? ' on' : ''}" title="${esc(k)}: ${esc(d)}" style="--i:${i}"><b>${P.ladderNow[k] || 0}</b>${esc(k)}</span>`).join('<i aria-hidden="true">›</i>')}</span>
+        <span class="pt-l"><b>${F.personas} of ${F.of}</b> written personas matched to real people · the 7th is a draft · nobody contacted yet</span>`;
+      const a = $('.pt-a span', t); if (a) a.textContent = 'real people found';
+    }
+    const strip = $('.pr-strip', box);
+    if (strip && !EXPORT) {
+      const rb = $('#prRules', strip);
+      if (rb) rb.insertAdjacentHTML('beforebegin', '<button type="button" class="tog pr33-v" id="prView" aria-pressed="false">Tracker view</button>');
+      // the outreach-rules dialog also links the full interview guide
+      if (rb) rb.addEventListener('click', () => setTimeout(() => {
+        const d = $('#poDlg'), g = d && $('.pr-dg', d);
+        if (g && !$('.pr33-gl', d)) g.insertAdjacentHTML('afterend', `<p class="pr33-gl">The full question script, one kill-test question per wedge plus the pay questions, is in our <a href="${esc(P.guide)}" target="_blank" rel="noopener">interview guide (PDF)</a>.</p>`);
+      }, 0));
+    }
+    const tbl = document.createElement('div');
+    tbl.className = 'pr33-tbl'; tbl.setAttribute('aria-hidden', 'true');
+    tbl.innerHTML = `<div class="pr33-top"><b>Studio 2 pipeline tracker</b><span>Rev 7 columns; names stay private</span>${EXPORT ? '' : `<a class="tog" href="${esc(P.guide)}" target="_blank" rel="noopener">Interview guide (PDF)</a><a class="tog" href="${esc(P.file)}" download>Pipeline (.xlsx)</a>`}</div><table><thead><tr><th>#</th><th>Persona and company</th><th>Role type</th><th>Sourcing</th><th>Stage</th><th>People found</th><th>Next action</th></tr></thead>
+      <tbody>${rows.map((r, i) => `<tr><td class="n">${i + 1}</td><td><b>${esc(r.role)}</b> <span>${esc(r.at)}</span></td><td><b class="pr33-b">${esc(r.buyer || '')}</b><span>${esc(r.buyerWhy || '')}</span></td><td>${esc(r.src || r.kind)}</td><td><em class="pr33-stg">${esc(r.stage || 'Target')}</em></td><td class="n">${r.found || 0}</td><td>${esc(r.step || r.next || '')}</td></tr>`).join('')}</tbody></table>
+      <p>${esc(P.roles)} Last touch is empty for every row: nobody has been contacted yet. Names stay in our private tracker.</p>`;
+    box.appendChild(tbl);
+    const vb = $('#prView', box);
+    if (vb) vb.addEventListener('click', () => {
+      const on = !box.classList.contains('pr33-on');
+      box.classList.toggle('pr33-on', on); vb.setAttribute('aria-pressed', String(on)); vb.textContent = on ? 'Road view' : 'Tracker view';
+      tbl.setAttribute('aria-hidden', String(!on));
+    });
+    hookOn('s-pipeline', { leave() { box.classList.remove('pr33-on'); if (vb) { vb.setAttribute('aria-pressed', 'false'); vb.textContent = 'Tracker view'; } tbl.setAttribute('aria-hidden', 'true'); } });
+  });
+  /* v33:pipeline end */
+  /* v33:reader start */
+  // Reading version: society with the helped band and cited cards, the pipeline in Rev 7
+  // columns, and the vetting record under the evidence audit.
+  {
+    const show0 = reader.show;
+    reader.show = function () {
+      show0.call(this);
+      const root = $('#reader');
+      if (!root || root.dataset.v33) return;
+      root.dataset.v33 = '1';
+      const soc = $('#r-society', root);
+      if (soc && SOCIETY.helped) {
+        const H = SOCIETY.helped;
+        const h2 = $('h2', soc); if (h2) h2.textContent = 'Who our work helps, who it could harm, and our guardrails';
+        $$('.r-scroll, .r-note', soc).forEach((e) => e.remove());
+        soc.insertAdjacentHTML('beforeend', `<p><b>${esc(H.head)}.</b> ${rich(H.bodyLong || H.body)} Also helped: ${H.also.map(([who, what, w]) => `${esc(who)} (${esc(w)}): ${esc(what)}`).join('; ')}.</p>
+          <div class="r-scroll"><table class="r-table"><thead><tr><th></th><th>Ties to</th><th>Who could be harmed, and the evidence</th><th>What we do</th></tr></thead><tbody>${SOCIETY.cards.map((c) => `<tr><td><b>${esc(c.k)}</b></td><td>${esc(c.ties.join(', '))} · ${esc(c.layer)}</td><td>${esc(c.harm)}. ${rich(c.evLong || c.ev)}</td><td>${esc(c.actLong || c.act)}</td></tr>`).join('')}</tbody></table></div>
+          <p class="r-note"><b>Across all five:</b> ${esc((SOCIETY.foot || {}).all || '')} <b>Still open:</b> ${esc((SOCIETY.foot || {}).open || '')}</p>`);
+      }
+      const pl = $('#r-pipeline', root);
+      if (pl && PIPELINE.ladder) {
+        const sc = $('.r-scroll', pl);
+        if (sc) sc.innerHTML = `<table class="r-table"><thead><tr><th class="n">#</th><th>Persona and company</th><th>Role type</th><th>Sourcing</th><th>Stage</th><th class="n">Found</th><th>Next action</th><th class="n">Wedges</th></tr></thead><tbody>${PIPELINE.rows.map((r, i) => `<tr><td class="n">${i + 1}</td><td><b>${esc(r.p)}</b> ${esc(r.who)}</td><td>${esc(r.buyer || '')}</td><td>${esc(r.src || r.kind)}</td><td>${esc(r.stage || 'Target')}</td><td class="n">${r.found || 0}</td><td>${esc(r.step || r.next || '')}</td><td class="n">${esc(r.w)}</td></tr>`).join('')}</tbody></table>`;
+        const nt = $('.r-note', pl);
+        if (nt) nt.insertAdjacentHTML('beforebegin', `<p><b>Commitment ladder:</b> ${PIPELINE.ladder.map(([k, d]) => `${esc(k)} ${PIPELINE.ladderNow[k] || 0}`).join(' → ')}. ${esc(PIPELINE.roles)} <a href="${esc(PIPELINE.guide)}">Interview guide (PDF)</a> · <a href="${esc(PIPELINE.file)}">Pipeline spreadsheet</a>.</p>`);
+      }
+      const au = $('#r-audit', root);
+      if (au && window.VETTING) {
+        const V = window.VETTING;
+        const cites = (ks) => (ks || []).filter((k) => SOURCES[k]).map(citeHtml).join('');
+        const first = $('h3', au) || null;
+        const html = `<h3>${esc(V.head)}</h3><ul>${V.steps.map((s) => `<li><b>${esc(s.n)} ${esc(s.t)}</b> (${esc(s.when)}). ${esc(s.d)}</li>`).join('')}</ul>
+          <h3>How we weigh each kind of source</h3><ul>${V.weigh.map(([k, w, h]) => `<li><b>${esc(k)}</b> (${esc(w)}): ${esc(h)}</li>`).join('')}</ul>
+          <h3>Where sources disagree, and what we did</h3><ul>${V.conflicts.map(([k, a, b, s]) => `<li><b>${esc(k)}.</b> ${esc(a)}${cites(s)} <i>What we did:</i> ${esc(b)}</li>`).join('')}</ul>
+          <h3>Our confidence, chapter by chapter</h3><ul>${V.confidence.map(([k, lv, why]) => `<li><b>${esc(k)}: ${esc(lv)}.</b> ${esc(why)}</li>`).join('')}</ul>`;
+        if (first) first.insertAdjacentHTML('beforebegin', html); else au.insertAdjacentHTML('beforeend', html);
+      }
+      hydrateCites(root);
+    };
+  }
+  /* v33:reader end */
+  /* v33:phone start */
+  // On a phone the slides shrink until the text is hard to read (team phone check, Nov). If the
+  // slide view is chosen on a small screen, offer the reading version instead.
+  {
+    const small = () => Math.min(innerWidth / STAGE_W, innerHeight / STAGE_H) < 0.5;
+    let dismissed = false;
+    const check = () => {
+      if (EXPORT || dismissed || mode.is('read') || !small()) { const o = $('#ph33'); if (o) o.remove(); return; }
+      if ($('#ph33')) return;
+      const t = document.createElement('div');
+      t.id = 'ph33'; t.className = 'ph33'; t.setAttribute('role', 'status');
+      t.innerHTML = '<p>The slides are sized for a laptop or larger screen. On a phone, the reading version is easier to follow.</p><div><button type="button" class="tog" data-ph="read">Switch to reading</button><button type="button" class="tog" data-ph="keep">Keep slides</button></div>';
+      t.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-ph]'); if (!b) return;
+        if (b.dataset.ph === 'read') mode.set('read', true);
+        dismissed = true; t.remove();
+      });
+      document.body.appendChild(t);
+    };
+    $('#btnMode').addEventListener('click', () => setTimeout(check, 50));
+    addEventListener('resize', () => setTimeout(check, 100));
+    setTimeout(check, 600);
+  }
+  /* v33:phone end */
   // v16-modules-end
 
   // ------------------------------------------------------------------ INIT
