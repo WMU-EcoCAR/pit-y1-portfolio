@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SDV Studio 1 Portfolio</title>
 <meta name="description" content="Where an engineering team can win in the software-defined vehicle market: an audited, interactive map of the SDV ecosystem and value chain, from eight layers to three candidate wedges, and how our thinking changed along the way.">
-<meta name="theme-color" content="#060a18">
+<meta name="theme-color" content="#111113">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Where an engineering team can win in the software-defined vehicle market">
 <meta property="og:description" content="Studio 1 business portfolio: ecosystem and value chain map, business model canvases for dSPACE and Applied Intuition, audited public sources, and three candidate wedges to test with real engineers in Studio 2.">
@@ -43,6 +43,7 @@
   </button>
   <div class="chrome-right">
     <span class="now" id="nowTitle"></span>
+    <button class="guide-btn" id="btnGuide" type="button" title="A 20-second guide to this portfolio"><b aria-hidden="true">?</b>How to navigate</button>
     <button class="ver" id="verPill" title="Open the evidence audit"><span id="verText">Evidence audit</span></button>
     <button class="mode-btn" id="btnMode" aria-pressed="false" title="Switch between reading and presentation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7v14H4zm9 0h7v14h-7zM6 8v2h3V8zm0 4v2h3v-2zm9-4v2h3V8zm0 4v2h3v-2z"/></svg><span id="modeLabel">Read</span></button>
     <button class="icon-btn" id="btnFind" aria-label="Find a company (/)" title="Find a company (/)">
@@ -66,7 +67,7 @@
     <div class="stage">
       <canvas id="coverCanvas" class="cover-canvas"></canvas>
       <div class="cover-copy">
-        <div class="kicker rv" id="coverKicker">EcoCAR Innovation Challenge · Product Innovation Track · Check-In 1</div>
+        <div class="kicker rv" id="coverKicker">EcoCAR Innovation Challenge · Product Innovation Track · Check-In 1 and Studio 1</div>
         <div class="team-line rv" id="teamLine" hidden></div>
         <h1 class="cover-title rv" style="--d:1">Where an engineering team can <span class="grad">win</span> in the software&#8209;defined vehicle market</h1>
         <p class="cover-sub rv" style="--d:2" id="coverSub"></p>
@@ -77,6 +78,7 @@
         </div>
         <div class="cover-cta rv" style="--d:4">
           <button class="cta" data-goid="s-exec">Start <span class="arrow">→</span></button>
+          <a class="cta-ghost cover-read" href="?mode=read"><span>Grading? Open <b>Read</b>: every detail and source on one page</span></a>
           </div>
         <p class="cover-hint rv" style="--d:5" id="coverAsOf"></p>
       </div>
@@ -87,7 +89,7 @@
     <div class="stage ex" id="ex">
       <div class="head">
         <div class="kicker rv">Executive summary</div>
-        <h2 class="title rv" style="--d:1">Our opening is the evidence work every OEM must finish before launch</h2>
+        <h2 class="title rv" style="--d:1">Our opening: the evidence every automaker needs before launch</h2>
         <p class="sub rv" style="--d:2">Our answer on one page. Every slide after this one is the evidence behind it.</p>
       </div>
       <div class="x16-body">
@@ -116,7 +118,7 @@
     <div class="stage">
       <div class="head">
         <div class="kicker rv">Why the market is changing</div>
-        <h2 class="title rv" style="--d:1">Software grows 4.5× faster than cars and keeps paying after the sale</h2>
+        <h2 class="title rv" style="--d:1">Software grows 4.5% a year, cars about 1%, and it pays after the sale</h2>
         <p class="sub rv" style="--d:2">Four reasons automakers are moving to software-defined vehicles (SDVs)</p>
       </div>
 
@@ -140,13 +142,13 @@
         <div class="wf tilt rv" style="--d:4; --c:var(--Lfive-m)" role="button" tabindex="0" aria-pressed="false" aria-label="Recurring revenue: show the detail">
           <div class="wf-in">
             <div class="wf-f">
-              <div class="wf-top"><span class="wf-k">Recurring revenue</span><span class="wf-hint" aria-hidden="true">↻</span></div>
+              <div class="wf-top"><span class="wf-k">Recurring revenue</span><span class="wf-hint" aria-hidden="true">Details ›</span></div>
               <svg class="wf-vis v-rev" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring" cx="60" cy="60" r="44"/><path class="arc" d="M60 16 A44 44 0 1 1 18 72"/><path class="tip" d="M14 64 L18 76 L28 68"/><g class="orb"><circle cx="60" cy="16" r="7"/><circle cx="98" cy="82" r="5"/><circle cx="22" cy="82" r="4"/></g><text x="60" y="70" text-anchor="middle">$</text></svg>
               <div class="wf-num"><span data-count="3.1" data-prefix="$" data-suffix="B" data-dec="1">$3.1B</span></div>
               <p class="wf-cap">OnStar revenue GM expects in 2026</p>
             </div>
             <div class="wf-b">
-              <div class="wf-top"><span class="wf-k">Recurring revenue</span><span class="wf-hint" aria-hidden="true">↺</span></div>
+              <div class="wf-top"><span class="wf-k">Recurring revenue</span><span class="wf-hint" aria-hidden="true">‹ Back</span></div>
               <p>GM guides about <b>$3.1B</b> of OnStar revenue for 2026<sup class="cite" data-s="gm-q1"></sup> and targets <b>~70% gross margins</b> on OnStar and Super Cruise<sup class="cite" data-s="gm-q3l"></sup>.</p>
               <p class="wf-so"><b>So what:</b> software keeps earning long after the car is sold.</p>
             </div>
@@ -155,13 +157,13 @@
         <div class="wf tilt rv" style="--d:5; --c:var(--Lone-m)" role="button" tabindex="0" aria-pressed="false" aria-label="Cheaper hardware: show the detail">
           <div class="wf-in">
             <div class="wf-f">
-              <div class="wf-top"><span class="wf-k">Cheaper hardware</span><span class="wf-hint" aria-hidden="true">↻</span></div>
+              <div class="wf-top"><span class="wf-k">Cheaper hardware</span><span class="wf-hint" aria-hidden="true">Details ›</span></div>
               <div class="wf-vis v-ecu" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="x"></i><i class="x"></i><i class="x"></i><i class="x"></i><i class="x"></i><i class="x"></i><i class="x"></i><i class="x"></i><i class="x"></i><i class="x"></i></div>
               <div class="wf-num"><span>17</span><span class="wf-arr">→</span><span>7</span></div>
               <p class="wf-cap">controllers in Rivian’s second-gen R1</p>
             </div>
             <div class="wf-b">
-              <div class="wf-top"><span class="wf-k">Cheaper hardware</span><span class="wf-hint" aria-hidden="true">↺</span></div>
+              <div class="wf-top"><span class="wf-k">Cheaper hardware</span><span class="wf-hint" aria-hidden="true">‹ Back</span></div>
               <p>Rivian’s Gen 2 R1 cut its electronic control units (ECUs) from <b>17 to 7</b><sup class="cite" data-s="rivian"></sup>.</p>
               <p class="wf-so"><b>So what:</b> fewer boxes and less wiring, with features moved into software on a few central computers.</p>
             </div>
@@ -170,13 +172,13 @@
         <div class="wf tilt rv" style="--d:6; --c:var(--Lfour-m)" role="button" tabindex="0" aria-pressed="false" aria-label="Cheaper recalls: show the detail">
           <div class="wf-in">
             <div class="wf-f">
-              <div class="wf-top"><span class="wf-k">Cheaper recalls</span><span class="wf-hint" aria-hidden="true">↻</span></div>
+              <div class="wf-top"><span class="wf-k">Cheaper recalls</span><span class="wf-hint" aria-hidden="true">Details ›</span></div>
               <svg class="wf-vis v-ota" viewBox="0 0 120 120" aria-hidden="true"><circle class="w w1" cx="60" cy="60" r="20"/><circle class="w w2" cx="60" cy="60" r="20"/><circle class="w w3" cx="60" cy="60" r="20"/><path class="cl" d="M38 70 a14 14 0 0 1 4-27 a19 19 0 0 1 36-2 a13 13 0 0 1 4 29 z"/><path class="dn" d="M60 46 V66 M52 59 L60 67 L68 59"/></svg>
               <div class="wf-num"><span data-count="29.3" data-suffix="M" data-dec="1">29.3M</span></div>
-              <p class="wf-cap">US vehicles recalled in 2025</p>
+              <p class="wf-cap">US vehicles recalled in 2025; over-the-air fixes skip the dealer</p>
             </div>
             <div class="wf-b">
-              <div class="wf-top"><span class="wf-k">Cheaper recalls</span><span class="wf-hint" aria-hidden="true">↺</span></div>
+              <div class="wf-top"><span class="wf-k">Cheaper recalls</span><span class="wf-hint" aria-hidden="true">‹ Back</span></div>
               <p><b>891</b> US vehicle recalls covered 29.3M vehicles in 2025<sup class="cite" data-s="nhtsa"></sup>. Over-the-air fixes could save US automakers <b>$1.5B by 2028</b> (a 2023 forecast)<sup class="cite" data-s="abi"></sup>.</p>
               <p class="wf-so"><b>So what:</b> a software fix sent over the air skips the dealer visit.</p>
             </div>
@@ -185,20 +187,20 @@
         <div class="wf tilt rv" style="--d:7; --c:var(--Lthree-m)" role="button" tabindex="0" aria-pressed="false" aria-label="Faster development: show the detail">
           <div class="wf-in">
             <div class="wf-f">
-              <div class="wf-top"><span class="wf-k">Faster development</span><span class="wf-hint" aria-hidden="true">↻</span></div>
+              <div class="wf-top"><span class="wf-k">Faster development</span><span class="wf-hint" aria-hidden="true">Details ›</span></div>
               <div class="wf-vis v-race" aria-hidden="true"><span><small>Western norm</small><i class="b1"></i></span><span><small>Chinese rivals</small><i class="b2"></i></span></div>
               <div class="wf-num"><span>18–24</span><small>months</small></div>
-              <p class="wf-cap">Chinese cycles: about half the Western norm</p>
+              <p class="wf-cap">Chinese rivals’ target cycle, about half the Western norm</p>
             </div>
             <div class="wf-b">
-              <div class="wf-top"><span class="wf-k">Faster development</span><span class="wf-hint" aria-hidden="true">↺</span></div>
+              <div class="wf-top"><span class="wf-k">Faster development</span><span class="wf-hint" aria-hidden="true">‹ Back</span></div>
               <p>Chinese rivals target development cycles of <b>18 to 24 months</b>, about half the Western norm<sup class="cite" data-s="spg-china"></sup>.</p>
               <p class="wf-so"><b>So what:</b> faster rivals push every automaker to build and test software faster.</p>
             </div>
           </div>
         </div>
       </div>
-      <p class="wf-tip rv" style="--d:8">Click any card for the detail and its source</p>
+      <p class="wf-tip rv" style="--d:8"><b>Click any card</b> for the detail and its source</p>
       <div id="ecus" hidden></div>
     </div>
   </section>
@@ -247,8 +249,8 @@
     <div class="stage vc" id="vc">
       <div class="head">
         <div class="kicker rv">Value chain map</div>
-        <h2 class="title rv" style="--d:1">Value sits in crowded layers</h2>
-        <p class="sub rv" style="--d:2">Integration and validation (V&amp;V) is still fragmented, with no clear leader</p>
+        <h2 class="title rv" style="--d:1">Value sits in crowded layers; V&amp;V for AI parts has no clear leader</h2>
+        <p class="sub rv" style="--d:2">Our team rating: leaders own HIL and simulation tools; evidence for AI parts and re-testing after model updates is still open</p>
       </div>
       <div class="vc-tools rv" style="--d:3">
         <span class="bar-k">Lens</span>
@@ -462,8 +464,8 @@
     <div class="stage">
       <div class="head">
         <div class="kicker rv">Value capture</div>
-        <h2 class="title rv" style="--d:1">The biggest pools are crowded; validation is the fastest-growing segment</h2>
-        <p class="sub rv" style="--d:2">McKinsey’s four biggest pools all sit in layers we rate crowded. Our wedges sit in McKinsey’s fastest-growing segment: integration and V&amp;V.</p>
+        <h2 class="title rv" style="--d:1">The biggest pools are crowded; validation grows at 2.5× the market’s pace</h2>
+        <p class="sub rv" style="--d:2">McKinsey’s four biggest pools, including fast-growing ADAS software, all sit in layers we rate crowded. Our wedges sit in integration and V&amp;V services: 11.4% a year against 4.5% for the market.</p>
       </div>
       <div class="gw" id="gw">
         <div class="gw-chart rv" style="--d:3">
@@ -495,7 +497,7 @@
       <div class="head">
         <div class="kicker rv">How we narrowed</div>
         <h2 class="title rv" style="--d:1">Two ideas survived the company check; W3 came after</h2>
-        <p class="sub rv" style="--d:2" id="nwSub">Seven open pockets from our value chain map, screened for team fit, then checked against three real companies</p>
+        <p class="sub rv" style="--d:2" id="nwSub">Seven open pockets from our value chain map, screened for team fit, then checked against real companies</p>
       </div>
       <div class="nw-band" id="nwBand"></div>
       <div class="nw-flow" id="nwFlow">
@@ -540,9 +542,20 @@
       <div class="head">
         <div class="kicker rv">Hypothesis &amp; assumptions registry</div>
         <h2 class="title rv" style="--d:1">Nine assumptions could each end a wedge, and each has a kill test</h2>
-        <p class="sub rv" style="--d:2">For each wedge, the one belief per lens that kills it if wrong. We test desirability first. All nine are still open.</p>
+        <p class="sub rv" style="--d:2">For each wedge, the three beliefs that would end it if wrong. All nine are still open.</p>
       </div>
       <div class="rg31 rv" style="--d:3" id="rgBody"></div>
+    </div>
+  </section>
+
+  <section class="slide" data-ch="next" data-title="What we heard" id="s-heard">
+    <div class="stage">
+      <div class="head">
+        <div class="kicker rv">Exploratory interviews</div>
+        <h2 class="title rv" style="--d:1">Two interviews: integration delays releases; neither uses AI to test</h2>
+        <p class="sub rv" style="--d:2">Two program managers outside our target roles, from our own network; paraphrased until both agree to be quoted.</p>
+      </div>
+      <div class="iv35 rv" style="--d:3" id="hdBody"></div>
     </div>
   </section>
 
@@ -550,10 +563,21 @@
     <div class="stage">
       <div class="head">
         <div class="kicker rv">Personas and outreach</div>
-        <h2 class="title rv" style="--d:1">Seven personas to interview first, starting with our sponsor contacts</h2>
+        <h2 class="title rv" style="--d:1">Seven personas to interview first, most through our own outreach</h2>
         <p class="sub rv" style="--d:2">Fictional archetypes of real jobs, in the order we will contact them. Click a card to see what we will ask.</p>
       </div>
       <div class="x-panel pl-panel rv" style="--d:3" id="plBody"></div>
+    </div>
+  </section>
+
+  <section class="slide" data-ch="next" data-title="Spring outreach plan" id="s-plan">
+    <div class="stage">
+      <div class="head">
+        <div class="kicker rv">Spring outreach plan</div>
+        <h2 class="title rv" style="--d:1">How we get from 12 names to 10 interviews next semester</h2>
+        <p class="sub rv" style="--d:2" id="opSub">Three waves of outreach: people we know, people we find, and people they refer us to</p>
+      </div>
+      <div class="op34 rv" style="--d:3" id="opBody"></div>
     </div>
   </section>
 
@@ -673,6 +697,7 @@
         <div class="ax-split" id="fcSplit"></div>
         <div class="ax-filters" id="fcFilters" aria-label="Filter claims by status"></div>
         <a class="ax-report" href="downloads/fact-check-report.html" target="_blank" rel="noopener">Full audit report ↗</a>
+        <p class="ax-note"><b>Corrected</b> means we fixed our wording, figure or credit to match the source. The business model canvases keep their own source lists, outside these 43 claims.</p>
       </aside>
       <div class="ax-main rv" style="--d:4">
         <div class="ax-tabs seg-ctl" id="fcTabs" role="tablist" aria-label="Audit views">
@@ -693,11 +718,12 @@
 <div class="reader" id="reader" hidden></div>
 
 <!-- ============================================================ BOTTOM DOCK -->
-<nav class="dock" aria-label="Slide navigation">
-  <button class="icon-btn" id="prev" aria-label="Previous slide"><svg viewBox="0 0 24 24"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg></button>
+<div class="tip39" id="tip39" role="note" aria-live="polite" hidden></div>
+<nav class="dock dk39" aria-label="Slide navigation">
+  <button class="dk-btn" id="prev" aria-label="Previous slide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg><span>Back</span></button>
   <div class="segs" id="segs"></div>
-  <button class="icon-btn" id="next" aria-label="Next slide"><svg viewBox="0 0 24 24"><path d="M8.6 16.6 10 18l6-6-6-6-1.4 1.4 4.6 4.6z"/></svg></button>
   <span class="count" id="count"></span>
+  <button class="dk-btn dk-next" id="next" aria-label="Next slide"><span class="dk-nl"><small>Next</small><b id="nextT"></b></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 16.6 10 18l6-6-6-6-1.4 1.4 4.6 4.6z"/></svg></button>
 </nav>
 
 <!-- ============================================================ OVERLAYS -->

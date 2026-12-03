@@ -190,7 +190,7 @@
   // --sw (stage width), --k (how much the 1480 content width grew) and --dx (half the growth).
   const STAGE_W_MAX = 2240, SIDE = 20;
   function fit() {
-    const top = EXPORT ? 0 : 52, bot = EXPORT ? 0 : 66; // v12: room for the dock, which now stays visible
+    const top = EXPORT ? 0 : 52, bot = EXPORT ? 0 : (innerWidth >= 2200 && innerHeight >= 1000 ? 146 : 108); // v12: room for the dock; v39: and the tip bar above it
     const vw = innerWidth, vh = innerHeight;
     const availH = Math.max(200, vh - top - bot);
     scale = Math.min(vw / STAGE_W, availH / STAGE_H);
@@ -214,7 +214,7 @@
   }
 
   // ------------------------------------------------------------------ COUNT-UP
-  function countUp(el, delay = 450) {
+  function countUp(el, delay = 135) {
     cancelAnimationFrame(el._raf);
     clearTimeout(el._to);
     const to = parseFloat(el.dataset.count), dec = +(el.dataset.dec || 0);
@@ -222,7 +222,7 @@
     if (REDUCE) { el.textContent = pre + to.toFixed(dec) + suf; return; }
     el.textContent = pre + (0).toFixed(dec) + suf;
     el._to = setTimeout(() => {
-      const t0 = performance.now(), dur = 1600;
+      const t0 = performance.now(), dur = 720;
       const step = (t) => {
         const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 4);
         el.textContent = pre + (to * e).toFixed(dec) + suf;
@@ -283,7 +283,7 @@
       for (const s of stars) {
         s.x -= s.v; if (s.x < 0) s.x = stageW;
         ctx.globalAlpha = 0.25 + 0.35 * Math.sin(time * 1.4 + s.p) ** 2;
-        ctx.fillStyle = '#c7d2fe';
+        ctx.fillStyle = '#c6d4f9';
         ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill();
       }
       ctx.globalAlpha = 1;
@@ -298,7 +298,7 @@
         ctx.translate(cx, cy); ctx.rotate(tilt);
         ctx.beginPath(); ctx.ellipse(0, 0, r, r * squash, 0, 0, 6.283);
         ctx.setLineDash([2, 9]); ctx.lineDashOffset = -time * (10 + i * 4);
-        ctx.strokeStyle = `rgba(165,180,252,${0.42 - i * 0.07})`; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.strokeStyle = `rgba(161,184,244,${0.42 - i * 0.07})`; ctx.lineWidth = 1.5; ctx.stroke();
         ctx.restore();
       });
       const pos = bodies.map((b) => {
@@ -318,11 +318,11 @@
         g.addColorStop(0, c.l); g.addColorStop(0.25, c.m + 'aa'); g.addColorStop(1, c.m + '00');
         ctx.globalAlpha = 0.5 + depth * 0.5;
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r * 4, 0, 6.283); ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.55, 0, 6.283); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.55, 0, 6.283); ctx.fill();
         // v15: only the V&V body is labelled (it is our story), so no label can sit on the hub
         if (b.l.id === 8 && depth > 0.2) {
           ctx.globalAlpha = Math.min(1, (depth - 0.2) * 2.2);
-          ctx.font = '700 17px Inter, sans-serif'; ctx.fillStyle = '#f5d0fe';
+          ctx.font = '700 17px Inter, sans-serif'; ctx.fillStyle = '#f9cee5';
           const lab = 'Integration & V&V · our focus', tw = ctx.measureText(lab).width;
           // flip the label to the left of the body when it would run off the stage
           if (p.x + r + 10 + tw > stageW - 24) ctx.fillText(lab, p.x - r - 10 - tw, p.y + 6); else ctx.fillText(lab, p.x + r + 10, p.y + 6);
@@ -337,16 +337,16 @@
       pos.filter((o) => o.p.z < 0).forEach(drawBody);
       const pulse = 1 + Math.sin(time * 1.6) * 0.06;
       let g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 170 * pulse);
-      g.addColorStop(0, 'rgba(99,102,241,.55)'); g.addColorStop(0.4, 'rgba(59,130,246,.18)'); g.addColorStop(1, 'rgba(59,130,246,0)');
+      g.addColorStop(0, 'rgba(84,114,228,.55)'); g.addColorStop(0.4, 'rgba(59,158,255,.18)'); g.addColorStop(1, 'rgba(59,158,255,0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, 170 * pulse, 0, 6.283); ctx.fill();
       g = ctx.createRadialGradient(cx - 20, cy - 24, 4, cx, cy, 66);
-      g.addColorStop(0, '#3b5bdb'); g.addColorStop(1, '#0b1533');
+      g.addColorStop(0, '#0f78df'); g.addColorStop(1, '#191a1c');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, 64, 0, 6.283); ctx.fill();
-      ctx.strokeStyle = 'rgba(165,180,252,.6)'; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.save(); ctx.translate(cx - 30, cy - 34); ctx.scale(2.5, 2.5); ctx.fillStyle = '#fff'; ctx.fill(carPath); ctx.restore();
+      ctx.strokeStyle = 'rgba(161,184,244,.6)'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.save(); ctx.translate(cx - 30, cy - 34); ctx.scale(2.5, 2.5); ctx.fillStyle = '#ffffff'; ctx.fill(carPath); ctx.restore();
       pos.filter((o) => o.p.z >= 0).forEach(drawBody);
       // the hub label is drawn last, below the circle, so no orbiting body can cover it
-      ctx.globalAlpha = 1; ctx.font = '700 15px Inter, sans-serif'; ctx.fillStyle = '#c7d2fe'; ctx.textAlign = 'center';
+      ctx.globalAlpha = 1; ctx.font = '700 15px Inter, sans-serif'; ctx.fillStyle = '#c6d4f9'; ctx.textAlign = 'center';
       ctx.fillText('THE AUTOMAKER (OEM)', cx, cy + 92); ctx.textAlign = 'left';
     }
     function loop(t) {
@@ -433,13 +433,13 @@
         m.appendChild(svgEl('path', { d: 'M0,0 L10,5 L0,10 z', fill: color }));
         defs.appendChild(m);
       };
-      mk('ah-goods', '#8091ab'); mk('ah-shift', '#f97316'); mk('ah-data', '#a78bfa'); mk('ah-rules', '#64748b');
+      mk('ah-goods', '#9a9ea5'); mk('ah-shift', '#ff801f'); mk('ah-data', '#9c8fe4'); mk('ah-rules', '#777b84');
       const clip = svgEl('clipPath', { id: 'ecoClip' });
       clip.appendChild(svgEl('rect', { x: 0, y: 150, width: 1600, height: 660 }));
       defs.appendChild(clip);
       const rg = svgEl('radialGradient', { id: 'hubGlow' });
-      rg.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#3b82f6', 'stop-opacity': '.16' }));
-      rg.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#3b82f6', 'stop-opacity': '0' }));
+      rg.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#3b9eff', 'stop-opacity': '.16' }));
+      rg.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#3b9eff', 'stop-opacity': '0' }));
       defs.appendChild(rg);
       svg.appendChild(defs);
 
@@ -606,7 +606,7 @@
       }
       if (!state.shift) {
         narr.className = 'narr hint';
-        narr.innerHTML = 'Hover an actor to trace its flows · click it for detail · or play the four SDV shifts below';
+        narr.innerHTML = '<b>Hover an actor</b> to trace its flows · <b>click it</b> for detail · or play the four SDV shifts below';
         return;
       }
       const s = SHIFTS[state.shift - 1];
@@ -658,7 +658,7 @@
         <div class="dr-t">${esc(title)}</div><div class="dr-s">${esc(sub)}</div>
         ${chips(logos)}
         <div class="dr-sec"><div class="mini-kicker">What they bring</div><p>${rich(gives)}</p></div>
-        ${gets ? `<div class="dr-sec"><div class="mini-kicker" style="color:var(--money)">$ How they get paid</div><p>${rich(gets)}</p></div>` : ''}
+        ${gets ? `<div class="dr-sec"><div class="mini-kicker" style="color:var(--money)">$ How money flows</div><p>${rich(gets)}</p></div>` : ''}
         <div class="dr-sec sdv"><div class="mini-kicker">${id === 'reg' ? 'Why it matters' : 'What SDVs change'}</div><p>${rich(sdv)}</p></div>
         <div class="dr-sec"><div class="mini-kicker">Value-chain layers · open deep dive</div><div class="dr-links">
           ${layers.map((n) => { const l = layerById(n); return `<button class="lchip" data-layer="${n}" style="${cv(l.colour)}"><b>${l.num}</b>${esc(l.short)}<span class="go">→</span></button>`; }).join('')}
@@ -798,8 +798,8 @@
     const LINKED = { 4: [1, 5, 6], 2: [1], 5: [6], 6: [5] };
 
     // lens colour per layer
-    const HEAT = { 3: '#dc2626', 2: '#f59e0b', 1: '#22c55e' };
-    const CAPC = { once: '#6366f1', mixed: '#14b8a6', recurring: '#f43f5e', spans: '#a855f7' };
+    const HEAT = { 3: '#d84548', 2: '#ffc53d', 1: '#33b074' };
+    const CAPC = { once: '#5472e4', mixed: '#41b1a8', recurring: '#e93d82', spans: '#8b68e3' };
     const LENSES = {
       layers: { legend: () => '<span class="ll-t">Layers</span>One colour per layer · <span class="ll-star">★</span>where W1 and W2 sit' },
       competition: {
@@ -873,8 +873,8 @@
         s.dataset.layer = id; s.style.pointerEvents = 'none';
         box.appendChild(s); slabEls[id] = s;
       });
-      box.appendChild(svgEl('path', { class: 'ex-spine', stroke: '#c7d2fe', d: `M246 ${rowY[6] - 24} V${rowY[1] + 24}` }));
-      box.appendChild(svgEl('path', { class: 'ex-spine', stroke: '#4ade80', d: `M274 ${rowY[6] - 24} V${rowY[1] + 24}` }));
+      box.appendChild(svgEl('path', { class: 'ex-spine', stroke: '#c6d4f9', d: `M246 ${rowY[6] - 24} V${rowY[1] + 24}` }));
+      box.appendChild(svgEl('path', { class: 'ex-spine', stroke: '#5acb91', d: `M274 ${rowY[6] - 24} V${rowY[1] + 24}` }));
       // v16: the cybersecurity frame wraps the slabs at any car scale; its label sits on the bottom edge
       const fr = $('#carSvg .ex-frame');
       if (fr) { fr.setAttribute('y', (rowY[6] - 48).toFixed(1)); fr.setAttribute('height', (rowY[7] - rowY[6] + 48).toFixed(1)); }
@@ -903,7 +903,7 @@
 
         const m = P[l.colour].m;
         const b = svgEl('path', { class: 'base', stroke: m, pathLength: 1 });
-        const q = svgEl('path', { class: 'pulse', stroke: '#fff', pathLength: 1 });
+        const q = svgEl('path', { class: 'pulse', stroke: '#ffffff', pathLength: 1 });
         const c = svgEl('circle', { r: 3.5, fill: m });
         q.style.setProperty('--ld', `${-k * .4}s`);
         lead.append(b, q, c);
@@ -1125,16 +1125,16 @@
       if (pen > 0 && pen < 1) {
         [flows.top, flows.low].forEach((f) => {
           const q = at(f, e);
-          drawSprite('#dbeafe', q[0], q[1], 34, 1);
-          if (Math.random() < .9) fx.pool.push({ kind: 'spark', x: q[0], y: q[1], vx: (Math.random() - .5) * 120, vy: (Math.random() - .3) * 110, t0: time, dur: .4 + Math.random() * .45, c: '#a5b4fc', r: 7 });
+          drawSprite('#e4e6e8', q[0], q[1], 34, 1);
+          if (Math.random() < .9) fx.pool.push({ kind: 'spark', x: q[0], y: q[1], vx: (Math.random() - .5) * 120, vy: (Math.random() - .3) * 110, t0: time, dur: .4 + Math.random() * .45, c: '#a1b8f4', r: 7 });
         });
       }
       once('shell', 1.45, () => stage.classList.add('shell-on'));
       once('wheels', 1.72, () => stage.classList.add('wheels-on'));
       once('lights', 2.02, () => {
         stage.classList.add('lights-on');
-        fx.rings.push({ x: 256, y: 568, t0: time, dur: .5, r0: 4, r1: 70, c: '#eaf2ff', w: 2 });
-        fx.rings.push({ x: 828, y: 534, t0: time, dur: .5, r0: 4, r1: 46, c: '#fb7185', w: 2 });
+        fx.rings.push({ x: 256, y: 568, t0: time, dur: .5, r0: 4, r1: 70, c: '#ebecee', w: 2 });
+        fx.rings.push({ x: 828, y: 534, t0: time, dur: .5, r0: 4, r1: 46, c: '#f26f9d', w: 2 });
       });
       BUILD.forEach((id) => once('L' + id, LAYER_AT[id], () => revealLayer(id)));
       once('where', 6.3, () => where.classList.remove('off'));
@@ -1156,7 +1156,7 @@
       if (sprites[c]) return sprites[c];
       const s = document.createElement('canvas'); s.width = s.height = 64;
       const g = s.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-      r.addColorStop(0, '#fff'); r.addColorStop(.16, c); r.addColorStop(.44, c + '55'); r.addColorStop(1, c + '00');
+      r.addColorStop(0, '#ffffff'); r.addColorStop(.16, c); r.addColorStop(.44, c + '55'); r.addColorStop(1, c + '00');
       g.fillStyle = r; g.fillRect(0, 0, 64, 64);
       return (sprites[c] = s);
     }
@@ -1263,7 +1263,7 @@
       // perspective floor lines slide under the car
       ctx.lineWidth = 1;
       const grad = ctx.createLinearGradient(0, GROUND, 0, 734);
-      grad.addColorStop(0, `rgba(147,167,220,${.22 * a})`); grad.addColorStop(1, 'rgba(147,167,220,0)');
+      grad.addColorStop(0, `rgba(153,187,230,${.22 * a})`); grad.addColorStop(1, 'rgba(153,187,230,0)');
       ctx.strokeStyle = grad; ctx.globalAlpha = 1;
       ctx.beginPath();
       const span = 64, o = roadOff % span;
@@ -1271,11 +1271,11 @@
       ctx.stroke();
       // ground line
       const gl = ctx.createLinearGradient(170, 0, 900, 0);
-      gl.addColorStop(0, 'rgba(165,180,252,0)'); gl.addColorStop(.2, `rgba(165,180,252,${.5 * a})`); gl.addColorStop(.8, `rgba(165,180,252,${.5 * a})`); gl.addColorStop(1, 'rgba(165,180,252,0)');
+      gl.addColorStop(0, 'rgba(161,184,244,0)'); gl.addColorStop(.2, `rgba(161,184,244,${.5 * a})`); gl.addColorStop(.8, `rgba(161,184,244,${.5 * a})`); gl.addColorStop(1, 'rgba(161,184,244,0)');
       ctx.fillStyle = gl; ctx.fillRect(170, GROUND, 730, 1.4);
       // lane dashes, nearer is faster
       [[700, 2, .3, 54, 46, .75], [716, 3.4, .42, 86, 74, 1.25]].forEach(([y, h, al, len, gap, par]) => {
-        ctx.fillStyle = `rgba(199,210,254,${al * a * (.35 + speed * .65)})`;
+        ctx.fillStyle = `rgba(198,212,249,${al * a * (.35 + speed * .65)})`;
         const per = len + gap, off = (roadOff * par) % per;
         for (let x = 130 - per + off; x < 930; x += per) ctx.fillRect(x, y, len, h);
       });
@@ -1285,7 +1285,7 @@
           const y = 648 + ((i * 37) % 34), v = .7 + ((i * 13) % 7) / 6, len = 40 + ((i * 53) % 110);
           const x = 150 + ((roadOff * v * 1.7 + i * 173) % 800);
           const g = ctx.createLinearGradient(x, 0, x - len, 0);
-          g.addColorStop(0, `rgba(199,210,254,${.2 * a * speed})`); g.addColorStop(1, 'rgba(199,210,254,0)');
+          g.addColorStop(0, `rgba(198,212,249,${.2 * a * speed})`); g.addColorStop(1, 'rgba(198,212,249,0)');
           ctx.fillStyle = g; ctx.fillRect(x - len, y, len, 1.3);
         }
       }
@@ -1346,7 +1346,7 @@
       a = fxLevel(4);
       if (a > .02) {
         const c = tint[4], p = ((time - otaT0) % 6) / 6;
-        const pkg = (x, y, s = 6) => { drawSprite(c, x, y, s * 3.4, a); ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = '#fff'; ctx.fillRect(x - s * .7, y - s * .7, s * 1.4, s * 1.4); ctx.fillStyle = c; ctx.fillRect(x - s * .45, y - s * .45, s * .9, s * .9); ctx.restore(); };
+        const pkg = (x, y, s = 6) => { drawSprite(c, x, y, s * 3.4, a); ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = '#ffffff'; ctx.fillRect(x - s * .7, y - s * .7, s * 1.4, s * 1.4); ctx.fillStyle = c; ctx.fillRect(x - s * .45, y - s * .45, s * .9, s * .9); ctx.restore(); };
         if (p < .22) pkg(...at(flows.cloudFin, p / .22));
         else if (p >= .24 && p < .36) pkg(...at(flows.finChip, (p - .24) / .12));
         else if (p >= .37 && p < .5) { const t = (p - .37) / .13; pkg(...at(flows.busF, t), 5); pkg(...at(flows.busR, t), 5); }
@@ -1372,7 +1372,7 @@
         if (al > .02) {
           ctx.save(); ctx.clip(shieldP);
           const g = ctx.createLinearGradient(x - 90, 0, x + 6, 0), c = tint[8];
-          g.addColorStop(0, c + '00'); g.addColorStop(.85, c + '38'); g.addColorStop(1, '#ffffffb0');
+          g.addColorStop(0, c + '00'); g.addColorStop(.85, c + '38'); g.addColorStop(1, '#ffffff');
           ctx.fillStyle = g; ctx.globalAlpha = al; ctx.fillRect(x - 90, 395, 96, 290);
           ctx.restore();
           [...SENSORS, ...ECUS].forEach(([px, py]) => { const d = Math.abs(px - x); if (d < 46) drawSprite(c, px, py, 20, al * (1 - d / 46)); });
@@ -1385,7 +1385,7 @@
         else {
           const x = 180 + t * 720;
           const g = ctx.createLinearGradient(x - 70, 0, x + 70, 0);
-          g.addColorStop(0, '#ffffff00'); g.addColorStop(.5, '#ffffff55'); g.addColorStop(1, '#ffffff00');
+          g.addColorStop(0, '#ffffff'); g.addColorStop(.5, '#ffffff'); g.addColorStop(1, '#ffffff');
           ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(x - 70, 180, 140, 680);
         }
       }
@@ -1397,7 +1397,7 @@
       // attacks arrive from outside, and the boundary lights up where they land
       if (!boot && !parts[7].classList.contains('off') && E < .3 && a7 > .02 && time > threatT) {
         const th = 3.6 + Math.random() * 2.3, tx = 530 + Math.cos(th) * 300, ty = 560 + Math.sin(th) * 150;
-        fx.pool.push({ kind: 'threat', sx: tx + Math.cos(th) * 170, sy: ty + Math.sin(th) * 110, ex: tx, ey: ty, t0: time, dur: .5, c: '#fb7185', r: 9 });
+        fx.pool.push({ kind: 'threat', sx: tx + Math.cos(th) * 170, sy: ty + Math.sin(th) * 110, ex: tx, ey: ty, t0: time, dur: .5, c: '#f26f9d', r: 9 });
         threatT = time + (hot === 7 ? .55 : 4 + Math.random() * 3);
       }
       fx.ripples = fx.ripples.filter((r) => time - r.t0 < r.dur);
@@ -1438,7 +1438,7 @@
         else if (p.kind === 'seek') { const e = t * t * (3 - 2 * t); drawSprite(p.c, p.sx + (p.ex - p.sx) * e, p.sy + (p.ey - p.sy) * e, p.r, Math.sin(t * 3.14)); }
         else if (p.kind === 'threat') { const x = p.sx + (p.ex - p.sx) * t, y = p.sy + (p.ey - p.sy) * t; drawSprite(p.c, x, y, p.r, .4 + t * .6); }
         else if (p.kind === 'coin') {
-          ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = Math.sin(t * 3.14) * p.a; ctx.fillStyle = '#86efac'; ctx.font = '800 17px var(--display), sans-serif'; ctx.textAlign = 'center';
+          ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = Math.sin(t * 3.14) * p.a; ctx.fillStyle = '#8fdfb3'; ctx.font = '800 17px var(--display), sans-serif'; ctx.textAlign = 'center';
           ctx.fillText('$', p.x + Math.sin(t * 6 + p.ph) * 5, p.y - t * 62); ctx.restore();
         }
         return true;
@@ -1470,7 +1470,7 @@
           }
         });
       } else if (lens === 'pockets' && time > pingAt) {
-        ORDER.forEach((id) => { const l = layerById(id); if (l.pocket.target) { const [x, y] = posOf(id); fx.rings.push({ x, y, t0: time, dur: 1.5, r0: 10, r1: 92, c: '#fcd34d', w: 2.4 }); } });
+        ORDER.forEach((id) => { const l = layerById(id); if (l.pocket.target) { const [x, y] = posOf(id); fx.rings.push({ x, y, t0: time, dur: 1.5, r0: 10, r1: 92, c: '#ffebaf', w: 2.4 }); } });
         pingAt = time + 1.9;
       }
     }
@@ -1481,9 +1481,9 @@
       const top = rowY[6] - 24, bot = rowY[1] + 24, a = clamp((E - .35) / .5, 0, 1);
       for (let i = 0; i < 5; i++) {
         const p = (time * .16 + i / 5) % 1;
-        drawSprite('#c7d2fe', 246, bot - (bot - top) * p, 7, a * Math.sin(p * 3.14));
+        drawSprite('#c6d4f9', 246, bot - (bot - top) * p, 7, a * Math.sin(p * 3.14));
         const q = (time * .13 + i / 5) % 1;
-        ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a * Math.sin(q * 3.14); ctx.fillStyle = '#86efac'; ctx.font = '800 14px var(--display), sans-serif'; ctx.textAlign = 'center';
+        ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a * Math.sin(q * 3.14); ctx.fillStyle = '#8fdfb3'; ctx.font = '800 14px var(--display), sans-serif'; ctx.textAlign = 'center';
         ctx.fillText('$', 274, top + (bot - top) * q + 5); ctx.restore();
       }
     }
@@ -1608,6 +1608,27 @@
             ${pk ? `<div class="t-pk${pk.star && !pk.screened ? ' on' : ''}${pk.none ? ' none' : ''}"><small>${pk.none ? 'Open space' : 'Our pocket here'}</small><span>${esc(pk.text)}</span>${pkTag ? `<em>${esc(pkTag)}</em>` : ''}</div>` : ''}
           </section>
         </div>`;
+        /* v38:dive4 start */
+        // four tiles, one per question the organizers ask of each stage; the fit verdict becomes a slim strip
+        const Q = (window.LAYER_Q || {})[l.id];
+        if (Q) {
+          const lab = (k, t) => `<p class="q-l"><b>${k}</b><span>${rich(t)}</span></p>`;
+          bodyHtml = `<div class="dv-right dv3 dv4">
+          <section class="tile q-win" style="--d:0"><div class="tile-h"><span>${icon('trend')}</span><h4>What winning looks like</h4></div>
+            <p class="q-big">${rich(Q.win)}</p>${lab('Example', Q.ex)}${lab('KPIs', Q.kpi)}</section>
+          <section class="tile q-moat" style="--d:1"><div class="tile-h"><span>${icon('castle')}</span><h4>Moats &amp; growth drivers</h4></div>
+            ${lab('Moat', Q.moat)}${lab('Growth driver', Q.grow)}</section>
+          <section class="tile q-crit" style="--d:2"><div class="tile-h"><span>${icon('target')}</span><h4>Critical &amp; low competition</h4></div>
+            ${lab('What is critical', Q.crit)}${lab('Where competition is low', Q.low)}</section>
+          <section class="tile q-pain" style="--d:3"><div class="tile-h"><span>${icon('alert')}</span><h4>Pain points &amp; bottlenecks</h4></div>
+            <ul>${Q.pain.map((p) => `<li>${rich(p)}</li>`).join('')}</ul></section>
+          <section class="tile q-fit" style="--d:4"><div class="q-fit-k"><small>Room for us?</small><b class="lvl lvl-${lvl.toLowerCase()}">${esc(lvl)} fit</b></div>
+            <p class="q-fit-p">${rich(D17.fit[1])}</p>
+            ${pk ? `<div class="t-pk${pk.star && !pk.screened ? ' on' : ''}${pk.none ? ' none' : ''}"><small>${pk.none ? 'Open space' : 'Our pocket here'}</small><span>${esc(pk.text)}</span>${pkTag ? `<em>${esc(pkTag)}</em>` : ''}</div>` : ''}
+          </section>
+        </div>`;
+        }
+        /* v38:dive4 end */
         stage.innerHTML = `<div class="dv dv17" style="${cv(l.colour)}">
         <div class="dv-left">
           <div class="dv-big">${l.num}</div>
@@ -1617,7 +1638,7 @@
           <div class="dv-comp"><span class="dv-bars">${bars}</span><b>${compName}</b><span>${esc((window.COMP_PLAIN || {})[l.comp] || '')}</span></div>
           <div class="dv-stat">${esc(l.stat)}</div>
           <div class="dv-statcap">${rich(D17.cap || l.statcap)}</div>
-          <div class="dv-who">Who plays</div>
+          <div class="dv-who">${Q ? 'Example performers' : 'Who plays'}</div>
           ${chips(l.logos.slice(0, 6), 'lg')}
         </div>
         <nav class="dv-nav">${nav}<div class="arrows">
@@ -1746,7 +1767,7 @@
   // v16: bigger type, one line of metadata per claim, no hand-check notes (they confused readers)
   const fc = (() => {
     const list = $('#fcList');
-    const COLORS = { verified: '#22c55e', corrected: '#f59e0b', forecast: '#a78bfa', estimate: '#38bdf8', hypothesis: '#94a3b8' };
+    const COLORS = { verified: '#33b074', corrected: '#ffc53d', forecast: '#9c8fe4', estimate: '#92caff', hypothesis: '#b0b4ba' };
     let filter = 'all', tab = 'claims', segApi = null;
     const counts = {};
     CLAIMS.forEach((c) => { counts[c.status] = (counts[c.status] || 0) + 1; });
@@ -1759,12 +1780,12 @@
       const tot = $('#fcTotal');
       tot.dataset.count = CLAIMS.length;
       tot.textContent = CLAIMS.length;
-      $('#fcSub').textContent = `Checked against ${nSrc} sources. ${nVC} verified or corrected, ${nFlag} clearly labelled as forecasts, estimates or team hypotheses.`;
-      $('#fcSplit').innerHTML = `<div class="ax-st axv"><b data-count="${nVC}">${nVC}</b><span>verified or corrected</span></div><div class="ax-st axf"><b data-count="${nFlag}">${nFlag}</b><span>labelled as forecasts, estimates or hypotheses</span></div>`;
+      $('#fcSub').textContent = `All ${CLAIMS.length} now match their source: ${counts.verified || 0} as first written, ${counts.corrected || 0} after correction, ${nFlag} labelled as forecasts, estimates or team hypotheses. Checked against ${nSrc} sources on 13 Oct.`;
+      $('#fcSplit').innerHTML = `<div class="ax-st axv"><b data-count="${nVC}">${nVC}</b><span>match their source (${counts.verified || 0} as written, ${counts.corrected || 0} after correction)</span></div><div class="ax-st axf"><b data-count="${nFlag}">${nFlag}</b><span>labelled as forecasts, estimates or hypotheses</span></div>`;
       $('#fcBar').innerHTML = Object.keys(STATUS).map((k) => counts[k] ? `<i style="flex:${counts[k]};background:${COLORS[k]}" title="${esc(STATUS[k].label)}: ${counts[k]}"></i>` : '').join('');
       $$('#fcBar i').forEach((x, k) => x.style.setProperty('--b', k));
       const f = $('#fcFilters');
-      const btn = (k, label, n, desc, i) => `<button class="ax-f${k === filter ? ' on' : ''}" data-f="${k}" style="--k:${COLORS[k] || '#e2e8f0'};--i:${i}" aria-pressed="${k === filter}" title="${esc(desc)}"><i></i><b>${esc(label)}</b><em>${n}</em></button>`;
+      const btn = (k, label, n, desc, i) => `<button class="ax-f${k === filter ? ' on' : ''}" data-f="${k}" style="--k:${COLORS[k] || '#e3e5e8'};--i:${i}" aria-pressed="${k === filter}" title="${esc(desc)}"><i></i><b>${esc(label)}</b><em>${n}</em></button>`;
       f.innerHTML = btn('all', 'All claims', CLAIMS.length, 'Everything audited', 0) +
         Object.keys(STATUS).filter((k) => counts[k]).map((k, i) => btn(k, STATUS[k].label, counts[k], STATUS[k].desc, i + 1)).join('');
       $$('.ax-f', f).forEach((b) => b.addEventListener('click', () => {
@@ -1793,14 +1814,14 @@
         // v33: how the evidence was vetted: second checks, how we weigh sources, conflicts, confidence
         const V = window.VETTING;
         const mix = {}; SRC_IDS.forEach((id) => { const k = SOURCES[id].kind; mix[k] = (mix[k] || 0) + 1; });
-        const MIXC = { primary: '#22c55e', analyst: '#38bdf8', press: '#a78bfa', survey: '#f59e0b', team: '#94a3b8' };
+        const MIXC = { primary: '#33b074', analyst: '#92caff', press: '#9c8fe4', survey: '#ffc53d', team: '#b0b4ba', interview: '#9bb000' };
         const cites = (ks) => (ks || []).filter((k) => SOURCES[k]).map(citeHtml).join('');
         list.innerHTML = `<div class="vt33">
           <h4 class="vt33-h">${esc(V.head)}</h4>
           <div class="vt33-steps">${V.steps.map((s, i) => `<div class="vt33-s" style="--i:${i}"><b>${esc(s.n)}</b><div><p class="vt33-st">${esc(s.t)} <em>${esc(s.when)}</em></p><p>${esc(s.d)}</p></div></div>`).join('')}</div>
           <h5>Where our ${SRC_IDS.length} sources come from, and how we weigh each kind</h5>
           <div class="vt33-mix" role="img" aria-label="${Object.entries(mix).map(([k, n]) => `${KIND[k]}: ${n}`).join(', ')}">${Object.keys(MIXC).filter((k) => mix[k]).map((k) => `<i style="flex:${mix[k]};background:${MIXC[k]}"><span>${mix[k]}</span></i>`).join('')}</div>
-          <div class="vt33-weigh">${V.weigh.map(([k, w, h]) => { const kk = { Primary: 'primary', Analyst: 'analyst', 'Vendor survey': 'survey', Press: 'press', Team: 'team' }[k]; return `<div class="vt33-w"><span class="vt33-k" style="--k:${MIXC[kk]}">${esc(k)} <em>${mix[kk] || 0}</em></span><p><b>${esc(w)}.</b> ${esc(h)}</p></div>`; }).join('')}</div>
+          <div class="vt33-weigh">${V.weigh.map(([k, w, h]) => { const kk = { Primary: 'primary', Analyst: 'analyst', 'Vendor survey': 'survey', Press: 'press', Team: 'team', Interviews: 'interview' }[k]; return `<div class="vt33-w"><span class="vt33-k" style="--k:${MIXC[kk]}">${esc(k)} <em>${mix[kk] || 0}</em></span><p><b>${esc(w)}.</b> ${esc(h)}</p></div>`; }).join('')}</div>
           <h5>Where sources disagree, and what we did</h5>
           <div class="vt33-cf">${V.conflicts.map(([k, a, b, s]) => `<div class="vt33-c"><b>${esc(k)}</b><p>${esc(a)}${cites(s)}</p><p class="vt33-do"><u>What we did</u> ${esc(b)}</p></div>`).join('')}</div>
           <h5>Our confidence, chapter by chapter</h5>
@@ -1949,7 +1970,7 @@
   const chLabel = (c) => (c.n === '' ? c.name : c.n === 'A' ? c.name : `${c.n} · ${c.short || c.name}`);
   function buildChrome() {
     const segs = $('#segs'), list = $('#menuList');
-    let lastCh = null;
+    let lastCh = null, grp = null; // v39: the dock groups its dashes under chapter names
     slides.forEach((s, i) => {
       const c = chOf(s);
       const first = c.id !== lastCh;
@@ -1959,7 +1980,13 @@
       b.setAttribute('aria-label', `Go to slide ${i + 1}: ${s.dataset.title} (${c.name})`);
       b.innerHTML = `<span>${i + 1} · ${esc(s.dataset.title)}<small>${esc(chLabel(c))}</small></span>`;
       b.addEventListener('click', () => go(i));
-      segs.appendChild(b);
+      if (first) {
+        grp = document.createElement('div'); grp.className = 'dk-ch'; grp.dataset.ch = c.id;
+        grp.innerHTML = `<button type="button" class="dk-ch-l" aria-label="Go to ${esc(c.name)}">${c.n === '' ? '<span>Start</span>' : c.n === 'A' ? '<span>Appendix</span>' : `<i>${c.n}</i><span>${esc(c.short || c.name)}</span>`}</button><div class="dk-dots"></div>`;
+        grp.firstChild.addEventListener('click', () => go(i));
+        segs.appendChild(grp);
+      }
+      grp.lastChild.appendChild(b);
       if (first && c.id !== 'intro') {
         const h = document.createElement('li');
         h.className = 'menu-ch';
@@ -1993,8 +2020,13 @@
     $$('.seg').forEach((s, k) => { s.classList.toggle('cur', k === i); s.classList.toggle('done', k < i); });
     $$('#menuList button').forEach((b, k) => b.classList.toggle('cur', k === i));
     const nx = slides[i + 1];
-    $('#count').innerHTML = `${i + 1} / ${slides.length}${nx ? `<span class="nx">Next: ${esc(nx.dataset.title)}</span>` : ''}`;
+    $('#count').innerHTML = `Slide <b>${i + 1}</b> of ${slides.length}`;
     const ch = chOf(slides[i]);
+    // v39: the dock names the chapter you are in and the slide that comes next
+    $$('.dk-ch').forEach((g) => g.classList.toggle('cur', g.dataset.ch === ch.id));
+    const nT = $('#nextT'); if (nT) nT.textContent = nx ? nx.dataset.title : 'End of the portfolio';
+    const nB = $('#next'), pB = $('#prev'); if (nB) nB.classList.toggle('off', !nx); if (pB) pB.classList.toggle('off', i === 0);
+    document.dispatchEvent(new CustomEvent('slidechange', { detail: { i, id: slides[i].id } }));
     $('#nowTitle').textContent = i ? `${ch.id === 'intro' ? '' : chLabel(ch) + ' — '}${slides[i].dataset.title}` : '';
     $$('[data-count]', slides[i]).forEach((el) => countUp(el));
     if (hooks[i] && hooks[i].enter) hooks[i].enter();
@@ -2526,7 +2558,7 @@
       N().rows.forEach((r, i) => {
         const p = pt(rows[i]), y = (p.t + p.b) / 2, x0 = p.r + 4;
         const col = P[r.colour].m;
-        svg.appendChild(svgEl('path', { d: `M${x0},${y} L${gx},${y}`, class: `nw-l a${r.to ? ' keep' : ' out'}`, stroke: r.to ? col : '#64748b', pathLength: 1, style: `--i:${i}` }));
+        svg.appendChild(svgEl('path', { d: `M${x0},${y} L${gx},${y}`, class: `nw-l a${r.to ? ' keep' : ' out'}`, stroke: r.to ? col : '#777b84', pathLength: 1, style: `--i:${i}` }));
         if (!r.to) {
           const o = svgEl('g', { transform: `translate(${gx},${y})` }), g = svgEl('g', { class: 'nw-x', style: `--i:${i}` });
           g.appendChild(svgEl('circle', { r: 15 }));
@@ -2590,7 +2622,7 @@
 
   // =================================================================== v7 · PERSONAS
   const personaSlide = (() => {
-    const CO = { ds: ['dSPACE', '#4fd1c5'], ai: ['Applied Intuition', '#f6ad55'], me: ['Mobileye (near-miss)', '#b794f4'] };
+    const CO = { ds: ['dSPACE', '#68cbc3'], ai: ['Applied Intuition', '#ffd06f'], me: ['Mobileye (near-miss)', '#a799e4'] };
     function open(p) {
       const d = $('#peDlg');
       $('img', d).src = p.img; $('img', d).alt = `Full persona card: ${p.name}, a fictional archetype`;
@@ -2665,7 +2697,7 @@
     // Medium / Weak dots); each wedge opens three blocks (the pain, a rough market size,
     // the Studio 2 tests); "How we scored them" is a short explainer, criteria behind a toggle.
     let more = false;
-    const LV = [['weak', 'Weak', 1], ['medium', 'Medium', 2], ['strong', 'Strong', 3]];
+    const LV = [['weak', 'Low', 1], ['medium', 'Medium', 2], ['strong', 'High', 3]]; // v36: desk-score words, not evidence strength
     const level = (p) => (p >= W.levels.strong ? LV[2] : p >= W.levels.medium ? LV[1] : LV[0]);
     const pcts = (i) => { const t = totals(); return { D: Math.round((t.out[i].D / t.max.D) * 100), F: Math.round((t.out[i].F / t.max.F) * 100), V: Math.round((t.out[i].V / t.max.V) * 100) }; };
     const dots = (p, n0, withPct) => {
@@ -2686,11 +2718,13 @@
           <b class="wx-hc-n">${esc(w.name)}</b>
           <p class="wx-hc-q">${esc(HOOK[w.id] || w.plain)}</p>
           <span class="wx-hc-who"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span><small>Who has it</small>${esc(w.who)}</span></span>
+          <span class="wx-hc-x"><span><small>Market · our guess</small>${esc(s.market.rows[1].v)} of ${esc(s.market.rows[0].v)}</span><span><small>First test</small>${esc(s.test)}</span></span>
           <span class="wx-hc-k"><small>We drop it if</small>${esc(s.drop)}</span>
+          <span class="wx-hc-ml">${esc(W.meterLabel || 'Desk score')}</span>
           <span class="wx-hc-m">${W.qs.map(([k], r) => `<span class="${level(p[k])[0]}"><small>${SHORTQ[k]}</small>${dots(p[k], r * 3)}</span>`).join('')}</span>
           <span class="wx-hc-go">Open the detail <u aria-hidden="true">↗</u></span></button>`;
       }).join('')}</div>
-      <div class="wx-home-f"><span>Dots: how strong public signals look to us. No interview has confirmed any yet</span><button type="button" class="wx-more" data-w="dfv">How we scored them →</button></div>`;
+      <div class="wx-home-f"><span>${W.against ? `<b>Evidence against so far</b> ${W.against.map(([c, t]) => `<i>${esc(c)}</i> ${esc(t)}`).join(' · ')}. ` : ''}${esc(W.meterNote || 'Dots are desk scores; no interview has confirmed any yet.')}</span><button type="button" class="wx-more" data-w="dfv">How we scored them →</button></div>`;
     }
     function pop(id) {
       const w = W.list.find((x) => x.id === id); if (!w) return;
@@ -2722,8 +2756,9 @@
           <div class="wp-col">
             <section class="wp-s"><h5><b>4</b>How we test it</h5><p>${esc(s.test)}</p></section>
             <section class="wp-s wp-drop"><h5><b>✕</b>We drop it if</h5><p>${esc(s.drop)}</p></section>
-            <section class="wp-s wp-ck"><h5>Desk check, before interviews</h5>${check(i)}</section>
+            <section class="wp-s wp-ck"><h5>Desk score from public sources, before interviews</h5>${check(i)}</section>
           </div>
+          ${w.alts ? `<section class="wp-s wp-alt"><h5>${esc(W.altsHead || 'Who else solves this today')}</h5><ul>${w.alts.map(([k, t, src]) => `<li><b>${esc(k)}</b> ${esc(t)}${(src || []).map(citeHtml).join('')}</li>`).join('')}</ul></section>` : ''}
         </div>
         <footer><button type="button" class="wx-more" data-go="${esc(id)}">Market size and the full test plan →</button></footer>`;
       if (!d.open) d.showModal();
@@ -2837,10 +2872,11 @@
           <p class="r-weak"><b>Weakest technical assumption:</b> ${esc(w.weakTech)}</p>
           <h4>Early top-down market proxy</h4><div class="r-scroll">${marketTable(w, t)}</div><p class="r-dim">${rich(w.marketNote)}</p>
           <h4>What is still missing</h4><ul>${w.missing.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
+          ${w.alts ? `<h4>${esc(W.altsHead || 'Who else solves this today')}</h4><ul>${w.alts.map(([k, x, src]) => `<li><b>${esc(k)}:</b> ${esc(x)}${(src || []).map(citeHtml).join('')}</li>`).join('')}</ul>` : ''}
           <h4>Technical assumptions</h4><ul>${w.assume.map((a) => `<li>${rich(a)}</li>`).join('')}</ul>
           <h4>Studio 2 validation plan</h4><div class="r-scroll">${planTable(w, t)}</div>
           <p class="r-note"><b>Personas:</b> ${esc(w.personas)}. <b>Weakest link:</b> ${esc(w.weak)}.</p></article>`).join('')}
-         <h3>DFV scoring</h3><div class="r-scroll">${scoreTable(t)}</div><div class="r-scroll">${resultTable(t)}</div><p class="r-note">${rich(W.dfvNote)} ${esc(W.weakest)}</p>`,
+         <h3>DFV scoring</h3><div class="r-scroll">${scoreTable(t)}</div><div class="r-scroll">${resultTable(t)}</div><p class="r-note">${rich(W.dfvNote)} ${esc(W.weakest)} ${esc((W.howPlain || []).filter((x) => /DFV percentage/.test(x)).join(' '))}</p>`,
         'Who has the problem, what we would offer, how big it could be, and how Studio 2 tests it. We describe our approach in general terms and keep the method private.');
     }
     const pct = () => totals().out.map((x) => Math.round(x.pos * 100));
@@ -3100,7 +3136,7 @@
     }
 
     function gaps() {
-      const RC = ['#f87171', '#fbbf24', '#22d3ee', '#a78bfa'];
+      const RC = ['#f58180', '#ffde85', '#3accee', '#9c8fe4'];
       $('#riskCards').innerHTML = RISKS.map((r, k) => `<article class="rg2 rv" style="--d:${3 + k};--rc:${RC[k]}"><div class="rg-k">${esc(r.k)}</div><div class="rg-n">${esc(r.n)}</div><p>${esc(r.t)}</p></article>`).join('');
       $('#gpBody').innerHTML = `<h5>What we do about it, and by when <small>(stops in date order, not to scale)</small></h5>
         <ol class="tl">${GAP_TIMELINE.map((st) => `<li${st.r.length + st.g.length > 2 ? ' class="tl-wide"' : ''}><b class="tl-d">${esc(st.when)}</b><i class="tl-dot"></i>
@@ -3189,7 +3225,7 @@
           </button></li>`;
         }).join('')}</ol>
         <div class="iv-sum">
-          <div class="po-t"><b>${F.people} real people</b><span>matched to ${F.personas} of our ${F.of} written personas on ${esc(F.date.replace(' 2026', ''))}. Names stay in our private tracker; no one contacted yet.</span></div>
+          <div class="po-t"><b>${F.people} real people</b><span>matched to ${F.personas} of our ${F.of} written personas on ${esc(F.date.replace(' 2026', ''))}. Names stay in our private tracker.</span></div>
           <div class="po-t"><b>~10</b><span>interviews. Many people speak to two wedges, so about this many conversations per wedge:</span>
             <div class="po-cv">${PIPELINE.convs.map(([id, n]) => { const w = wd(id); return `<span style="--k:var(--${w.colour}-m)"><em>${w.code}</em><i><u style="width:${(n / maxC) * 100}%"></u></i><b>${n}</b></span>`; }).join('')}</div></div>
           <div class="po-t"><b>${indep} of ${PIPELINE.rows.length}</b><span>reachable without a sponsor, so at least half of our interviews can be independent, as Studio 2 requires</span>
@@ -3212,7 +3248,7 @@
     }
 
     function gaps() {
-      const RC = ['#f87171', '#fbbf24', '#22d3ee', '#a78bfa'];
+      const RC = ['#f58180', '#ffde85', '#3accee', '#9c8fe4'];
       $('#riskCards').innerHTML = RISKS.map((r, k) => `<article class="rg3 rv" style="--d:${3 + k};--rc:${RC[k]}"><div class="rg-k">${esc(r.k)}</div><div class="rg-n">${esc(r.n)}</div><p>${esc(r.t)}</p>
           <div class="rg-act"><small>What we do · by ${esc(r.by)}</small><p>${esc(r.act)}</p></div></article>`).join('');
       $('#gpBody').innerHTML = `<div class="rg-line"><h5>Done since 10 Nov</h5><ul>${DONE.map(([k, t, d]) => `<li class="done"><b>${esc(k)}</b>${esc(t)}<em>${esc(d)}</em></li>`).join('')}</ul></div>
@@ -3273,7 +3309,7 @@
       h += sec('r-exec', 'Executive summary', 'Our opening is the evidence work every OEM must finish before launch',
         `<p class="r-bl">${esc(EXEC.bottomLine)}</p><div class="r-facts">${EXEC.facts.map((f) => `<div><b>${esc(f.v)}</b><span>${rich(f.t)}</span></div>`).join('')}</div>
          <h3>Three wedges for customer discovery</h3><ol class="r-targets">${WEDGES.list.map((w, k) => `<li style="${cv(w.colour)}"><a href="#r-wedge-${w.id}"><b>${esc(w.code)} · ${esc(w.name)}</b></a><span>${esc(w.tag)} · ${esc(w.from)} · DFV ${wedgeSlide.pct()[k]}% · confidence low</span></li>`).join('')}</ol>
-         <p class="r-note"><b>Weakest:</b> ${esc(WEDGES.weakestShort)} Our first screen pointed to HIL, zonal and OTA; testing them against real companies dropped zonal and OTA and narrowed HIL. <a href="#r-evolve">How we narrowed.</a></p><p class="r-note">${esc(EXEC.howToRead)}</p>
+         <p class="r-note"><b>Weakest:</b> ${esc(WEDGES.weakestShort)} Our first screen shortlisted four pockets (HIL, zonal, OTA and SBOM); testing them against real companies dropped three and narrowed HIL. <a href="#r-evolve">How we narrowed.</a></p><p class="r-note">${esc(EXEC.howToRead)}</p>
          <h3>First claim we test for each wedge</h3><ol>${EXEC.tests.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>`);
 
       // why
@@ -3288,7 +3324,7 @@
       // ecosystem
       const supply = ACTORS.filter((a) => a.side === 'L'), demand = ACTORS.filter((a) => a.side === 'R');
       const actorCard = (a) => `<article class="r-actor" id="r-actor-${a.id}" style="${cv(a.colour)}"><h4>${esc(a.title)}${a.focus ? ' <em>our focus area</em>' : ''}</h4><p class="r-dim">${esc(a.sub)}</p>${chips(a.logos)}
-          <dl><dt>Brings</dt><dd>${rich(a.gives)}</dd><dt>Gets paid</dt><dd>${rich(a.gets)}</dd><dt>What SDVs change</dt><dd>${rich(a.sdv)}</dd></dl></article>`;
+          <dl><dt>Brings</dt><dd>${rich(a.gives)}</dd><dt>Money</dt><dd>${rich(a.gets)}</dd><dt>What SDVs change</dt><dd>${rich(a.sdv)}</dd></dl></article>`;
       const flowRows = FLOWS.filter((f) => f.label && f.type !== 'rules').map((f) => {
         const nm = (e) => (typeof e === 'object' ? (f.a || []).map((x) => (ACTORS.find((a) => a.id === x) || {}).title).join(' → ') : e === 'hub' ? 'Automakers' : (ACTORS.find((a) => a.id === e) || {}).title);
         const from = typeof f.from === 'object' ? (ACTORS.find((a) => a.id === f.a[0]) || {}).title : nm(f.from);
@@ -3296,7 +3332,7 @@
         return `<tr><td>${esc(from)} → ${esc(to)}</td><td>${esc(f.label)}</td><td>${f.money ? esc(f.money) : '—'}</td><td>${f.back ? esc(f.back) : f.type === 'data' ? 'data' : '—'}</td><td>${f.shift ? `<span class="r-shift">${f.shift}</span>` : ''}${f.isNew ? ' new with SDVs' : ''}</td></tr>`;
       }).join('');
       h += sec('r-eco', 'Ecosystem', 'The OEM is still the hub, but SDVs add a second revenue loop after the sale',
-        `<article class="r-actor r-hub" id="r-actor-hub" style="${cv('Ltwo')}"><h4>Automakers (OEMs): the hub</h4>${chips(HUB.oems)}<dl><dt>Brings</dt><dd>${rich(HUB.gives)}</dd><dt>Gets paid</dt><dd>Before SDVs: ${esc(HUB.getsBefore)} With SDVs: ${esc(HUB.gets)}</dd><dt>Risk</dt><dd>${rich(HUB.sdv)}</dd></dl></article>
+        `<article class="r-actor r-hub" id="r-actor-hub" style="${cv('Ltwo')}"><h4>Automakers (OEMs): the hub</h4>${chips(HUB.oems)}<dl><dt>Brings</dt><dd>${rich(HUB.gives)}</dd><dt>Money</dt><dd>Before SDVs: ${esc(HUB.getsBefore)} With SDVs: ${esc(HUB.gets)}</dd><dt>Risk</dt><dd>${rich(HUB.sdv)}</dd></dl></article>
          <article class="r-actor" id="r-actor-reg" style="${cv('Ltwo')}"><h4>${esc(REGULATORS.title)}</h4><p class="r-dim">${esc(REGULATORS.list.join(' · '))}</p><p>${rich(REGULATORS.detail)}</p></article>
          <h3>Supply side</h3><div class="r-cards c2">${supply.map(actorCard).join('')}</div>
          <h3>Demand side</h3><div class="r-cards c2">${demand.map(actorCard).join('')}</div>
@@ -3403,8 +3439,8 @@
         }).join(''),
         'Confidence rubric: High needs external interviews and primary data, so nothing can be above Low before Studio 2 interviews.');
 
-      h += sec('r-people', 'B-2.3.3 · Engineering personas', 'Six written personas, plus a draft W3 persona: fictional archetypes of the engineers we will interview',
-        `<div class="r-cards c2">${PERSONAS.map((p) => `<article><h4>${esc(p.code)} · ${esc(p.title)} <em>${esc(p.company)} · fictional archetype</em></h4><p><b>${esc(p.tag)}, interview #${p.rank}.</b> ${esc(p.role)}</p><p class="r-persona-q">“${esc(p.quote)}” <small>(imagined quote)</small></p><p><a href="${esc(p.img)}">Full persona card</a></p></article>`).join('')}</div>
+      h += sec('r-people', 'B-2.3.3 · Engineering personas', 'Seven personas: fictional archetypes of the engineers we will interview',
+        `<div class="r-cards c2">${PERSONAS.map((p) => `<article><h4>${esc(p.code)} · ${esc(p.title)} <em>${esc(p.company)} · fictional archetype</em></h4><p><b>${esc(p.tag)}, interview #${p.rank}.</b> ${esc(p.role)}</p><p class="r-persona-q">“${esc(p.quote)}” <small>(imagined quote)</small></p><p><a href="${esc(p.img)}">Full persona card</a></p></article>`).join('')}${window.PERSONA_W3 ? `<article><h4>${esc(PERSONA_W3.code)} · ${esc(PERSONA_W3.title)} <em>${esc(PERSONA_W3.company)} · fictional archetype</em></h4><p><b>${esc(PERSONA_W3.tag)}.</b> ${esc(PERSONA_W3.role)}</p><p class="r-dim">${esc(PERSONA_W3.built)}${['jp-plus', 'jp-zoox', 'jp-stellantis'].map(citeHtml).join('')}</p></article>` : ''}</div>${PIPELINE.vendorNote ? `<p class="r-note">${esc(PIPELINE.vendorNote)}</p>` : ''}
          <p class="r-note">Every persona is a fictional archetype, not a real person, and every quote is illustrative. These replace the P1–P8 persona codes from Round 1. ${esc(PERSONA_INSIGHTS.map((x) => x.t + ': ' + x.d).join(' '))}${citeHtml('b133v2')}</p>`,
         'Ranked by who decides and who we can reach first.');
 
@@ -3413,9 +3449,9 @@
       h += extra.readerRest(sec);
 
       // audit
-      const COLORS = { verified: '#22c55e', corrected: '#f59e0b', forecast: '#a78bfa', estimate: '#38bdf8', hypothesis: '#94a3b8' };
+      const COLORS = { verified: '#33b074', corrected: '#ffc53d', forecast: '#9c8fe4', estimate: '#92caff', hypothesis: '#b0b4ba' };
       const cnt = fc.counts;
-      h += sec('r-audit', 'Method & evidence appendix', 'Every material claim, audited and classified',
+      h += sec('r-audit', 'Method & evidence appendix', '43 market claims audited on 13 Oct; later sources checked as they were added',
         `<p>${CLAIMS.length} market claims audited against ${cnt.nSrc} sources on ${esc(TEAM.asOf)}: <b>${cnt.nVC}</b> verified or corrected and <b>${cnt.nFlag}</b> labelled as forecasts, estimates or team hypotheses (${cnt.nVC + cnt.nFlag} in all). <a href="downloads/fact-check-report.html">Full audit report</a>. The business model canvases have their own source lists and were not part of this audit.</p>
          <h3>Claims</h3><div class="r-claims">${CLAIMS.map((c) => { const s = SOURCES[c.src]; return `<div class="r-claim" style="--k:${COLORS[c.status]}"><span class="r-badge">${esc(STATUS[c.status].label)}</span><div><small>${esc(c.slide)}</small><p>${esc(c.claim)}</p><p class="r-src">[${srcNum(c.src)}] ${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.pub)}</a>` : esc(s.pub)} · ${esc(s.date)}</p></div></div>`; }).join('')}</div>
          <h3>Sources</h3><ol class="r-sources">${SRC_IDS.map((id) => { const s = SOURCES[id]; return `<li id="r-src-${id}"><b>${esc(s.pub)}</b>, ${esc(s.title)} (${esc(s.date)}; ${esc(KIND[s.kind])})${s.url ? `. <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url.replace(/^https?:\/\//, '').slice(0, 70))}${s.url.length > 78 ? '…' : ''}</a>` : ''}</li>`; }).join('')}</ol>
@@ -3737,7 +3773,7 @@
       const chev = CHAIN.stages.map((st, i) => `<li class="${lit.has(st.n) ? 'on' : ''}" style="--i:${i}" title="${esc(st.n + '. ' + st.name + ': ' + st.sub)}"><b>${st.n}</b><span>${esc(V.stageShort[st.n] || st.name)}</span></li>`).join('');
       const bars = cos.map((b, r) => (V.lanes[b.id] || []).map(([a, z, t, sec], j) => `<i class="bm2-bar${sec ? ' sec' : ''}" style="grid-row:${r + 1};grid-column:${a} / ${z + 1};--k:${b.colour};--j:${r * 2 + j}">${esc(t)}</i>`).join('')).join('');
       $('#bmStrip').innerHTML = `<ol class="bm2-chev" aria-label="The organizers' seven value-chain stages">${chev}</ol>
-        <div class="bm2-lanes"><p class="bm2-cap">${esc(V.stripLabel)}</p>${bars}</div>`;
+        <div class="bm2-lanes"><p class="bm2-cap">${esc(V.stripLabel)}</p>${bars}${V.note ? `<p class="bm2-note">${esc(V.note)}</p>` : ''}</div>`;
     }
 
     const card = (b, k) => {
@@ -3748,7 +3784,7 @@
         <div class="bm2-money"><div class="bm2-mh"><h4>How it makes money</h4><span class="bm2-key">${V.legend.map(([g, t]) => `<span><i class="g-${g}"></i>${esc(t)}</span>`).join('')}</span></div>
           <ul>${c.money.map(([g, t]) => `<li class="g-${g}"><i></i>${esc(t)}</li>`).join('')}</ul></div>
         <div class="bm2-two"><div class="bm2-moat"><h4>What protects it</h4><p>${esc(c.moat)}</p>
-          <footer><button type="button" class="bm2-src" data-bm-src="${b.id}" aria-haspopup="dialog">Sources <em>${SRC[b.id].length}</em></button><a href="${esc(b.file)}" target="_blank" rel="noopener" aria-label="${esc(b.name)} full canvas (PDF)">PDF ↗</a></footer></div>
+          <footer><button type="button" class="bm2-src" data-bm-src="${b.id}" aria-haspopup="dialog">Sources <em>${SRC[b.id].length}</em></button><a href="${esc(b.file)}" target="_blank" rel="noopener" aria-label="${esc(b.name)} full canvas (PDF)">Full canvas (PDF) ↗</a></footer></div>
           <div class="bm2-lesson"><h4>What it taught us</h4><p>${esc(c.lesson)}</p></div></div>
       </article>`;
     };
@@ -3985,7 +4021,7 @@
     }
 
     // risks & gaps: four cards with a headline, the risk, then what we do; smaller gaps as one strip
-    const RC = ['#f87171', '#fbbf24', '#22d3ee', '#a78bfa'];
+    const RC = ['#f58180', '#ffde85', '#3accee', '#9c8fe4'];
     const rc = $('#riskCards');
     if (rc) {
       rc.className = 'rk16';
@@ -4027,18 +4063,18 @@
   // passes. Click a card for a short, defensible profile (window.PERSONA_DETAIL).
   (() => {
     const KIND = { Sponsor: ['sp', 'Sponsor'], Both: ['bo', 'Both'], Independent: ['in', 'Independent'] };
-    const CO = { 'dS-1': '#2dd4bf', 'dS-2': '#2dd4bf', 'dS-3': '#60a5fa', 'AI-1': '#fb923c', 'AI-2': '#fb923c', New: '#818cf8', 'ME-1': '#a78bfa' };
+    const CO = { 'dS-1': '#54cdc3', 'dS-2': '#54cdc3', 'dS-3': '#71b8ff', 'AI-1': '#ff9c56', 'AI-2': '#ff9c56', New: '#7794ed', 'ME-1': '#9c8fe4' };
     const SHORT_AT = { New: 'at an automaker or supplier' };
     const wchips = (s) => s.split(/,\s*/).map((c) => { const w = WEDGES.list.find((x) => x.code === c.trim()); return w ? `<i class="pr-w" style="--k:var(--${w.colour}-m)">${w.code}</i>` : ''; }).join('');
     // flat avatars: a person bust with a role prop, one per persona (fictional, not real people)
     const HAIR = {
-      bench: '<path d="M25 33 Q25 17 40 17 Q55 17 55 33 L53 33 Q52 23 40 23 Q28 23 27 33Z" fill="#1f2937"/><path d="M22 30 Q23 12 40 12 Q57 12 58 30 Z" fill="#facc15"/><rect x="20" y="28" width="40" height="5" rx="2.5" fill="#eab308"/>',
-      product: '<path d="M26 34 Q24 15 40 15 Q57 15 54 34 Q52 24 44 22 Q35 27 27 27 Z" fill="#3f2a1d"/><path d="M24 33 Q22 22 27 20" stroke="#0f172a" stroke-width="3" fill="none"/><rect x="21" y="30" width="6" height="10" rx="3" fill="#0f172a"/><path d="M24 40 Q26 47 33 47" stroke="#0f172a" stroke-width="2" fill="none"/>',
-      sim: '<path d="M25 36 Q23 14 40 14 Q58 14 55 36 L56 46 Q51 38 52 28 Q40 22 28 28 Q29 38 24 46 Z" fill="#7c2d12"/>',
-      shield: '<path d="M26 31 Q26 16 40 16 Q54 16 54 31 Q47 22 40 23 Q32 22 26 31Z" fill="#111827"/><circle cx="34.5" cy="33" r="4.6" fill="none" stroke="#0f172a" stroke-width="2"/><circle cx="45.5" cy="33" r="4.6" fill="none" stroke="#0f172a" stroke-width="2"/><path d="M39 33 H41" stroke="#0f172a" stroke-width="2"/>',
-      car: '<path d="M26 31 Q27 15 41 16 Q54 17 54 30 L50 26 Q44 21 36 23 Q30 25 26 31Z" fill="#b45309"/><circle cx="40" cy="15" r="5" fill="#b45309"/>',
-      model: '<path d="M26 32 Q25 16 40 16 Q55 16 54 32 Q50 24 46 24 L44 20 L42 24 Q33 23 26 32Z" fill="#334155"/>',
-      badge: '<path d="M25 34 Q24 15 40 15 Q56 15 55 34 Q53 26 48 24 Q38 28 29 25 Q26 28 25 34Z" fill="#9ca3af"/>',
+      bench: '<path d="M25 33 Q25 17 40 17 Q55 17 55 33 L53 33 Q52 23 40 23 Q28 23 27 33Z" fill="#222326"/><path d="M22 30 Q23 12 40 12 Q57 12 58 30 Z" fill="#ffe698"/><rect x="20" y="28" width="40" height="5" rx="2.5" fill="#fed04a"/>',
+      product: '<path d="M26 34 Q24 15 40 15 Q57 15 54 34 Q52 24 44 22 Q35 27 27 27 Z" fill="#26282c"/><path d="M24 33 Q22 22 27 20" stroke="#191a1c" stroke-width="3" fill="none"/><rect x="21" y="30" width="6" height="10" rx="3" fill="#191a1c"/><path d="M24 40 Q26 47 33 47" stroke="#191a1c" stroke-width="2" fill="none"/>',
+      sim: '<path d="M25 36 Q23 14 40 14 Q58 14 55 36 L56 46 Q51 38 52 28 Q40 22 28 28 Q29 38 24 46 Z" fill="#7c3402"/>',
+      shield: '<path d="M26 31 Q26 16 40 16 Q54 16 54 31 Q47 22 40 23 Q32 22 26 31Z" fill="#191a1d"/><circle cx="34.5" cy="33" r="4.6" fill="none" stroke="#191a1c" stroke-width="2"/><circle cx="45.5" cy="33" r="4.6" fill="none" stroke="#191a1c" stroke-width="2"/><path d="M39 33 H41" stroke="#191a1c" stroke-width="2"/>',
+      car: '<path d="M26 31 Q27 15 41 16 Q54 17 54 30 L50 26 Q44 21 36 23 Q30 25 26 31Z" fill="#b85b13"/><circle cx="40" cy="15" r="5" fill="#b85b13"/>',
+      model: '<path d="M26 32 Q25 16 40 16 Q55 16 54 32 Q50 24 46 24 L44 20 L42 24 Q33 23 26 32Z" fill="#303338"/>',
+      badge: '<path d="M25 34 Q24 15 40 15 Q56 15 55 34 Q53 26 48 24 Q38 28 29 25 Q26 28 25 34Z" fill="#b1b5bb"/>',
     };
     const PROP = {
       bench: '<rect x="-7" y="-8" width="14" height="16" rx="2"/><path d="M-4 -4 H4 M-4 0 H4 M-4 4 H1" stroke-width="1.6"/>',
@@ -4050,21 +4086,21 @@
       badge: '<circle cx="0" cy="-2" r="5.5"/><path d="M-3 3 L-4 9 L0 7 L4 9 L3 3" stroke-width="1.3"/>',
     };
     const avatar = (code, kind, n) => {
-      const c = CO[code] || '#818cf8', skin = { 'dS-2': '#f2c7a5', 'dS-1': '#e0ac83', 'dS-3': '#c98b62', 'AI-1': '#f1c9a8', 'AI-2': '#8d5a3b', New: '#d9a37e', 'ME-1': '#efd3bd' }[code] || '#e5b48f';
+      const c = CO[code] || '#7794ed', skin = { 'dS-2': '#fde3b7', 'dS-1': '#eece98', 'dS-3': '#d1936c', 'AI-1': '#fde4bb', 'AI-2': '#915f40', New: '#e1ab88', 'ME-1': '#d9dbde' }[code] || '#edba99';
       const id = 'pra' + code.replace(/\W/g, '');
       return `<svg class="pr-av" viewBox="0 0 80 80" aria-hidden="true">
         <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".55"/><stop offset="1" stop-color="${c}" stop-opacity=".18"/></linearGradient>
         <clipPath id="${id}c"><circle cx="40" cy="40" r="36"/></clipPath></defs>
-        <circle cx="40" cy="40" r="38" fill="#0b1228" stroke="${c}" stroke-width="2.5"/>
+        <circle cx="40" cy="40" r="38" fill="#17181a" stroke="${c}" stroke-width="2.5"/>
         <g clip-path="url(#${id}c)"><circle cx="40" cy="40" r="36" fill="url(#${id})"/>
-          <path d="M14 82 Q14 54 40 54 Q66 54 66 82Z" fill="${c}"/><path d="M33 54 L40 64 L47 54Z" fill="#f8fafc" opacity=".85"/>
+          <path d="M14 82 Q14 54 40 54 Q66 54 66 82Z" fill="${c}"/><path d="M33 54 L40 64 L47 54Z" fill="#f6f6f7" opacity=".85"/>
           <rect x="35" y="44" width="10" height="11" rx="4" fill="${skin}"/><circle cx="40" cy="33" r="13" fill="${skin}"/>
           ${HAIR[kind] || ''}</g>
-        <g class="pr-prop" transform="translate(64 62)"><circle r="12.5" fill="#0b1228" stroke="${c}" stroke-width="2"/><g fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${PROP[kind] || ''}</g></g>
-        <g transform="translate(14 14)"><circle r="11.5" fill="#fbbf24" stroke="#0b1228" stroke-width="2.5"/><text y="5" text-anchor="middle" font-family="Inter Tight, Inter, sans-serif" font-weight="900" font-size="14" fill="#1a1300">${n}</text></g>
+        <g class="pr-prop" transform="translate(64 62)"><circle r="12.5" fill="#17181a" stroke="${c}" stroke-width="2"/><g fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${PROP[kind] || ''}</g></g>
+        <g transform="translate(14 14)"><circle r="11.5" fill="#ffde85" stroke="#17181a" stroke-width="2.5"/><text y="5" text-anchor="middle" font-family="Inter Tight, Inter, sans-serif" font-weight="900" font-size="14" fill="#17181a">${n}</text></g>
       </svg>`;
     };
-    const CAR = `<svg class="pr-carsvg" viewBox="0 0 120 52" aria-hidden="true"><path d="M8 34 Q8 26 18 24 L36 22 L50 10 Q54 7 60 7 H84 Q90 7 94 12 L104 23 Q114 25 115 33 V38 Q115 41 111 41 H12 Q8 41 8 37Z" fill="#fbbf24"/><path d="M54 12 H70 V23 H42Z M74 12 H86 Q89 12 91 15 L97 23 H74Z" fill="#0b1228" opacity=".85"/><circle cx="32" cy="41" r="9" fill="#0b1228"/><circle cx="32" cy="41" r="4" fill="#94a3b8"/><circle cx="92" cy="41" r="9" fill="#0b1228"/><circle cx="92" cy="41" r="4" fill="#94a3b8"/><path d="M111 28 h5" stroke="#fef3c7" stroke-width="3" stroke-linecap="round"/></svg>`;
+    const CAR = `<svg class="pr-carsvg" viewBox="0 0 120 52" aria-hidden="true"><path d="M8 34 Q8 26 18 24 L36 22 L50 10 Q54 7 60 7 H84 Q90 7 94 12 L104 23 Q114 25 115 33 V38 Q115 41 111 41 H12 Q8 41 8 37Z" fill="#ffde85"/><path d="M54 12 H70 V23 H42Z M74 12 H86 Q89 12 91 15 L97 23 H74Z" fill="#17181a" opacity=".85"/><circle cx="32" cy="41" r="9" fill="#17181a"/><circle cx="32" cy="41" r="4" fill="#b0b4ba"/><circle cx="92" cy="41" r="9" fill="#17181a"/><circle cx="92" cy="41" r="4" fill="#b0b4ba"/><path d="M111 28 h5" stroke="#fffffd" stroke-width="3" stroke-linecap="round"/></svg>`;
     function dialog(i) {
       const r = PIPELINE.rows[i], D = (window.PERSONA_DETAIL || {})[r.p];
       if (!D) return;
@@ -4081,14 +4117,14 @@
       }
       const k = KIND[r.kind] || KIND.Independent;
       const list = (h, cls, xs) => xs && xs.length ? `<section class="${cls}"><h4>${h}</h4><ul>${xs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>` : '';
-      d.style.setProperty('--pc', CO[r.p] || '#818cf8');
+      d.style.setProperty('--pc', CO[r.p] || '#7794ed');
       d.innerHTML = `<header>${avatar(r.p, D.av, i + 1)}<div class="pr-dh"><small>Interview ${i + 1} of ${PIPELINE.rows.length} · ${esc(D.role)}${D.draft ? ' · draft persona' : ''}${D.hold ? ' · on hold' : ''}</small>
           <h3 id="prDlgH">${esc(r.role)}</h3><p>${esc(r.at)}</p>
           <div class="pr-dt"><b class="k-${k[0]}">${esc(k[1])}</b>${wchips(r.w)}</div></div>
           <nav><button type="button" class="pr-nb" data-step="-1" aria-label="Previous persona">‹</button><button type="button" class="pr-nb" data-step="1" aria-label="Next persona">›</button><button type="button" class="tog" data-close>Close</button></nav></header>
         <div class="pr-dg">
           ${list('What they care about', 'c', D.cares)}
-          ${list(D.draft ? 'What we think hurts (to test)' : 'What hurts today', 'h', D.hurts)}
+          ${list(D.draft ? 'What we think hurts (to test)' : D.inferred ? 'What we think hurts (from job postings)' : 'What hurts today', 'h', D.hurts)}
           ${list('What wins them over', 'w', D.wins)}
           ${list('What would lose them', 'l', D.loses)}
         </div>
@@ -4123,7 +4159,7 @@
       if (!box) return;
       const rows = PIPELINE.rows, F = PIPELINE.found;
       const sec = $('#s-pipeline');
-      $('.title', sec).textContent = 'Seven personas to interview first, starting with our sponsor contacts';
+      $('.title', sec).textContent = 'Seven personas to interview first, most through our own outreach';
       $('.sub', sec).textContent = 'Fictional archetypes of real jobs, in the order we will contact them. Click a card to see what we will ask.';
       const maxC = Math.max(...PIPELINE.convs.map((c) => c[1]));
       const card = (r, i) => {
@@ -4131,7 +4167,7 @@
         const top = i % 2 === 0, slot = top ? i / 2 : (i - 1) / 2;
         const k = KIND[r.kind] || KIND.Independent;
         const st = D.hold ? ' hold' : D.draft ? ' draft' : '';
-        return `<button type="button" class="pr-c ${top ? 'up' : 'dn'}${st}" data-i="${i}" style="--slot:${slot};--t:${(i + 1) / 8};--pc:${CO[r.p] || '#818cf8'}" aria-label="${i + 1}. ${esc(r.role)} ${esc(r.at)}. Open the profile">
+        return `<button type="button" class="pr-c ${top ? 'up' : 'dn'}${st}" data-i="${i}" style="--slot:${slot};--t:${(i + 1) / 8};--pc:${CO[r.p] || '#7794ed'}" aria-label="${i + 1}. ${esc(r.role)} ${esc(r.at)}. Open the profile">
           <span class="pr-stem" aria-hidden="true"></span>
           ${avatar(r.p, D.av, i + 1)}
           <span class="pr-tx"><b class="pr-role">${esc(r.role)}</b><span class="pr-at">${esc(SHORT_AT[r.p] || r.at)}</span></span>
@@ -4255,9 +4291,9 @@
     try { const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) return; } catch (e) { return; }
     const Ly = (id) => LAYERS.find((l) => l.id === id);
     const cssv = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-    const COMP_C = { 3: '#f87171', 2: '#fbbf24', 1: '#34d399' };
+    const COMP_C = { 3: '#f58180', 2: '#ffde85', 1: '#36cdb7' };
     const COMP_N = { 3: 'Crowded', 2: 'Contested', 1: 'Fragmented' };
-    const CAP = { once: ['One-time, per vehicle', '#93c5fd'], mixed: ['Per vehicle, plus paid upgrades', '#67e8f9'], recurring: ['Recurring, after the sale', '#4ade80'], spans: ['Spans every layer', '#c4b5fd'] };
+    const CAP = { once: ['One-time, per vehicle', '#a4d2ff'], mixed: ['Per vehicle, plus paid upgrades', '#70e1fd'], recurring: ['Recurring, after the sale', '#5acb91'], spans: ['Spans every layer', '#bdb6ee'] };
     const ORDER = [1, 2, 3, 4, 5, 6, 7, 8];
     const LENSES = [
       ['layers', 'Layers', 'Where each one lives', 'layers'],
@@ -4325,10 +4361,10 @@
       s.bezierCurveTo(-2.36, 0.80, -2.36, 0.50, -2.28, 0.34);
       const opt = { depth: 1.42, bevelEnabled: true, bevelThickness: 0.24, bevelSize: 0.16, bevelSegments: 8, curveSegments: 40 };
       const bg = new T.ExtrudeGeometry(s, opt); bg.translate(0, 0, -0.71);
-      const shell = fres('#7ea2ff', { op: 0.85, base: 0.03, pow: 2.3, k: 1.0 });
+      const shell = fres('#80baff', { op: 0.85, base: 0.03, pow: 2.3, k: 1.0 });
       const body = mesh(bg, shell); shellMats.push(shell);
-      const bodyEdges = edges(bg, '#b9ccff', 0.55);
-      const fill = new T.MeshBasicMaterial({ color: '#0a1230', transparent: true, opacity: 0.42, depthWrite: false, side: T.FrontSide }); shellMats.push(fill);
+      const bodyEdges = edges(bg, '#bacdf9', 0.55);
+      const fill = new T.MeshBasicMaterial({ color: '#18191b', transparent: true, opacity: 0.42, depthWrite: false, side: T.FrontSide }); shellMats.push(fill);
       const bodyFill = mesh(bg, fill); bodyFill.renderOrder = -1; shellMats.push(bodyEdges.material);
       // glass house
       const gsh = new T.Shape();
@@ -4336,18 +4372,18 @@
       gsh.bezierCurveTo(0.5, 1.36, 0.8, 1.2, 1.12, 1.0); gsh.lineTo(-1.2, 1.0); gsh.lineTo(-1.30, 1.16);
       const gg = new T.ExtrudeGeometry(gsh, { depth: 1.5, bevelEnabled: true, bevelThickness: 0.2, bevelSize: 0.06, bevelSegments: 4, curveSegments: 24 });
       gg.translate(0, 0.012, -0.75);
-      const glass = fres('#b9d7ff', { op: 0.55, base: 0.04, pow: 1.8, k: 0.7 }); shellMats.push(glass);
+      const glass = fres('#c5e1ff', { op: 0.55, base: 0.04, pow: 1.8, k: 0.7 }); shellMats.push(glass);
       const house = mesh(gg, glass);
-      const houseEdges = edges(gg, '#d6e6ff', 0.7); shellMats.push(houseEdges.material);
+      const houseEdges = edges(gg, '#e1e3e6', 0.7); shellMats.push(houseEdges.material);
       // lights
-      const head = solid('#eaf2ff'), tail = solid('#ff4d6d');
+      const head = solid('#ebecee'), tail = solid('#f44b8e');
       const hl = (z) => at(mesh(new T.BoxGeometry(0.06, 0.06, 0.38), head), 2.33, 0.68, z);
       const tl = at(mesh(new T.BoxGeometry(0.05, 0.05, 1.5), tail), -2.42, 0.88, 0);
       const lights = new T.Group(); lights.add(hl(0.58), hl(-0.58), tl); shellMats.push(head, tail);
       // wheels
       const wheels = [];
-      const tireM = new T.MeshStandardMaterial({ color: '#1a2348', roughness: 0.45, metalness: 0.5, transparent: true });
-      const rimM = glow('#9fb6ff', 0.55); shellMats.push(tireM, rimM);
+      const tireM = new T.MeshStandardMaterial({ color: '#212225', roughness: 0.45, metalness: 0.5, transparent: true });
+      const rimM = glow('#9fb9f6', 0.55); shellMats.push(tireM, rimM);
       [[1.43, 0.86], [1.43, -0.86], [-1.42, 0.86], [-1.42, -0.86]].forEach(([x, z]) => {
         const w = new T.Group();
         w.add(mesh(new T.TorusGeometry(0.29, 0.11, 18, 48), tireM));
@@ -4363,18 +4399,18 @@
 
     // ---------------------------------------------------------------- the eight layers
     function buildLayers() {
-      const C = {}; ORDER.forEach((id) => { C[id] = cssv(`--${Ly(id).colour}-m`) || '#818cf8'; });
+      const C = {}; ORDER.forEach((id) => { C[id] = cssv(`--${Ly(id).colour}-m`) || '#7794ed'; });
       const anim = [];
       // 01 compute & E/E: central computer, four zone controllers, harness with data pulses
       {
         const g = new T.Group();
         const cg = new T.BoxGeometry(0.62, 0.14, 0.46);
-        g.add(at(mesh(cg, solid(C[1], 0.85)), 0.1, 0.56, 0), at(edges(cg, '#e0e7ff', 0.9), 0.1, 0.56, 0));
+        g.add(at(mesh(cg, solid(C[1], 0.85)), 0.1, 0.56, 0), at(edges(cg, '#e4e5e8', 0.9), 0.1, 0.56, 0));
         const zs = [[1.55, 0.6], [1.55, -0.6], [-1.65, 0.6], [-1.65, -0.6]];
-        const harnM = glow(C[1], 0.55), pulseM = glow('#e0e7ff', 1);
+        const harnM = glow(C[1], 0.55), pulseM = glow('#e4e5e8', 1);
         zs.forEach(([x, z]) => {
           const zg = new T.BoxGeometry(0.24, 0.09, 0.18);
-          g.add(at(mesh(zg, solid(C[1], 0.8)), x, 0.55, z), at(edges(zg, '#c7d2fe', 0.9), x, 0.55, z));
+          g.add(at(mesh(zg, solid(C[1], 0.8)), x, 0.55, z), at(edges(zg, '#c6d4f9', 0.9), x, 0.55, z));
           const curve = new T.CatmullRomCurve3([new T.Vector3(0.1, 0.52, 0), new T.Vector3(x * 0.5, 0.47, z * 0.75), new T.Vector3(x, 0.53, z)]);
           g.add(mesh(new T.TubeGeometry(curve, 30, 0.012, 6), harnM));
           for (let k = 0; k < 2; k++) { const p = mesh(new T.SphereGeometry(0.03, 10, 8), pulseM); g.add(p); anim.push((t) => p.position.copy(curve.getPointAt((((t * 0.45 + k * 0.5 + x * 0.1) % 1) + 1) % 1))); }
@@ -4396,7 +4432,7 @@
         const g = new T.Group();
         const lid = new T.Group();
         lid.add(mesh(new T.CylinderGeometry(0.13, 0.15, 0.11, 28), solid(C[3], 0.9)));
-        lid.add(at(mesh(new T.TorusGeometry(0.15, 0.012, 8, 40).rotateX(Math.PI / 2), glow('#cffafe', 1)), 0, 0.02, 0));
+        lid.add(at(mesh(new T.TorusGeometry(0.15, 0.012, 8, 40).rotateX(Math.PI / 2), glow('#eaebed', 1)), 0, 0.02, 0));
         const beam = mesh(new T.BoxGeometry(0.9, 0.006, 0.02), glow(C[3], 0.7)); at(beam, 0.45, 0.02, 0); lid.add(beam);
         at(lid, 0.15, 1.5, 0); g.add(lid); anim.push((t) => { lid.rotation.y = t * 3.2; });
         g.add(at(mesh(new T.BoxGeometry(0.08, 0.06, 0.14), solid(C[3], 1)), 1.0, 1.06, 0));
@@ -4424,7 +4460,7 @@
       {
         const g = new T.Group();
         const tg = new T.BoxGeometry(0.3, 0.12, 0.24);
-        g.add(at(mesh(tg, solid(C[5], 0.9)), -1.85, 0.92, 0), at(edges(tg, '#fde68a', 0.9), -1.85, 0.92, 0));
+        g.add(at(mesh(tg, solid(C[5], 0.9)), -1.85, 0.92, 0), at(edges(tg, '#fff9e1', 0.9), -1.85, 0.92, 0));
         for (let k = 0; k < 3; k++) {
           const m = glow(C[5], 0.8); m.userData.ring = true;
           const r = mesh(new T.TorusGeometry(1, 0.01, 6, 72).rotateX(Math.PI / 2), m); at(r, -1.85, 0.98, 0); g.add(r);
@@ -4464,7 +4500,7 @@
         const scan = mesh(new T.PlaneGeometry(0.6, 1.9), scanM); scan.rotation.y = Math.PI / 2; scan.scale.set(1, 1, 1); at(scan, 0, 0.95, 0); scan.scale.x = 4.4; g.add(scan);
         anim.push((t) => { pm.uniforms.uT.value = t; scan.position.x = Math.sin(t * 0.55) * 2.45; });
         const rack = new T.Group(); const rg = new T.BoxGeometry(0.46, 1.05, 0.4);
-        rack.add(at(mesh(rg, solid('#1c1030', 0.85)), 0, 0.53, 0), at(edges(rg, C[8], 0.95), 0, 0.53, 0));
+        rack.add(at(mesh(rg, solid('#191a1c', 0.85)), 0, 0.53, 0), at(edges(rg, C[8], 0.95), 0, 0.53, 0));
         for (let k = 0; k < 5; k++) { const sl = mesh(new T.BoxGeometry(0.3, 0.03, 0.02), glow(C[8], 0.9)); at(sl, 0, 0.2 + k * 0.17, 0.205); rack.add(sl); anim.push((t) => { sl.material.userData.pulse = 0.55 + 0.45 * Math.sin(t * 4 + k); }); }
         at(rack, -3.0, 0, 1.55); rack.rotation.y = 0.5; g.add(rack);
         const cab = new T.CatmullRomCurve3([new T.Vector3(-2.85, 0.25, 1.4), new T.Vector3(-2.6, 0.03, 1.0), new T.Vector3(-2.1, 0.12, 0.5)]);
@@ -4490,7 +4526,7 @@
         <aside class="v3-pn" aria-live="polite"></aside>
         <div class="v3-cap" aria-live="polite"></div>
         <div class="v3-key rv" style="--d:5">${[3, 2, 1].map((n) => `<span><i class="m">${[1, 2, 3].map((k) => `<u class="${k <= n ? 'on' : ''}" style="--mc:${COMP_C[n]}"></u>`).join('')}</i><b>${COMP_N[n]}</b><em>${esc((window.COMP_PLAIN || {})[n] || '')}</em></span>`).join('')}</div>
-        <p class="v3-hint">Drag to turn the car · hover a layer to isolate it · click it for the deep dive</p>`;
+        <p class="v3-hint"><b>Click a layer</b> for its KPIs, moats, open pocket and engineering pain points (all eight are also in <b>Read</b>) · drag to turn the car</p>`;
       stage.appendChild(box);
       sec.classList.add('v3-on');
       cv = $('.v3-cv', box); svg = $('.v3-ln', box); lbBox = $('.v3-lbs', box); panel = $('.v3-pn', box); cap = $('.v3-cap', box);
@@ -4572,7 +4608,7 @@
       const l = Ly(id);
       if (st.lens === 'competition') return [COMP_C[l.comp], 1];
       if (st.lens === 'capture') return [CAP[l.capture][1], l.capture === 'recurring' ? 1 : 0.75];
-      if (st.lens === 'pockets') { const [, tk] = pocketTag(l); return tk === 'w' ? ['#fcd34d', 1] : [null, tk === 'x' ? 0.25 : 0.45]; }
+      if (st.lens === 'pockets') { const [, tk] = pocketTag(l); return tk === 'w' ? ['#ffebaf', 1] : [null, tk === 'x' ? 0.25 : 0.45]; }
       return [null, 1];
     }
     function setHot(id) {
@@ -4618,16 +4654,16 @@
       if (built) return; built = true;
       buildDom();
       R = new T.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: !!EXPORT, powerPreference: 'high-performance' });
-      R.setClearColor('#060a18', 1);
+      R.setClearColor('#111113', 1);
       scene = new T.Scene();
       const bgc = document.createElement('canvas'); bgc.width = 1024; bgc.height = 512;
-      { const g = bgc.getContext('2d'); const r = g.createRadialGradient(560, 330, 20, 560, 330, 620); r.addColorStop(0, '#1d2558'); r.addColorStop(0.45, '#0f1536'); r.addColorStop(1, '#060a18'); g.fillStyle = r; g.fillRect(0, 0, 1024, 512); }
+      { const g = bgc.getContext('2d'); const r = g.createRadialGradient(560, 330, 20, 560, 330, 620); r.addColorStop(0, '#242529'); r.addColorStop(0.45, '#1a1b1d'); r.addColorStop(1, '#111113'); g.fillStyle = r; g.fillRect(0, 0, 1024, 512); }
       scene.background = new T.CanvasTexture(bgc);
-      scene.fog = new T.Fog('#070b1c', 18, 34);
+      scene.fog = new T.Fog('#121214', 18, 34);
       cam = new T.PerspectiveCamera(26, 16 / 9, 0.1, 100);
-      scene.add(new T.HemisphereLight('#9fb4ff', '#0a0f26', 0.9));
+      scene.add(new T.HemisphereLight('#9eb7f6', '#151618', 0.9));
       const key = new T.DirectionalLight('#ffffff', 1.1); key.position.set(4, 8, 6); scene.add(key);
-      const rim = new T.DirectionalLight('#7c9cff', 1.2); rim.position.set(-6, 3, -6); scene.add(rim);
+      const rim = new T.DirectionalLight('#7ea0f3', 1.2); rim.position.set(-6, 3, -6); scene.add(rim);
       root = new T.Group(); scene.add(root);
       car = buildCar(); root.add(car);
       anims = buildLayers();
@@ -4649,9 +4685,12 @@
       if (EXPORT) { st.intro = 0; frame(performance.now()); }
     }
     function frame(now) {
-      const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016; last = now; time += dt;
+      // v34: the entry animation runs on real elapsed time (capped at half a second a frame), so the
+      // layer labels and the title still appear within about 3 seconds on a slow or unaccelerated laptop.
+      const real = last ? Math.min(0.5, (now - last) / 1000) : 0.016;
+      const dt = Math.min(0.05, real); last = now; time += dt;
       const k = (r) => 1 - Math.pow(r, dt * 60);
-      if (st.intro > 0 && !EXPORT && !REDUCE) st.intro = Math.max(0, st.intro - dt / 2.6); else if (EXPORT || REDUCE) st.intro = 0;
+      if (st.intro > 0 && !EXPORT && !REDUCE) st.intro = Math.max(0, st.intro - real / 2.6); else if (EXPORT || REDUCE) st.intro = 0;
       const intro = st.intro, io = 1 - Math.pow(intro, 2);
       // idle auto-turn, unless dragging, touring or isolating a layer
       st.idle += dt;
@@ -4733,7 +4772,7 @@
             const kx = s === 'L' ? ex + 26 : ex - 26;
             const c = lb.el.style.getPropertyValue('--c');
             const on = st.hot == null || st.hot === +lb.el.dataset.id;
-            lines += `<path d="M${ex} ${ey} H${kx} L${lb.px} ${lb.py}" stroke="${c}" stroke-opacity="${on ? 0.75 : 0.15}"/><circle cx="${lb.px}" cy="${lb.py}" r="${on ? 6 : 4}" fill="#0b1228" stroke="${c}" stroke-width="2.5" stroke-opacity="${on ? 1 : 0.3}"/>`;
+            lines += `<path d="M${ex} ${ey} H${kx} L${lb.px} ${lb.py}" stroke="${c}" stroke-opacity="${on ? 0.75 : 0.15}"/><circle cx="${lb.px}" cy="${lb.py}" r="${on ? 6 : 4}" fill="#17181a" stroke="${c}" stroke-width="2.5" stroke-opacity="${on ? 1 : 0.3}"/>`;
           });
         });
       }
@@ -4758,13 +4797,13 @@
   // chapter cards with the brief deliverable each one answers, over a band that narrows from the
   // whole market to three wedges and then to action. Why SDVs: flip cards (see index.html).
   (() => {
-    const CH_COL = { market: '#22d3ee', incumbents: '#fbbf24', fit: '#34d399', wedges: '#a78bfa', next: '#f472b6' };
+    const CH_COL = { market: '#ffde85', incumbents: '#ff9c56', fit: '#36cdb7', wedges: '#d5d7db', next: '#71de8d' }; // v36: not the wedge colours
     const DELIV = {
       market: 'Ecosystem and value chain map',
       incumbents: 'Business model canvases for two companies at different stages',
       fit: 'Feasibility screen and engineer personas',
       wedges: 'Two to three wedge hypotheses, each with a market size and a test plan',
-      next: 'Outreach pipeline, risks and our asks',
+      next: 'Interviews and outreach plan',
     };
     const W_SHORT = {
       w1: 'Evidence for the everyday cases statistical tests never sampled',
@@ -4789,7 +4828,7 @@
             <div class="e21-gauge">
               <div class="e21-dial"><svg viewBox="0 0 220 220" aria-hidden="true">${arc(92, 1, 'trk')}${arc(70, 1, 'trk')}${arc(92, 11.4 / 12, 'a1')}${arc(70, 4.5 / 12, 'a2')}</svg>
               <div class="e21-gv"><b><span data-count="11.4" data-dec="1" data-suffix="%">11.4%</span></b><small>a year</small></div></div>
-              <ul><li class="g1"><i></i><span><b>11.4%</b> integration and V&amp;V services, the fastest-growing of McKinsey’s auto software segments${citeHtml('mck')}</span></li>
+              <ul><li class="g1"><i></i><span><b>11.4%</b> a year for integration and V&amp;V services, about 2.5× the market’s pace${citeHtml('mck')}</span></li>
                 <li class="g2"><i></i><span><b>4.5%</b> the whole auto software and electronics market</span></li></ul>
             </div>
           </div>
@@ -4823,7 +4862,7 @@
             <ol class="c21-sl">${inCh(c.id).map((s) => `<li><button type="button" data-gs="${s.id}"><em>${no(s.id)}</em>${esc(s.dataset.title)}</button></li>`).join('')}</ol>
           </article>`).join('')}</div>
           <div class="c21-band" aria-hidden="true">
-            <svg viewBox="0 0 1000 60" preserveAspectRatio="none"><defs><linearGradient id="c21g" x1="0" x2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset=".25" stop-color="#fbbf24"/><stop offset=".5" stop-color="#34d399"/><stop offset=".75" stop-color="#a78bfa"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs>
+            <svg viewBox="0 0 1000 60" preserveAspectRatio="none"><defs><linearGradient id="c21g" x1="0" x2="1"><stop offset="0" stop-color="#3accee"/><stop offset=".25" stop-color="#ffde85"/><stop offset=".5" stop-color="#36cdb7"/><stop offset=".75" stop-color="#9c8fe4"/><stop offset="1" stop-color="#9bb000"/></linearGradient></defs>
               <polygon points="0,2 1000,22 1000,38 0,58" fill="url(#c21g)" fill-opacity=".22"/><path class="c21-flow" d="M0 30 H1000" stroke="url(#c21g)"/></svg>
             ${chs.map((c, k) => `<i style="--x:${10 + k * 20}%;--cc:${CH_COL[c.id]};--i:${k}"></i>`).join('')}
             <span class="l">The whole market</span><span class="r">Three wedges, then action</span>
@@ -4849,7 +4888,7 @@
     if (!stage || !N) return;
     const WC = { w1: 'Lthree', w2: 'Lvv', w3: 'Lone' };
     const wd = (id) => WEDGES.list.find((w) => w.id === id) || {};
-    const WSUB = { w1: 'First to test · built from two pockets', w2: 'Narrowed from HIL to one open question', w3: 'Added after the check · same focus area' };
+    const WSUB = { w1: 'First to test · built from two pockets', w2: 'Narrowed from HIL to one open question', w3: 'Added after the check · fits our perception work · company check in Wave 1' };
     const nOut = N.rows.filter((r) => !r.to).length, nW = new Set(N.rows.filter((r) => r.to).map((r) => r.to)).size;
     const box = document.createElement('div'); box.className = 'n26'; box.id = 'n26';
     box.innerHTML = `
@@ -4857,14 +4896,14 @@
       <div class="n26-h g"><b>${nOut}</b><span>dropped<small>at the two checks</small></span></div>
       <div class="n26-h r"><b>${nW}</b><span>survived<small>+ W3 added after</small></span></div>
       <ol class="n26-rows" aria-label="Seven pockets and what happened to each">${N.rows.map((r, i) => `<li><button type="button" class="n26-p ${r.to ? 'in' : 'out'}" data-id="${r.id}" style="--c:var(--${r.colour}-m);--i:${i}" aria-label="${esc(r.name)}: ${esc(r.fate)}. Open what we learned">
-        <i aria-hidden="true"></i><b>${esc(r.name)}</b><em>${r.to ? esc(r.fate.replace('→', '→')) : 'Dropped'}</em></button></li>`).join('')}</ol>
+        <i aria-hidden="true"></i><b>${esc(r.label || r.name)}</b><em>${r.to ? esc(r.fate.replace('→', '→')) : 'Dropped'}</em></button></li>`).join('')}</ol>
       <div class="n26-gate" aria-hidden="true"><i></i></div>
-      <div class="n26-gl"><span><b>①</b> Team fit</span><span><b>②</b> Real companies: dSPACE · Applied Intuition · Mobileye</span></div>
+      <div class="n26-gl"><span><b>①</b> Team fit</span><span><b>②</b> Real companies: dSPACE · Applied Intuition</span></div>
       <div class="n26-ws">${['w1', 'w2', 'w3'].map((id) => { const w = wd(id); return `<button type="button" class="n26-w${id === 'w3' ? ' later' : ''}" data-w="${id}" style="--c:var(--${WC[id]}-m)" aria-label="${esc(w.code)}: ${esc(w.name)}. Open it">
         <i>${esc(w.code)}</i><span><b>${esc(w.name)}</b><small>${esc(WSUB[id])}</small></span></button>`; }).join('')}</div>
       <svg class="n26-ln" aria-hidden="true"></svg>
       <div class="n26-mks" aria-hidden="true"></div>
-      <p class="n26-tip">Click any pocket for what we learned</p>
+      <p class="n26-tip"><b>Click any pocket</b> for what we learned</p>
       <button type="button" class="n26-re">↻ Replay</button>`;
     stage.appendChild(box);
     sec.classList.add('n26-on');
@@ -4954,7 +4993,7 @@
   V16.push(() => {
     const rc = $('#riskCards'), gp = $('#gpBody');
     if (!rc || !window.RISKS) return;
-    const RC = ['#f87171', '#fbbf24', '#22d3ee', '#a78bfa'];
+    const RC = ['#f58180', '#ffde85', '#3accee', '#9c8fe4'];
     const SVG = (p) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;
     const WARN = 'M12 3 2 21h20L12 3zm0 6v6m0 3v.5', OK = 'M5 12.5l4.5 4.5L19 7';
     const ICON = { people: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM1 21v-2c0-3 4-5 8-5s8 2 8 5v2zm17 0v-2c0-1.6-.6-2.9-1.7-3.9C19.6 15.4 23 16.8 23 19v2z',
@@ -5064,7 +5103,7 @@
     box.innerHTML = `<div class="rg31-track">
         <div class="rg31-a"><b>${n}</b><span>assumptions<em>each ends a wedge if wrong</em></span></div>
         <div class="rg31-m"><span class="rg31-seg" aria-label="${done} of ${n} tested">${REG.rows.map((r, k) => `<i class="${r.status && r.status !== 'Open' ? 'on' : ''}" style="--k:${k}"></i>`).join('')}</span>
-          <span class="rg31-l"><b>${done} of ${n}</b> tested so far · the first interviews test the want and pay columns</span></div>
+          <span class="rg31-l"><b>${done} of ${n}</b> tested with our target roles${REG.log ? ' · 2 exploratory interviews logged' : ' · the first interviews test the want and pay columns'}</span></div>
         ${REG.history ? `<button type="button" class="rg33-hb-btn" id="rgHist"><b>${REG.history.length}</b><span>already dropped or reshaped<em>Studio 1 history ›</em></span></button>` : ''}
         ${EXPORT ? '' : `<a class="rg31-dl" href="${esc(REG.file)}" download>${DL}<span>Full registry<em>spreadsheet (.xlsx)</em></span></a>`}
       </div>
@@ -5078,7 +5117,7 @@
               <strong>${esc(r.short)}</strong>
               <span class="rg31-drop"><u>Drop if</u> ${esc(r.dropShort)}</span></button>`; }).join(''); }).join('')}
       </div>
-      <p class="rg31-foot">${REG.conf ? `<span class="rg33-key"><b>Confidence</b> ${Object.keys(REG.conf).map((k) => `<span class="rg33-cf cf-${slug(k)}">${esc(k)}</span>`).join('')} <b>Evidence so far</b> ${Object.entries(DIR_MARK).map(([k, m]) => `<span class="rg33-dk"><i>${m}</i>${esc(k === 'None yet' ? 'none yet' : k.toLowerCase())}</span>`).join('')}</span>` : ''}${esc(REG.rule)} Click a cell for its full card.</p>`;
+      <p class="rg31-foot">${REG.conf ? `<span class="rg33-key"><b>Confidence</b> ${Object.keys(REG.conf).map((k) => `<span class="rg33-cf cf-${slug(k)}">${esc(k)}</span>`).join('')} <b>Evidence so far</b> ${Object.entries(DIR_MARK).map(([k, m]) => `<span class="rg33-dk"><i>${m}</i>${esc(k === 'None yet' ? 'none yet' : k.toLowerCase())}</span>`).join('')}</span>` : ''}<span>${esc(REG.rule)} <b class="rg34-cue">Click a cell</b> for its full card.</span></p>`;
     box.addEventListener('click', (e) => { if (e.target.closest('#rgHist')) { regHistory(); return; } const c = e.target.closest('[data-rg]'); if (c) regCard(c.dataset.rg); });
     hookOn('s-registry', {
       enter() { box.classList.remove('go'); void box.offsetWidth; box.classList.add('go'); },
@@ -5150,8 +5189,8 @@
     const t = $('.pr-track', box);
     if (t) {
       const m = $('.pt-m', t);
-      if (m) m.innerHTML = `<span class="pt33-lad" aria-label="Commitment ladder">${P.ladder.map(([k, d], i) => `<span class="pt33-st${P.ladderNow[k] ? ' on' : ''}" title="${esc(k)}: ${esc(d)}" style="--i:${i}"><b>${P.ladderNow[k] || 0}</b>${esc(k)}</span>`).join('<i aria-hidden="true">›</i>')}</span>
-        <span class="pt-l"><b>${F.personas} of ${F.of}</b> written personas matched to real people · the 7th is a draft · nobody contacted yet</span>`;
+      if (m) m.innerHTML = `<span class="pt33-lad" aria-label="Commitment ladder">${P.ladder.filter(([k]) => k !== 'Dead').map(([k, d], i) => `<span class="pt33-st${P.ladderNow[k] ? ' on' : ''}" title="${esc(k)}: ${esc(d)}" style="--i:${i}">${P.ladderNow[k] ? `<b>${P.ladderNow[k]}</b>` : ''}${esc(k)}</span>`).join('<i aria-hidden="true">›</i>')}</span>
+        <span class="pt-l"><b>${F.personas} of ${rows.length}</b> personas matched to real people · 2 exploratory interviews held</span>`;
       const a = $('.pt-a span', t); if (a) a.textContent = 'real people found';
     }
     const strip = $('.pr-strip', box);
@@ -5168,7 +5207,7 @@
     tbl.className = 'pr33-tbl'; tbl.setAttribute('aria-hidden', 'true');
     tbl.innerHTML = `<div class="pr33-top"><b>Studio 2 pipeline tracker</b><span>Rev 7 columns; names stay private</span>${EXPORT ? '' : `<a class="tog" href="${esc(P.guide)}" target="_blank" rel="noopener">Interview guide (PDF)</a><a class="tog" href="${esc(P.file)}" download>Pipeline (.xlsx)</a>`}</div><table><thead><tr><th>#</th><th>Persona and company</th><th>Role type</th><th>Sourcing</th><th>Stage</th><th>People found</th><th>Next action</th></tr></thead>
       <tbody>${rows.map((r, i) => `<tr><td class="n">${i + 1}</td><td><b>${esc(r.role)}</b> <span>${esc(r.at)}</span></td><td><b class="pr33-b">${esc(r.buyer || '')}</b><span>${esc(r.buyerWhy || '')}</span></td><td>${esc(r.src || r.kind)}</td><td><em class="pr33-stg">${esc(r.stage || 'Target')}</em></td><td class="n">${r.found || 0}</td><td>${esc(r.step || r.next || '')}</td></tr>`).join('')}</tbody></table>
-      <p>${esc(P.roles)} Last touch is empty for every row: nobody has been contacted yet. Names stay in our private tracker.</p>`;
+      <p>${esc(P.roles)} Last touch is empty for every row: none of these people has been contacted yet; our two exploratory interviews are on the What we heard slide. Names stay in our private tracker.</p>`;
     box.appendChild(tbl);
     const vb = $('#prView', box);
     if (vb) vb.addEventListener('click', () => {
@@ -5203,7 +5242,7 @@
         const sc = $('.r-scroll', pl);
         if (sc) sc.innerHTML = `<table class="r-table"><thead><tr><th class="n">#</th><th>Persona and company</th><th>Role type</th><th>Sourcing</th><th>Stage</th><th class="n">Found</th><th>Next action</th><th class="n">Wedges</th></tr></thead><tbody>${PIPELINE.rows.map((r, i) => `<tr><td class="n">${i + 1}</td><td><b>${esc(r.p)}</b> ${esc(r.who)}</td><td>${esc(r.buyer || '')}</td><td>${esc(r.src || r.kind)}</td><td>${esc(r.stage || 'Target')}</td><td class="n">${r.found || 0}</td><td>${esc(r.step || r.next || '')}</td><td class="n">${esc(r.w)}</td></tr>`).join('')}</tbody></table>`;
         const nt = $('.r-note', pl);
-        if (nt) nt.insertAdjacentHTML('beforebegin', `<p><b>Commitment ladder:</b> ${PIPELINE.ladder.map(([k, d]) => `${esc(k)} ${PIPELINE.ladderNow[k] || 0}`).join(' → ')}. ${esc(PIPELINE.roles)} <a href="${esc(PIPELINE.guide)}">Interview guide (PDF)</a> · <a href="${esc(PIPELINE.file)}">Pipeline spreadsheet</a>.</p>`);
+        if (nt) nt.insertAdjacentHTML('beforebegin', `<p><b>Commitment ladder:</b> ${PIPELINE.ladder.filter(([k]) => k !== 'Dead').map(([k, d]) => esc(k)).join(' → ')}. ${esc(PIPELINE.roles)} <a href="${esc(PIPELINE.guide)}">Interview guide (PDF)</a> · <a href="${esc(PIPELINE.file)}">Pipeline spreadsheet</a>.</p>`);
       }
       const au = $('#r-audit', root);
       if (au && window.VETTING) {
@@ -5244,6 +5283,475 @@
     setTimeout(check, 600);
   }
   /* v33:phone end */
+  /* v34:plan start */
+  // Spring outreach plan: the funnel math (how many first touches for ~10 interviews), three waves
+  // with owners, stakeholder coverage by wedge (buyer, user, evaluator, champion) with the gaps in
+  // red, the weekly rhythm, and the message templates in a dialog. Same data feeds the workbook.
+  const OP = window.OUTREACH;
+  function opCoverage() {
+    const ROLES = ['Economic buyer', 'End user', 'Technical evaluator', 'Champion'];
+    const all = (PIPELINE.rows || []).map((r) => ({ w: r.w, role: r.buyer, n: r.found || 0, named: true }))
+      .concat((OP.poolRows || []).map((r) => ({ w: r.w, role: r.role, n: 1, named: false })));
+    const grid = {};
+    ['W1', 'W2', 'W3'].forEach((code) => { grid[code] = {}; ROLES.forEach((role) => {
+      const hit = all.filter((x) => (x.w || '').includes(code) && x.role === role);
+      grid[code][role] = { named: hit.filter((x) => x.named).reduce((s, x) => s + x.n, 0), pool: hit.filter((x) => !x.named).length };
+    }); });
+    return { ROLES, grid };
+  }
+  function opTemplates() {
+    let d = $('#opDlg');
+    if (!d) {
+      d = document.createElement('dialog'); d.id = 'opDlg'; d.className = 'nw-dlg n26d op34-dlg'; d.setAttribute('aria-labelledby', 'opDlgH');
+      document.body.appendChild(d);
+      d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+    }
+    const fill = (t) => esc(t).replace(/\{(\w+)\}/g, '<mark>{$1}</mark>').replace(/\n/g, '<br>');
+    d.innerHTML = `<header><div><small>Spring outreach plan · message templates</small><h3 id="opDlgH">What we send, in our own words</h3></div><button type="button" class="tog" data-close>Close</button></header>
+      <div class="nw-dlg-b"><p class="op34-dl">We ask to learn, never pitch, and say nothing about our method. <mark>{topic}</mark> is one phrase per wedge: ${Object.entries(OP.topics).map(([k, v]) => `<b>${esc(k)}</b> ${esc(v)}`).join('; ')}.</p>
+      <div class="op34-tl">${OP.templates.map((t) => `<article><header><b>${esc(t.name)}</b><span>${esc(t.ch)} · ${esc(t.when)}${t.limit ? ` · up to ${t.limit} characters` : ''}</span></header>${t.subject ? `<p class="op34-sj">Subject: ${fill(t.subject)}</p>` : ''}<p>${fill(t.text)}</p></article>`).join('')}</div></div>`;
+    if (!d.open) d.showModal();
+  }
+  V16.push(() => {
+    const box = $('#opBody');
+    if (!box || !OP || !OP.funnel) return;
+    const F = OP.funnel, cov = opCoverage();
+    const rows = F.rows.map((r) => ({ ...r, exp: r.contacts * r.rate }));
+    const touches = rows.reduce((s, r) => s + r.contacts, 0), expected = Math.round(rows.reduce((s, r) => s + r.exp, 0));
+    const short = { 'Economic buyer': 'Buyer', 'End user': 'User', 'Technical evaluator': 'Evaluator', Champion: 'Champion' };
+    const DL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v10.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6zM4 19h16v2H4z"/></svg>';
+    box.innerHTML = `
+      <div class="op34-fun" role="img" aria-label="About ${touches} first touches give about ${expected} interviews, for a goal of ${F.goal}">
+        ${rows.map((r, i) => `<div class="op34-st s${i + 1}"><b>${r.contacts}</b><span>${esc(r.label)} contacts</span><em>${esc(r.wave)} · ~${Math.round(r.rate * 100)}% become interviews</em><strong>≈${Math.round(r.exp)}</strong></div>${i < rows.length - 1 ? '<i class="op34-pl" aria-hidden="true">+</i>' : ''}`).join('')}
+        <i class="op34-eq" aria-hidden="true">=</i>
+        <div class="op34-st s4"><b>${expected}</b><span>interviews expected</span><em>from ${touches} first touches · goal ${F.goal}</em></div>
+        <p class="op34-fn">${rich(F.note || '')}</p>
+      </div>
+      <div class="op34-row">
+        <div class="op34-waves">${OP.waves.map((w, i) => `<article class="op34-w" style="--i:${i}">
+            <header><b>${esc(w.id)}</b><span>${esc(w.when)}</span></header>
+            <h4>${esc(w.name)}</h4>
+            <p>${esc(w.whoShort || w.who)}</p>
+            <p class="op34-ch"><u>How</u>${rich(w.ch)}</p>
+            <footer><span class="op34-n">${esc(String(w.n))}<small>people</small></span><span class="op34-o">Owner · ${esc(w.owner)}</span></footer></article>`).join('')}</div>
+        <div class="op34-cov">
+          <h4>Who each wedge will hear from <small><b class="op34-k1">2</b> people already named · <b class="op34-k2">+3</b> target-pool roles where we still need a name</small></h4>
+          <table><thead><tr><th></th>${cov.ROLES.map((r) => `<th>${esc(short[r])}</th>`).join('')}</tr></thead>
+            <tbody>${['W1', 'W2', 'W3'].map((code) => { const w = WEDGES.list.find((x) => x.code === code); return `<tr><th style="${cv(w.colour)}"><i>${esc(code)}</i></th>${cov.ROLES.map((r) => { const c = cov.grid[code][r], n = c.named + c.pool; return `<td class="${n ? (c.named ? 'op34-ok' : 'op34-pool') : 'op34-gap'}" title="${esc(code)} · ${esc(r)}: ${c.named} named, ${c.pool} in target pools">${n ? `${c.named ? `<b>${c.named}</b>` : ''}${c.pool ? `<em>+${c.pool}</em>` : ''}` : '<b>gap</b>'}</td>`; }).join('')}</tr>`; }).join('')}</tbody></table>
+          <p>${esc(OP.coverNote || '')}</p>
+        </div>
+      </div>
+      <div class="op34-foot">
+        <span class="op34-rh"><b>Every week</b>${(OP.rhythm || []).map(([k, v]) => `<span><u>${esc(k)}</u>${esc(v)}</span>`).join('')}</span>
+        <span class="op34-acts"><button type="button" class="tog" id="opTpl">Message templates</button>${EXPORT ? '' : `<a class="tog op34-a" href="${esc(OP.workbook)}" download>${DL}Workbook</a><a class="tog op34-a" href="${esc(OP.playbook)}" target="_blank" rel="noopener">${DL}Playbook</a>`}</span>
+      </div>`;
+    $('#opTpl', box).addEventListener('click', opTemplates);
+    hookOn('s-plan', {
+      enter() { box.classList.remove('go'); void box.offsetWidth; box.classList.add('go'); },
+      leave() { const d = $('#opDlg'); if (d && d.open) d.close(); },
+    });
+  });
+  // reading version: the plan right after the pipeline
+  {
+    const show0 = reader.show;
+    reader.show = function () {
+      show0.call(this);
+      const root = $('#reader');
+      if (!root || !OP || !OP.funnel || $('#r-plan', root)) return;
+      const after = $('#r-pipeline', root); if (!after) return;
+      const F = OP.funnel, cov = opCoverage();
+      const touches = F.rows.reduce((t, r) => t + r.contacts, 0), expected = Math.round(F.rows.reduce((t, r) => t + r.contacts * r.rate, 0));
+      const s = document.createElement('section'); s.className = 'r-sec'; s.id = 'r-plan';
+      s.innerHTML = `<div class="r-k">Chapter 5 · Next steps · Spring outreach plan</div><h2>How we get from 12 names to 10 interviews next semester</h2>
+        <p><b>The math.</b> ${F.rows.map((r) => `${esc(r.wave)}: ${r.contacts} ${esc(r.label)} contacts at about ${Math.round(r.rate * 100)}% gives about ${Math.round(r.contacts * r.rate)} interviews`).join('; ')}. In all, about ${touches} first touches for about ${expected} interviews, against a goal of ${F.goal}. ${rich(F.note || '')}</p>
+        <h3>Three waves</h3><div class="r-scroll"><table class="r-table"><thead><tr><th>Wave</th><th>When</th><th>Who</th><th>Channels</th><th>People</th><th>Owner</th><th>Done when</th></tr></thead><tbody>${OP.waves.map((w) => `<tr><td><b>${esc(w.id)}</b> ${esc(w.name)}</td><td>${esc(w.when)}</td><td>${esc(w.who)}</td><td>${rich(w.ch)}</td><td>${esc(String(w.n))}</td><td>${esc(w.owner)}</td><td>${esc(w.done)}</td></tr>`).join('')}</tbody></table></div>
+        <h3>Who each wedge will hear from</h3><div class="r-scroll"><table class="r-table"><thead><tr><th></th>${cov.ROLES.map((r) => `<th>${esc(r)}</th>`).join('')}</tr></thead><tbody>${['W1', 'W2', 'W3'].map((code) => `<tr><td><b>${code}</b></td>${cov.ROLES.map((r) => { const c = cov.grid[code][r]; return `<td>${c.named + c.pool ? `${c.named} named${c.pool ? ` + ${c.pool} in pools` : ''}` : '<b>gap</b>'}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
+        <p class="r-note">${esc(OP.coverNote || '')}</p>
+        ${OP.events && OP.events.length ? `<h3>Where we will meet people</h3><ul>${OP.events.map((e) => `<li><b>${esc(e.name)}</b> (${esc(e.when)}): ${esc(e.who)}${e.url ? ` <a href="${esc(e.url)}" target="_blank" rel="noopener">link</a>` : ''}</li>`).join('')}</ul>` : ''}
+        <h3>Every week</h3><ul>${(OP.rhythm || []).map(([k, v]) => `<li><b>${esc(k)}:</b> ${esc(v)}</li>`).join('')}</ul>
+        <h3>Rules</h3><ul>${OP.rules.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+        <p><a href="${esc(OP.playbook)}">Customer discovery playbook (PDF)</a>: message templates, the interview guide and how we log each interview · <a href="${esc(OP.workbook)}">Customer discovery workbook (.xlsx)</a>: pipeline, interview log, coverage and funnel.</p>`;
+      after.after(s);
+      const a = $('.r-toc a[data-r="r-pipeline"]', root);
+      if (a && !$('.r-toc a[data-r="r-plan"]', root)) a.insertAdjacentHTML('afterend', '<a href="#r-plan" data-r="r-plan">Spring plan</a>');
+      hydrateCites(s);
+    };
+  }
+  /* v34:plan end */
+  /* v35:heard start */
+  // What we heard: the two exploratory interviews as cards (role-only, exact quotes, what each
+  // changed in the registry), three findings, the honest limit, and the ideas we heard and parked.
+  KIND.interview = 'Our interview';
+  const IV = window.INTERVIEWS || [], HD = window.HEARD;
+  const dirCls = (d) => (/^Supports/.test(d) ? 'sup' : /^Unclear/.test(d) ? 'unc' : 'pay');
+  // v36: plain chips (no registry codes on the slide)
+  const chipTxt = (id, dir) => (id === 'Pay rows' ? 'Who pays: a review board' : `${id.replace(/-D$/, '')} pain: ${dir.toLowerCase()}`);
+  const QOK = !!window.QUOTES_OK, qq = (t) => (QOK ? t : t);
+  function ivDialog(i) {
+    const v = IV[i]; if (!v) return;
+    let d = $('#ivDlg');
+    if (!d) {
+      d = document.createElement('dialog'); d.id = 'ivDlg'; d.className = 'nw-dlg n26d iv35-dlg'; d.setAttribute('aria-labelledby', 'ivDlgH');
+      document.body.appendChild(d);
+      d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+    }
+    const f = (k, t) => `<section><h5>${esc(k)}</h5><p>${esc(t)}</p></section>`;
+    d.innerHTML = `<header><div><small>${esc(v.id)} · ${esc(v.date)} · interview log (Rev 7 B-6.3.3)</small><h3 id="ivDlgH">${esc(v.role)}</h3></div><button type="button" class="tog" data-close>Close</button></header>
+      <div class="nw-dlg-b">
+        <div class="iv35-meta"><span><small>How we found them</small>${esc(v.found)}</span><span><small>Persona type</small>${esc(v.persona)}</span><span><small>Role type</small>${esc(v.roleType)}</span><span><small>Interviewed by</small>${esc(v.by)}</span></div>
+        <section><h5>${QOK ? 'In their words' : 'What they said (paraphrased)'}</h5><ul class="iv35-q${QOK ? '' : ' para'}">${v.quotes.map((q) => `<li>${esc(q)}</li>`).join('')}</ul></section>
+        <div class="iv35-g">${f('What they do today', v.today)}${f('Cost of the problem', v.cost)}${f('Who decides and pays', v.pays)}${f('Commitment', v.commit)}</div>
+        <section class="iv35-ins"><h5>Core insight</h5><p>${esc(v.insight)}</p></section>
+        <section><h5>Surprise</h5><p>${esc(v.surprise)}</p></section>
+        <section><h5>What it changed in the registry</h5><ul class="iv35-rows">${v.rows.map(([id, dir, why]) => `<li><b class="d-${dirCls(dir)}">${esc(id)} · ${esc(dir)}</b> ${esc(why)}</li>`).join('')}</ul></section>
+        <p class="more">Name and contact details are in our private log. ${esc(HD.quoteNote || '')}${citeHtml(v.src)}</p></div>`;
+    if (!d.open) d.showModal();
+  }
+  function parkedDialog() {
+    let d = $('#pkDlg');
+    if (!d) {
+      d = document.createElement('dialog'); d.id = 'pkDlg'; d.className = 'nw-dlg n26d iv35-dlg'; d.setAttribute('aria-labelledby', 'pkDlgH');
+      document.body.appendChild(d);
+      d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+    }
+    d.innerHTML = `<header><div><small>What we heard · ideas we did not take up</small><h3 id="pkDlgH">Five ideas we heard and parked, and why</h3></div><button type="button" class="tog" data-close>Close</button></header>
+      <div class="nw-dlg-b"><ol class="iv35-pk">${HD.parked.map((p) => `<li><b>${esc(p.k)}</b><span class="iv35-from">${esc(p.from)}</span><p><u>Why parked</u>${esc(p.why)}</p><p><u>Would reopen if</u>${esc(p.reopen)}</p></li>`).join('')}</ol></div>`;
+    if (!d.open) d.showModal();
+  }
+  V16.push(() => {
+    const box = $('#hdBody');
+    if (!box || !HD || !IV.length) return;
+    box.innerHTML = `<div class="iv35-cards">${IV.map((v, i) => `<button type="button" class="iv35-c" data-iv="${i}" style="--i:${i}" aria-label="${esc(v.id)}: ${esc(v.short)}. Open the full interview log">
+          <span class="iv35-top"><b>${esc(v.id)}</b><span>${esc(v.date)}</span><em>${esc(v.stage)}</em></span>
+          <strong>${esc(v.short)}</strong><span class="iv35-area">${esc(v.area)} · found through ${esc(v.found.replace(/^Our own network.*/, 'our own network'))}</span>
+          <blockquote class="${QOK ? '' : 'para'}">${esc(v.quotes[v.lead] || v.quotes[0])}</blockquote>
+          <span class="iv35-ins">${esc(v.insight.split(/(?<=\.)\s/)[0])}</span>
+          <span class="iv35-chips">${v.rows.map(([id, dir]) => `<i class="d-${dirCls(dir)}">${esc(chipTxt(id, dir))}</i>`).join('')}</span>
+          <span class="iv35-open">Full log ›</span></button>`).join('')}</div>
+      <div class="iv35-fs">${HD.findings.map((f, i) => `<article class="iv35-f" style="--i:${i}"><b>${i + 1}</b><div><h4>${esc(f.k)}</h4><p>${rich(f.t)}</p><em>${esc(f.ties)}</em></div></article>`).join('')}</div>
+      <div class="iv35-foot"><p><b>The limit:</b> ${esc(HD.limit)}</p><button type="button" class="tog" id="hdPark">${HD.parked.length} ideas we heard and parked</button></div>`;
+    box.addEventListener('click', (e) => { if (e.target.closest('#hdPark')) { parkedDialog(); return; } const c = e.target.closest('[data-iv]'); if (c) ivDialog(+c.dataset.iv); });
+    hookOn('s-heard', {
+      enter() { box.classList.remove('go'); void box.offsetWidth; box.classList.add('go'); },
+      leave() { ['#ivDlg', '#pkDlg'].forEach((s) => { const d = $(s); if (d && d.open) d.close(); }); },
+    });
+  });
+  // reading version: the interviews, the registry learning log and the parked ideas
+  {
+    const show0 = reader.show;
+    reader.show = function () {
+      show0.call(this);
+      const root = $('#reader');
+      if (!root || !HD || $('#r-heard', root)) return;
+      const before = $('#r-pipeline', root); if (!before) return;
+      const s = document.createElement('section'); s.className = 'r-sec'; s.id = 'r-heard';
+      s.innerHTML = `<div class="r-k">Chapter 5 · Next steps · What we heard</div><h2>${esc(HD.title)}</h2>
+        <p>Two exploratory interviews, which the Studio 1 brief encourages, both reached through our own network. Labels are role-only. ${esc(HD.quoteNote || '')}</p>
+        ${IV.map((v) => `<h3>${esc(v.id)} · ${esc(v.date)} · ${esc(v.role)}</h3>
+          <p class="r-dim"><b>Found:</b> ${esc(v.found)} · <b>Persona type:</b> ${esc(v.persona)} · <b>Role type:</b> ${esc(v.roleType)} · <b>Interviewed by:</b> ${esc(v.by)} · <b>Stage:</b> ${esc(v.stage)}${citeHtml(v.src)}</p>
+          <ul>${v.quotes.map((q) => `<li>${esc(q)}</li>`).join('')}</ul>
+          <p><b>What they do today:</b> ${esc(v.today)}</p><p><b>Cost of the problem:</b> ${esc(v.cost)}</p><p><b>Who decides and pays:</b> ${esc(v.pays)}</p><p><b>Commitment:</b> ${esc(v.commit)}</p>
+          <p><b>Core insight:</b> ${esc(v.insight)}</p><p><b>Surprise:</b> ${esc(v.surprise)}</p>
+          <p class="r-dim"><b>Registry:</b> ${v.rows.map(([id, dir, why]) => `${esc(id)} (${esc(dir.toLowerCase())}): ${esc(why)}`).join('; ')}.</p>`).join('')}
+        <h3>What it means</h3><ol>${HD.findings.map((f) => `<li><b>${esc(f.k)}.</b> ${rich(f.t)} <i>(${esc(f.ties)})</i></li>`).join('')}</ol>
+        <p class="r-note"><b>The limit:</b> ${esc(HD.limit)}</p>
+        <h3>Ideas we heard and parked</h3><ul>${HD.parked.map((p) => `<li><b>${esc(p.k)}</b> (${esc(p.from)}). Why parked: ${esc(p.why)}. Would reopen if: ${esc(p.reopen)}.</li>`).join('')}</ul>
+        ${REGISTRY.log ? `<h3>Registry learning log</h3><div class="r-scroll"><table class="r-table"><thead><tr><th>Date</th><th>Row</th><th>Interview</th><th>We observed</th><th>We learned</th><th>Therefore</th></tr></thead><tbody>${REGISTRY.log.map((l) => `<tr><td>${esc(l.date)}</td><td>${esc(l.id)}</td><td>${esc(l.who)}</td><td>${esc(l.observed)}</td><td>${esc(l.learned)}</td><td>${esc(l.next)}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
+      before.before(s);
+      const a = $('.r-toc a[data-r="r-pipeline"]', root);
+      if (a && !$('.r-toc a[data-r="r-heard"]', root)) a.insertAdjacentHTML('beforebegin', '<a href="#r-heard" data-r="r-heard">What we heard</a>');
+      hydrateCites(s);
+    };
+  }
+  /* v35:heard end */
+  /* v36:audit start */
+  // Fixes from the 3 Dec 2026 audit: the registry's already-known tier and pass-line rationale,
+  // harms our own work could cause, a closing recap, the slide 13 title, and the same additions
+  // in the reading version.
+  V16.push(() => {
+    const REG = window.REGISTRY;
+    // registry: an "already known" button beside the Studio 1 history, and the pass-line rule
+    const box = $('#s-registry .rg31') || $('#rgBody') || $('#s-registry');
+    const hist = $('#rgHist');
+    if (REG && REG.known && hist && !$('#rgKnown')) {
+      hist.insertAdjacentHTML('beforebegin', `<button type="button" class="rg33-hb-btn rg36-kn" id="rgKnown"><b>${REG.known.length}</b><span>already known<em>checked facts ›</em></span></button>`);
+      $('#rgKnown').addEventListener('click', () => {
+        let d = $('#rkDlg');
+        if (!d) {
+          d = document.createElement('dialog'); d.id = 'rkDlg'; d.className = 'nw-dlg n26d rg31-dlg'; d.setAttribute('aria-labelledby', 'rkDlgH');
+          document.body.appendChild(d);
+          d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+        }
+        d.innerHTML = `<header><div><small>Registry · verified, not assumed</small><h3 id="rkDlgH">${esc(REG.knownHead)}</h3></div><button type="button" class="tog" data-close>Close</button></header>
+          <div class="nw-dlg-b"><ul class="rg36-kl">${REG.known.map(([t, src]) => `<li>${esc(t)}${src.map(citeHtml).join('')}</li>`).join('')}</ul>
+          <p class="more">These are facts we checked in public sources. The nine cells are what is still assumed. ${esc(REG.thresholds)}</p></div>`;
+        if (!d.open) d.showModal();
+      });
+      hookOn('s-registry', { leave() { const d = $('#rkDlg'); if (d && d.open) d.close(); } });
+    }
+    const foot = $('#s-registry .rg31-foot');
+    if (foot && REG && REG.thresholds && !$('.rg36-th', foot)) foot.insertAdjacentHTML('beforeend', ' <span class="rg36-th">Pass lines: at least half of those asked must describe a real, recent case; set before any interview.</span>');
+    // society: harms our own work could cause, in place of the "still open" line
+    const so = $('#soBody'), O = SOCIETY.own;
+    if (so && O && !$('.so36-own', so)) {
+      const f = $('.so16-foot', so);
+      const html = `<p class="so36-own"><b>${esc(O.head)}:</b>${(O.short || O.items).map(([code, harm, act]) => { const w = WEDGES.list.find((x) => x.code === code); return `<span style="${w ? cv(w.colour) : ''}"><i class="so33-w">${esc(code)}</i><em>${esc(harm)}</em><u>${esc(act)}</u></span>`; }).join('')}</p>`;
+      if (f) f.outerHTML = html; else so.insertAdjacentHTML('beforeend', html);
+    }
+    // how you can help: a one-line recap before the appendix links
+    const ae = $('#askEnd');
+    const aes = ae && $('span', ae);
+    if (aes && !$('.qa36-recap', ae)) aes.outerHTML = '<span class="qa36-recap"><b>In short:</b> we test three wedges in Studio 2, W1 first, and drop any the interviews do not confirm. Detail:</span>';
+    // evidence audit: a way back from the last slide
+    const fc = $('#s-fc .stage');
+    if (fc && !$('.fc36-back', fc)) {
+      fc.insertAdjacentHTML('beforeend', '<button type="button" class="tog fc36-back" data-gs="s-exec">‹ Back to the summary</button>');
+      $('.fc36-back', fc).addEventListener('click', () => goId('s-exec'));
+    }
+    // slide 13 title follows the consent state
+    const hs = $('#s-heard');
+    if (hs && window.HEARD) { $('.title', hs).textContent = HEARD.title; $('.sub', hs).textContent = HEARD.sub; }
+  });
+  // reading version: known facts, pass lines, harms of our own work
+  {
+    const show0 = reader.show;
+    reader.show = function () {
+      show0.call(this);
+      const root = $('#reader'); if (!root) return;
+      const REG = window.REGISTRY, rg = $('#r-registry', root);
+      if (rg && REG.known && !$('.r36-known', rg)) {
+        const h2 = $('h2', rg), p = h2 && h2.nextElementSibling;
+        const html = `<div class="r36-known"><h3>${esc(REG.knownHead)}</h3><ul>${REG.known.map(([t, src]) => `<li>${esc(t)}${src.map(citeHtml).join('')}</li>`).join('')}</ul><p class="r-note">${esc(REG.thresholds)}</p></div>`;
+        if (p) p.insertAdjacentHTML('afterend', html); else rg.insertAdjacentHTML('beforeend', html);
+      }
+      const soc = $('#r-society', root), O = SOCIETY.own;
+      if (soc && O && !$('.r36-own', soc)) {
+        soc.insertAdjacentHTML('beforeend', `<div class="r36-own"><h3>${esc(O.head)}: harms our own work could cause</h3><ul>${O.items.map(([code, harm, act]) => `<li><b>${esc(code)}.</b> ${esc(harm)}. <i>Guardrail:</i> ${esc(act)}.</li>`).join('')}</ul><p class="r-note"><b>Still open:</b> ${esc((SOCIETY.foot || {}).open || '')}</p></div>`);
+      }
+    };
+  }
+  /* v36:audit end */
+  /* v38:simplify start */
+  // Slides 12, 13 and 15 in plain terms: fewer marks in each box; the detail lives in the pop-up
+  // and in a download (registry sheet, interview notes, outreach plan). Paths are in FILES38.
+  V16.push(() => {
+    const FILES = window.FILES38 || {};
+    const DL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v10.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6zM4 19h16v2H4z"/></svg>';
+    const dl = (href, a, b, down) => `<a class="dl38" href="${esc(href)}"${down ? ' download' : ' target="_blank" rel="noopener"'}>${DL}<span>${a}<em>${b}</em></span></a>`;
+    // --- slide 12: the registry
+    const rg = $('#rgBody');
+    if (rg && REG && $('.rg31-track', rg)) {
+      rg.classList.add('rg38');
+      const PLAIN = { Estimate: ['est', 'Some public evidence'], 'To-source': ['none', 'No evidence yet'], Contested: ['con', 'Evidence disagrees'], Validated: ['ok', 'Confirmed'] };
+      $$('.rg31-c', rg).forEach((c) => {
+        const r = REG.rows.find((x) => x.id === c.dataset.rg); if (!r) return;
+        const p = PLAIN[r.conf] || ['none', 'Open'];
+        c.innerHTML = `<strong>${esc(r.short)}</strong><span class="rg38-st s-${p[0]}"><i aria-hidden="true"></i>${p[1]}</span>`;
+        c.setAttribute('aria-label', `${r.id}: ${r.short}. ${p[1]}. Open the test card`);
+      });
+      const m = $('.rg31-m', rg);
+      if (m) m.innerHTML = '<span class="rg38-l">Three for each wedge: do they <b>want</b> it, can we <b>build</b> it, will someone <b>pay</b>? All nine are still open.</span>';
+      const old = $('.rg31-dl', rg); if (old) old.remove();
+      const kn = $('#rgKnown'), hi = $('#rgHist'), foot = $('.rg31-foot', rg), track = $('.rg31-track', rg);
+      if (FILES.registry) track.insertAdjacentHTML('beforeend', dl(FILES.registry, 'Download the registry', 'Excel sheet (.xlsx)', true));
+      if (foot) {
+        foot.innerHTML = '<span><b class="rg34-cue">Click any box</b> to see how we test it and what would make us drop it.</span><span class="rg38-more"></span>';
+        const more = $('.rg38-more', foot);
+        if (kn) { kn.className = 'rg38-lnk'; kn.innerHTML = `${REG.known.length} facts we already checked ›`; more.appendChild(kn); }
+        if (hi) { hi.className = 'rg38-lnk'; hi.innerHTML = `${REG.history.length} beliefs we already dropped ›`; more.appendChild(hi); }
+      }
+    }
+    // --- slide 13: the two interviews
+    const hd = $('#hdBody');
+    if (hd && HD && IV.length) {
+      hd.classList.add('iv38');
+      hd.innerHTML = `<div class="iv38-cards">${IV.map((v, i) => `<button type="button" class="iv38-c" data-iv="${i}" style="--i:${i}" aria-label="Interview ${i + 1}: ${esc(v.short)}. Open the summary">
+          <span class="iv38-top"><b>Interview ${i + 1}</b><span>${esc(v.date)}</span></span>
+          <strong>${esc(v.short)}</strong>
+          <span class="iv38-area">Works in ${esc(v.area.charAt(0) === 'E' ? v.area : v.area.charAt(0).toLowerCase() + v.area.slice(1))}</span>
+          <span class="iv38-h">What we learned</span>
+          <span class="iv38-ul">${(v.points || []).map((p) => `<span>${esc(p)}</span>`).join('')}</span>
+          <span class="iv38-open">Open the summary ›</span></button>`).join('')}</div>
+        <div class="iv38-foot"><p><b>What it means</b> ${esc(HD.meaning || HD.limit)}</p>
+          ${FILES.notes ? dl(FILES.notes, 'Full interview notes', 'View or download (PDF)') : ''}</div>`;
+    }
+    // --- slide 15: the spring outreach plan
+    const op = $('#opBody');
+    if (op && OP && OP.funnel && $('.op34-row', op)) {
+      op.classList.add('op38');
+      const fn = $('.op34-fn', op);
+      if (fn) fn.textContent = 'These are planning estimates, not measured rates. We replace them with our own numbers after Wave 1.';
+      $('.op34-row', op).outerHTML = `<div class="op38-waves">${OP.waves.map((w, i) => `<article class="op38-w w${i + 1}" style="--i:${i}">
+          <header><b>${esc(w.id)}</b><span>${esc(w.when)}</span></header>
+          <h4>${esc(w.name)}</h4>
+          <p>${esc(w.whoShort || w.who)}</p>
+          ${w.howShort ? `<p class="op38-how"><u>How</u>${esc(w.howShort)}</p>` : ''}
+          <footer><b>${esc(String(w.n))}</b><span>people</span><em>Owner · ${esc(w.owner)}</em></footer></article>`).join('')}</div>`;
+      const foot = $('.op34-foot', op);
+      if (foot) {
+        foot.innerHTML = `<p class="op38-goal"><b>Goal</b> ${OP.funnel.goal} interviews, with every wedge hearing from a buyer, a user and an evaluator.</p>
+          <span class="op34-acts">${FILES.plan ? dl(FILES.plan, 'Full outreach plan', 'View or download (PDF)') : ''}<button type="button" class="tog" id="opTpl">Message templates</button>${EXPORT ? '' : `<a class="tog op34-a" href="${esc(OP.workbook)}" download>${DL}Workbook</a>`}</span>`;
+        $('#opTpl', foot).addEventListener('click', opTemplates);
+      }
+    }
+  });
+  /* v38:simplify end */
+  /* v38:reader start */
+  // Reading version, organized for a first-time reader: a chapter sidebar, a banner at the start of
+  // each chapter, numbered sections, the answer highlighted under each heading, and detail that folds.
+  {
+    const show0 = reader.show, jump0 = reader.jumpTo;
+    let done = false;
+    const openTo = (el) => { for (let p = el; p; p = p.parentElement) if (p.tagName === 'DETAILS') p.open = true; };
+    reader.show = function () {
+      show0.call(this);
+      const root = $('#reader'), wrap = root && $('.r-wrap', root);
+      if (!wrap || done) return;
+      done = true;
+      root.classList.add('r38');
+      const PRINT = !!new URLSearchParams(location.search).get('print');
+      const FILES = window.FILES38 || {};
+      // content fixes that follow the slides
+      const eh = $('#r-exec h2', root); if (eh) eh.textContent = 'Our opening: the evidence every automaker needs before launch';
+      $$('.r-layer details', root).forEach((d) => { d.open = true; const sm = $('summary', d); if (sm) sm.textContent = 'The four questions the brief asks of each stage'; });
+      const addLink = (sel, href, text) => { const p0 = $(`${sel} h2 + p`, root); if (p0 && href) p0.insertAdjacentHTML('afterend', `<p class="r38-dl"><a href="${esc(href)}" target="_blank" rel="noopener">${text}</a></p>`); };
+      addLink('#r-heard', FILES.notes, 'Full interview notes (PDF, roles only) ↓');
+      addLink('#r-plan', FILES.plan, 'Full outreach plan (PDF) ↓');
+      // chapters, from each section's kicker
+      const groups = []; let g = null;
+      $$(':scope > .r-sec', wrap).forEach((s) => {
+        const k = $('.r-k', s), parts = ((k && k.textContent) || '').split(' · ').map((t) => t.trim());
+        let key, label = parts[parts.length - 1];
+        if (/^Chapter \d/.test(parts[0])) key = parts[0];
+        else if (/^Appendix/.test(parts[0])) key = 'Appendix';
+        else if (s.id === 'r-exec' || s.id === 'r-map') { key = 'Start here'; label = s.id === 'r-exec' ? 'Executive summary' : 'Contents'; }
+        else key = g ? g.key : 'Start here';
+        if (!g || g.key !== key) { g = { key, items: [] }; groups.push(g); }
+        g.items.push({ s, k, label });
+      });
+      groups.forEach((gr) => {
+        const m = /^Chapter (\d)/.exec(gr.key);
+        gr.n = m ? +m[1] : gr.key === 'Appendix' ? 'A' : '';
+        gr.ch = (window.CHAPTERS || []).find((c) => c.n === gr.n) || { name: gr.key, q: '', code: '' };
+        gr.items.forEach((it, i) => {
+          it.no = gr.n === '' ? '' : `${gr.n}.${i + 1}`;
+          if (it.no && it.k) it.k.innerHTML = `<b class="r38-no">${it.no}</b>${esc(gr.ch.short || gr.ch.name)} · ${esc(it.label)}`;
+        });
+        if (gr.n === '') return;
+        // a banner at the start of each chapter
+        gr.id = `r38-ch-${gr.n}`;
+        gr.items[0].s.insertAdjacentHTML('beforebegin', `<div class="r38-ch" id="${gr.id}">
+          <p class="r38-ch-k">${gr.n === 'A' ? 'Appendix' : `Chapter ${gr.n} of 5`}${gr.ch.code ? ` · answers ${esc(gr.ch.code)}` : ''}</p>
+          <p class="r38-ch-t">${esc(gr.ch.name)}</p>${gr.ch.q ? `<p class="r38-ch-q">${esc(gr.ch.q)}</p>` : ''}
+          <ol>${gr.items.map((it) => `<li><a href="#${it.s.id}"><b>${it.no}</b>${esc(it.label)}</a></li>`).join('')}</ol></div>`);
+      });
+      // the answer first: highlight the opening paragraph of each section
+      $$(':scope > .r-sec', wrap).forEach((s) => { const p0 = $(':scope > .r-sub, :scope > .r-bl, :scope > h2 + p', s); if (p0) p0.classList.add('r38-lead'); });
+      // detail folds: each sub-heading and what follows it; open in the chapters, closed in the appendix
+      groups.forEach((gr) => gr.items.forEach(({ s }) => {
+        const hs = $$(':scope > h3', s);
+        if (hs.length < 2) return;
+        hs.forEach((h) => {
+          const d = document.createElement('details'); d.className = 'r38-fold'; d.open = PRINT || gr.key !== 'Appendix';
+          const sm = document.createElement('summary');
+          h.before(d); sm.appendChild(h); d.appendChild(sm);
+          const body = document.createElement('div'); body.className = 'r38-fold-b'; d.appendChild(body);
+          while (d.nextElementSibling && d.nextElementSibling.tagName !== 'H3') {
+            const n = d.nextElementSibling;
+            if (n.classList.contains('r-note') && ![...s.children].slice([...s.children].indexOf(n)).some((x) => x.tagName === 'H3' || !x.classList.contains('r-note'))) break;
+            body.appendChild(n);
+          }
+        });
+      }));
+      // the sidebar
+      const side = document.createElement('aside'); side.className = 'r38-side'; side.setAttribute('aria-label', 'Contents');
+      side.innerHTML = `<p class="r38-side-h">Contents</p>${groups.map((gr) => `<div class="r38-g">
+          <p>${gr.n === '' ? 'Start here' : `${gr.n === 'A' ? '' : `<b>${gr.n}</b>`}${esc(gr.ch.short || gr.ch.name)}${gr.ch.code ? `<small>${esc(gr.ch.code)}</small>` : ''}`}</p>
+          ${gr.items.map((it) => `<a href="#${it.s.id}" data-s="${it.s.id}">${it.no ? `<i>${it.no}</i>` : ''}${esc(it.label)}</a>`).join('')}</div>`).join('')}
+        <div class="r38-tools"><button type="button" id="r38Fold">Collapse detail</button><a href="downloads/portfolio-document.pdf" download>Download as PDF ↓</a></div>`;
+      root.insertBefore(side, root.firstChild);
+      root.insertAdjacentHTML('beforeend', '<a class="r38-top" href="#r-top" aria-label="Back to top">↑ Top</a>');
+      const links = $$('a[data-s]', side);
+      const io = new IntersectionObserver((ents) => ents.forEach((en) => {
+        if (!en.isIntersecting) return;
+        links.forEach((a) => { const on = a.dataset.s === en.target.id; a.classList.toggle('on', on);
+          if (on && (a.offsetTop < side.scrollTop + 40 || a.offsetTop > side.scrollTop + side.clientHeight - 80)) side.scrollTop = a.offsetTop - side.clientHeight / 2; });
+      }), { rootMargin: '-25% 0px -65% 0px' });
+      $$(':scope > .r-sec', wrap).forEach((s) => io.observe(s));
+      const fb = $('#r38Fold', side);
+      fb.addEventListener('click', () => { const shut = fb.textContent === 'Collapse detail'; $$('.r38-fold', root).forEach((d) => { d.open = !shut; }); fb.textContent = shut ? 'Expand detail' : 'Collapse detail'; });
+      // a link to something inside a closed fold opens it first
+      root.addEventListener('click', (e) => { const a = e.target.closest('a[href^="#"]'); if (!a) return; const t = document.getElementById(a.getAttribute('href').slice(1)); if (t && root.contains(t)) openTo(t); }, true);
+    };
+    reader.jumpTo = function (id) {
+      const pre = document.getElementById(id); if (pre) openTo(pre);
+      jump0.call(this, id);
+      const el = document.getElementById(id);
+      if (el && !pre && el.closest('details:not([open])')) { openTo(el); el.scrollIntoView({ block: 'start' }); }
+    };
+  }
+  /* v38:reader end */
+  /* v39:guide start */
+  // Help for someone opening the portfolio alone: a bar above the navigation says what to click on
+  // each slide, the clickable tiles light up when the slide opens, and a short guide opens on the cover.
+  {
+    const TIPS = window.TIPS39 || {};
+    const bar = $('#tip39');
+    let layer = null, timer = 0, curId = '';
+    const clear = () => { clearTimeout(timer); if (layer) layer.innerHTML = ''; };
+    function glow() {
+      clear();
+      const t = TIPS[curId], sl = document.getElementById(curId);
+      if (!t || !t.sel || !sl || EXPORT || mode.is('read')) return;
+      if (!layer) { layer = document.createElement('div'); layer.className = 'glow39'; layer.setAttribute('aria-hidden', 'true'); document.body.appendChild(layer); }
+      const els = $$(t.sel, sl).filter((e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 8 && r.height > 8 && r.bottom > 0 && r.top < innerHeight && cs.visibility !== 'hidden' && +cs.opacity > 0.2; }).slice(0, 24);
+      layer.innerHTML = els.map((e, k) => { const r = e.getBoundingClientRect(), rad = parseFloat(getComputedStyle(e).borderTopLeftRadius) || 8;
+        return `<i style="left:${r.left - 3}px;top:${r.top - 3}px;width:${r.width + 6}px;height:${r.height + 6}px;border-radius:${rad + 3}px;--gi:${k}"></i>`; }).join('');
+      timer = setTimeout(clear, 5200 + els.length * 90);
+    }
+    function show(id) {
+      curId = id; clear();
+      if (!bar) return;
+      const t = TIPS[id];
+      bar.hidden = !t || EXPORT;
+      if (!t) return;
+      bar.innerHTML = `<span class="tip39-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 3.5a1.5 1.5 0 0 1 3 0V10l5.6 1.1a2 2 0 0 1 1.6 2.3l-.9 5.1A3 3 0 0 1 15.4 21h-3.7a3 3 0 0 1-2.3-1.1l-4-4.8a1.4 1.4 0 0 1 2-1.9L9 14.6z"/></svg></span><b>${t.sel ? 'Try it' : 'On this slide'}</b><span class="tip39-t">${esc(t.tip)}</span>${t.sel ? '<button type="button" class="tip39-b">Show me where</button>' : ''}`;
+      const b = $('.tip39-b', bar); if (b) b.addEventListener('click', glow);
+      if (t.sel) timer = setTimeout(glow, t.wait || 1500);
+    }
+    document.addEventListener('slidechange', (e) => show(e.detail.id));
+    document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.tip39')) clear(); }, true);
+    window.addEventListener('resize', clear);
+    // the guide
+    function guide() {
+      let d = $('#guide39');
+      if (!d) {
+        d = document.createElement('dialog'); d.id = 'guide39'; d.className = 'guide39'; d.setAttribute('aria-labelledby', 'guide39H');
+        const ic = { move: 'M4 11h12.2l-4.6-4.6L13 5l7 7-7 7-1.4-1.4 4.6-4.6H4z', click: 'M9 3.5a1.5 1.5 0 0 1 3 0V10l5.6 1.1a2 2 0 0 1 1.6 2.3l-.9 5.1A3 3 0 0 1 15.4 21h-3.7a3 3 0 0 1-2.3-1.1l-4-4.8a1.4 1.4 0 0 1 2-1.9L9 14.6z', src: 'M5 4h14v16H5zm3 4v2h8V8zm0 4v2h8v-2zm0 4v2h5v-2z', read: 'M4 5h7v14H4zm9 0h7v14h-7zM6 8v2h3V8zm0 4v2h3v-2zm9-4v2h3V8zm0 4v2h3v-2z' };
+        const step = (n, k, h, p) => `<li><span class="g39-n">${n}</span><span class="g39-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ic[k]}"/></svg></span><div><h4>${h}</h4><p>${p}</p></div></li>`;
+        d.innerHTML = `<div class="g39-in"><p class="g39-k">Welcome · a 20-second guide</p><h3 id="guide39H">How to explore this portfolio</h3>
+          <ol>${step(1, 'move', 'Move through the slides', 'Press <b>Next</b> at the bottom, or use the <kbd>←</kbd> <kbd>→</kbd> keys. The bar at the bottom shows the five chapters; click a chapter name to jump to it.')}
+          ${step(2, 'click', 'Click the tiles that light up', 'Most cards, boxes and layers open a pop-up with the detail behind them. When a slide opens, the clickable tiles <span class="g39-demo">light up like this</span>, and the bar above the navigation tells you what to click.')}
+          ${step(3, 'src', 'Check any claim', 'Small numbered chips such as <sup class="g39-chip">12</sup> open the source for that claim. Download buttons give the full registry, interview notes and outreach plan.')}
+          ${step(4, 'read', 'Prefer to read?', '<b>Read</b> at the top right shows the whole portfolio as one page with a contents list, and lets you download it as a PDF.')}</ol>
+          <div class="g39-f"><span>You can reopen this guide any time with <b>How to navigate</b> at the top.</span><button type="button" class="g39-go" data-close>Start exploring →</button></div></div>`;
+        document.body.appendChild(d);
+        d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+        d.addEventListener('close', () => { try { sessionStorage.setItem('guide39', '1'); } catch (e) { /* storage unavailable */ } if (curId) show(curId); });
+      }
+      clear();
+      if (!d.open) d.showModal();
+    }
+    const gb = $('#btnGuide'); if (gb) gb.addEventListener('click', guide);
+    V16.push(() => {
+      const act = $('#deck > .slide.is-active'); if (act) show(act.id);
+      const q = new URLSearchParams(location.search).get('guide');
+      let seen = false; try { seen = sessionStorage.getItem('guide39') === '1'; } catch (e) { /* storage unavailable */ }
+      const auto = q === '1' || (q !== '0' && !seen && !navigator.webdriver && act && act.id === 's-cover');
+      if (auto && !EXPORT && !mode.is('read')) setTimeout(guide, 900);
+    });
+  }
+  /* v39:guide end */
   // v16-modules-end
 
   // ------------------------------------------------------------------ INIT

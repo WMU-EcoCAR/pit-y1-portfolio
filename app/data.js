@@ -25,15 +25,15 @@ window.VERSION = { n: 9, checked: '13 Oct 2026', showOlder: false,
   older: [['v6', '../interactive-v6/index.html'], ['v5', '../interactive-v5/index.html'], ['v4', '../interactive-v4/index.html'], ['v3', '../interactive-v3/index.html'], ['v2', '../interactive-v2/index.html'], ['v1', '../interactive/index.html']] };
 
 window.PALETTE = {
-  Lone:   { s: '#4338CA', m: '#6366F1', l: '#A5B4FC' },
-  Ltwo:   { s: '#1D4ED8', m: '#3B82F6', l: '#93C5FD' },
-  Lthree: { s: '#0E7490', m: '#06B6D4', l: '#67E8F9' },
-  Lfour:  { s: '#047857', m: '#10B981', l: '#6EE7B7' },
-  Lfive:  { s: '#B45309', m: '#F59E0B', l: '#FCD34D' },
-  Lsix:   { s: '#BE123C', m: '#F43F5E', l: '#FDA4AF' },
-  Lcyber: { s: '#6D28D9', m: '#8B5CF6', l: '#C4B5FD' },
-  Lvv:    { s: '#A21CAF', m: '#D946EF', l: '#F0ABFC' },
-  Lslate: { s: '#334155', m: '#64748B', l: '#CBD5E1' },
+  Lone:   { s: '#3148bd', m: '#5472e4', l: '#a1b8f4' },
+  Ltwo:   { s: '#006dc8', m: '#3b9eff', l: '#a4d2ff' },
+  Lthree: { s: '#13718a', m: '#23afd0', l: '#70e1fd' },
+  Lfour:  { s: '#117467', m: '#0eb39e', l: '#71e2cf' },
+  Lfive:  { s: '#b85b13', m: '#ffc53d', l: '#ffebaf' },
+  Lsix:   { s: '#b5135d', m: '#e93d82', l: '#f7a2bc' },
+  Lcyber: { s: '#5f3fbc', m: '#7d66d9', l: '#bdb6ee' },
+  Lvv:    { s: '#a52e78', m: '#de51a8', l: '#f5aad3' },
+  Lslate: { s: '#303338', m: '#777b84', l: '#d5d7db' },
 };
 
 window.COMP_LABEL = { 1: 'OPEN POCKETS', 2: 'CONTESTED', 3: 'CROWDED' };
@@ -549,7 +549,7 @@ window.TEAM = {
 // ------------------------------------------------------------------ EXECUTIVE SUMMARY
 window.EXEC = {
   thesis: 'Where an engineering team can win in the software-defined vehicle',
-  sub: 'We mapped nine actor groups and eight value-chain layers, audited 43 market claims, screened seven open pockets, then tested the leaders against three real companies. Three candidate wedges go into customer discovery.',
+  sub: 'We mapped nine actor groups and eight value-chain layers, audited 43 market claims, screened seven open pockets, then tested the leaders against real companies. Three candidate wedges go into customer discovery.',
   bottomLine: 'Software-defined vehicles move a car’s value to a few central computers and their software, and let automakers keep earning after the sale. The largest pools belong to well-funded incumbents, so our opening is the engineering work every OEM must finish before launch. Testing our first targets (HIL, zonal, OTA) against real companies narrowed our focus area to integration, verification and validation (V&V): can a model, a test or an update be trusted? It is the fastest-growing slice of auto software spend, and it gates every release.',
   facts: [
     { v: '$519B', t: 'automotive software & electronics by 2035, 4.5%/yr vs ~1% for vehicles[^mck]' },
@@ -690,7 +690,7 @@ window.DOSSIERS = [
       'Our own HIL engineers live this bottleneck: useful empathy, not proof of the market[^personas]',
     ],
     against: [
-      'Well-funded incumbents: Applied Intuition was valued at $15B in 2025 and says it serves 18 of the top 20 OEMs[^applied]; Synopsys now includes Ansys simulation[^synopsys]',
+      'Well-funded incumbents: Applied Intuition was valued at $15B in 2025 and says 18 of the top 20 automakers use it[^applied-cs]; Synopsys now includes Ansys simulation[^synopsys]',
       'The 52% engineering-VP figure is a vendor byline with no published sample size[^qnx-dn]',
       'Many OEMs run in-house HIL labs, and a safety assessor can veto virtual evidence (untested)[^personas]',
     ],
@@ -830,7 +830,7 @@ window.OPEN_ITEMS = [
 window.NOTES = {
   's-cover': 'Lead with the thesis: where can an engineering team win in the SDV value chain? Two maps, eight layers, three wedges after testing our first answer against real companies, and every market figure linked to its source. The Check-In map on the cover shows where B-2.3.1, B-2.3.2 and B-2.3.3 are answered.',
   's-exec': 'The 60-second version: the bottom line and focus area, our three wedges, the earlier targets we dropped and why, and the first claim we test for each wedge. Everything after this slide is the evidence.',
-  's-why': 'The market is real: $519B by 2035, growing ~4.5× faster than vehicles. Four OEM motives. The $1.5B recall saving is a 2023 forecast, and we say so.',
+  's-why': 'The market is real: $519B by 2035, growing 4.5% a year against ~1% for vehicles. Four OEM motives. The $1.5B recall saving is a 2023 forecast, and we say so.',
   's-eco': 'Toggle Before SDV to show the one-loop model, then With SDV and play the four shifts. Click SDV specialists to show where our focus area and wedges sit, and how dSPACE and Applied Intuition come into the picture.',
   's-vc': 'Every layer sits where it lives in the car: compute in the floor, software on the computer, sensors around the body, the antenna on the roof, the cloud off the car, and the bench before launch. Primary value capture still shifts from per-vehicle economics at the bottom to recurring services at the top. Press Explode to pull the car apart into the same stack as the rows. Lenses: Competition (team ratings), Value capture, and Open pockets, which shows where W1 and W2 sit and what we dropped. Press Tour the car for a guided pass.',
   's-grow': 'One measure: how big each of McKinsey’s four largest pools will be in 2035. All four sit in crowded layers. On the right, integration and V&V services grow 11.4% a year, about 2.5 times the whole market’s 4.5%.',
@@ -1008,7 +1008,7 @@ window.EVOLUTION = {
 // ------------------------------------------------------------------ B-2.3.2 BUSINESS MODELS
 window.BMCS = [
   {
-    id: 'ds', name: 'dSPACE', logo: 'dspace', colour: '#4fd1c5', layers: 'Integration & V&V', role: 'Sells the test tools',
+    id: 'ds', name: 'dSPACE', logo: 'dspace', colour: '#68cbc3', layers: 'Integration & V&V', role: 'Sells the test tools',
     what: 'Test and simulation tools that help carmakers validate vehicle software before it reaches the road',
     stats: [['>€460M', 'revenue 2024, +14%'], ['>2,900', 'employees'], ['1988', 'founded, private']],
     money: [['core', 'Test hardware systems (HIL, prototyping)'], ['core', 'Software tool licences'], ['core', 'Engineering services, maintenance and training'], ['growth', 'Cloud validation (SIMPHERA)']],
@@ -1018,9 +1018,9 @@ window.BMCS = [
     result: '20 of 25: lead passes', resKind: 'pass', file: 'docs/bmc/dSPACE_BMC_v2.pdf', src: 'bmc-ds',
   },
   {
-    id: 'ai', name: 'Applied Intuition', logo: 'applied', colour: '#f6ad55', layers: 'Integration & V&V, software platforms', role: 'Sells software to everyone',
+    id: 'ai', name: 'Applied Intuition', logo: 'applied', colour: '#ffd06f', layers: 'Integration & V&V, software platforms', role: 'Sells software to everyone',
     what: 'Vehicle software, simulation and autonomy for cars, trucks, mining, construction, agriculture and defense',
-    stats: [['$15B', 'valuation, Jun 2025'], ['~$400M', 'ARR end-2024, reported'], ['18 of 20', 'top non-Chinese carmakers']],
+    stats: [['$15B', 'valuation, Jun 2025'], ['~$400M', 'ARR end-2024, reported'], ['18 of 20', 'top automakers (company claim)']],
     money: [['core', 'Software licences by seat, workload and module (reported)'], ['growth', 'Vehicle OS and autonomy licensing (terms undisclosed)'], ['core', 'Integration and customization services (reported)'], ['growth', 'Government contracts, including a CDAO ceiling of up to $171M']],
     moat: 'Lands with one tool, then expands. Engineers embed with customer teams on multi-year partnerships.',
     watch: 'ARR is press-reported, not company-disclosed. Contract ceilings are not revenue.',
@@ -1028,7 +1028,7 @@ window.BMCS = [
     result: '19 of 25: passes if we find a contact', resKind: 'cond', file: 'docs/bmc/Applied_Intuition_BMC_v2.pdf', src: 'bmc-ai',
   },
   {
-    id: 'me', name: 'Mobileye', logo: 'mobileye', colour: '#b794f4', layers: 'ADAS & automated driving, compute', role: 'Sells chips per vehicle',
+    id: 'me', name: 'Mobileye', logo: 'mobileye', colour: '#a799e4', layers: 'ADAS & automated driving, compute', role: 'Sells chips per vehicle',
     what: 'Vision chips and driving software sold per vehicle; robotaxis and robots are early bets',
     stats: [['$1.89B', 'revenue FY2025, +15%'], ['~$48.5', 'average per system, Q2 2026'], ['~4,130', 'employees; Intel owns ~77%']],
     money: [['core', 'EyeQ chip sales through Tier 1s: about 92% of revenue'], ['growth', 'SuperVision and premium ADAS systems, per vehicle'], ['growth', 'Cloud-Enhanced ADAS, with higher profit per unit'], ['future', 'Robotaxi rides (target ~$125k per vehicle a year)']],
@@ -1925,7 +1925,7 @@ Object.assign(window.NOTES, {
   's-evolve': 'Round 1 on the left, where each idea ended up on the right. Three survive in some form: W1 grew from ADAS validation evidence, W2 is narrowed HIL, and edge data selection rides inside W1. The four reasons sit underneath.',
   's-round2': 'Five ideas against three companies, 15 company tests. The legend explains the five bars. W1 passes with dSPACE (20) and, without sponsor help, with Applied Intuition (19).',
   's-wedges': 'All three wedges side by side. Read each column top to bottom: who, the pain, what we offer, the interview question, the result that drops it, and the desk scores. W2 is weakest, and the title says so. Click a column for the full plan.',
-  's-pipeline': 'Seven personas in contact order. Four now have real matching people (names private); none contacted yet. Four of seven can be reached without a sponsor. Click a card for the full persona.',
+  's-pipeline': 'Seven personas in contact order. Four now have real matching people (names private). Most can be reached without a sponsor. Click a card for the full persona.',
   's-chainx': 'Appendix. The organizers’ format with all six rows, and which of our eight layers sits under each stage.',
   's-ws': 'Appendix. Round 1 as placed on 5 Oct: the four picks in the critical-and-fragmented corner, and what happened to each.',
 });
@@ -1955,9 +1955,9 @@ window.GAP_TIMELINE = [];
   L(8).callStat = 'Fragmented: tool vendors, test services and in-house teams';
   L(8).statcap = 'integration, verification and validation services: the fastest-growing of McKinsey’s top-level auto software segments, through 2035[^mck]';
   window.EXEC.facts[1].t = 'integration, verification & validation services: the fastest-growing of McKinsey’s top-level auto software segments[^mck]';
-  window.EVOLUTION.stayed[1] = 'Integration and V&V remains the fastest-growing of McKinsey’s auto software segments';
-  window.CHAIN.stages.forEach((st) => { if (st.motion && /fastest-growing slice/.test(st.motion)) st.motion = st.motion.replace('The fastest-growing slice of auto software spend', 'McKinsey’s fastest-growing software segment'); });
-  window.WEDGES.focus = window.WEDGES.focus.replace('It is the fastest-growing slice of auto software spend', 'It is the fastest-growing of McKinsey’s auto software segments');
+  window.EVOLUTION.stayed[1] = 'Integration and V&V remains the fastest-growing of McKinsey’s top-level auto software segments';
+  window.CHAIN.stages.forEach((st) => { if (st.motion && /fastest-growing slice/.test(st.motion)) st.motion = st.motion.replace('The fastest-growing slice of auto software spend', 'McKinsey’s fastest-growing top-level segment'); });
+  window.WEDGES.focus = window.WEDGES.focus.replace('It is the fastest-growing slice of auto software spend', 'It is the fastest-growing of McKinsey’s top-level auto software segments');
   window.SOURCES['score-eclipse'] = { pub: 'Eclipse Foundation', title: 'Eclipse S-CORE launch, backed by BMW Group, Mercedes-Benz, Bosch, ETAS, QNX, Qorix and Accenture', date: '12 Jun 2025', kind: 'primary', url: 'https://newsroom.eclipse.org/node/42222' };
   const two = L(2);
   ['moats', 'critical', 'pain', 'winning'].forEach((k) => {
@@ -2052,7 +2052,7 @@ window.CHAPTERS.find((c) => c.id === 'fit').q = 'Where could our skills give us 
 Object.assign(window.NOTES, {
   's-exec': 'The 60-second version. Bottom line first: the big money sits with incumbents, so our opening is the evidence work before launch. Then the three wedges in plain words; W2 is the weakest, and the card says so. End on the biggest risk: nobody outside the team has confirmed the pains yet. Everything after this slide is the evidence.',
   's-map': 'How the portfolio is organized: five chapters that follow the Studio 1 brief, then an appendix. Each card shows its brief and Check-In code. Click any slide name to jump there. The scorecard map lists every scorecard question with a link to where we answer it.',
-  's-why': 'The market is real: $519B by 2035, growing about 4.5 times faster than vehicles. Then the four automaker motives, one per card. The $1.5B recall saving is a 2023 forecast, and we say so.',
+  's-why': 'The market is real: $519B by 2035, growing 4.5% a year against about 1% for vehicles. Then the four automaker motives, one per card. The $1.5B recall saving is a 2023 forecast, and we say so.',
 });
 // ecosystem: three actor subtitles shortened so they fit at the larger type
 (function () {
@@ -2098,7 +2098,7 @@ Object.assign(window.NOTES, {
     { hd: 'OS & middleware', does: 'The car’s operating system', us: 'OTA and SBOM' },
     { hd: 'Control & autonomy stack', does: 'Perceives, plans, drives', us: 'W1 and W3 start here' },
     { hd: 'Data, simulation & validation', does: 'Simulation and test benches', us: 'Evidence for all three' },
-    { hd: 'In-cabin AI & HMI', does: 'Makes automation trustworthy', us: 'Not mapped yet' },
+    { hd: 'In-cabin AI & HMI', does: 'Makes automation trustworthy', us: 'Outside our Year 1 focus' },
     { hd: 'Monetization & lifecycle', does: 'Earns after the sale', us: 'Not taken forward' },
   ];
   window.CHAIN.stages.forEach((st, i) => { st.short = SHORT[i]; });
@@ -2151,6 +2151,9 @@ window.BMC_V16 = {
   title: 'Two incumbents at different stages, two lessons on where we fit',
   sub: 'Why these two: different stages of the chain, and both are where our wedges would sell or plug in',
   stripLabel: 'Where each one sells on the organizers’ value chain',
+  // v34: says the cards are summaries, and holds the slot for interview notes (B-2.3.2).
+  // v37: the second sentence now points to the What we heard slide.
+  note: 'Cards are summaries; each full nine-block canvas is its “Full canvas (PDF)” button. Our first two exploratory interviews are on the What we heard slide.',
   stageShort: { 2: 'Electrical architecture (E/E)' },
   legend: [['now', 'Main income today'], ['grow', 'Newer, growing']],
   asOf: 'Data as of 30 Oct 2026',
@@ -2171,7 +2174,7 @@ window.BMC_V16 = {
     },
     ai: {
       head: 'Sells vehicle OS and autonomy',
-      stats: [{ to: 15, pre: '$', suf: 'B', t: 'valuation, June 2025' }, { to: 400, pre: '~$', suf: 'M', t: 'recurring revenue, end-2024 (press)' }, { to: 18, pre: '', suf: ' of 20', t: 'top non-Chinese carmakers' }],
+      stats: [{ to: 15, pre: '$', suf: 'B', t: 'valuation, June 2025' }, { to: 400, pre: '~$', suf: 'M', t: 'recurring revenue, end-2024 (press); ~$830M est. 2026' }, { to: 18, pre: '', suf: ' of 20', t: 'top non-Chinese carmakers' }],
       money: [['now', 'Software licences by seat, workload and module'], ['now', 'Integration and customization services'], ['grow', 'Vehicle OS and autonomy licensing']],
       moat: 'It lands with one tool, then expands, with engineers inside customer teams.',
       lesson: 'Not a sponsor, and no warm way in yet: it tests whether we can reach a company alone.',
@@ -2262,7 +2265,7 @@ window.BMC_SOURCES = {
 window.NARROW = {
   check: [
     { k: 'Team fit', t: 'What we are good at', items: ['HIL test benches · CAV perception work', 'Verification research via our faculty advisor'], lines: true },
-    { k: 'Real-company check', t: 'dSPACE · Applied Intuition · Mobileye', items: ['Already doing it?', 'Could we reach them?', 'Would they pull our work?'] },
+    { k: 'Real-company check', t: 'dSPACE · Applied Intuition', items: ['Already doing it?', 'Could we reach them?', 'Would they pull our work?'] },
   ],
   rows: [
     { id: 'adas', name: 'Validation evidence for mid-size automakers', colour: 'Lthree', to: 'w1', fate: 'Reshaped → W1',
@@ -2321,7 +2324,7 @@ window.NARROW = {
   ],
   steps: [
     'Step 1 of 5 · Seven open pockets from our value chain map',
-    'Step 2 of 5 · Each one screened for team fit, then checked against three real companies',
+    'Step 2 of 5 · Each one screened for team fit, then checked against real companies',
     'Step 3 of 5 · Four dropped: someone already owns the work, or no company would pull ours',
     'Step 4 of 5 · Two survived, reshaped: W1 and W2 (edge-side data rides inside W1)',
     'Step 5 of 5 · W3 was added afterwards, in the same focus area',
@@ -2632,7 +2635,7 @@ window.LAYER_DIVE = {
   8: { scope: 'Simulation, hardware test benches (HIL), virtual ECUs and test tools',
     cap: 'growth in integration and V&V services, 2025–35: the fastest of McKinsey’s software segments[^mck]',
     money: 'Test tools, test services and in-house test teams; no clear leader',
-    proof: 'Applied Intuition: valued at $15B in 2025, and says it serves 18 of the top 20 automakers[^applied]',
+    proof: 'Applied Intuition: valued at $15B in 2025, and says 18 of the top 20 automakers use it[^applied-cs]',
     pains: ['Hardware test benches (HIL) are expensive and scarce', 'Virtual ECUs miss real timing and input/output behaviour'],
     fit: ['Strong', 'We run HIL benches and do model-based design: W2 sits here. Against dSPACE, that gives us empathy, not an advantage.'] },
 };
@@ -2794,7 +2797,7 @@ window.VERSION.n = 30;
   ];
 
   // executive summary: the fuller bottom line the team preferred
-  window.EXEC.bottomLine = 'Software-defined vehicles move a car’s value into a few central computers and their software, and let automakers keep earning after the sale. The largest pools belong to well-funded incumbents, so our opening is the engineering work every automaker must finish before launch. Checking our first targets (HIL, zonal, OTA) against real companies narrowed our focus to integration, verification and validation (V&V): can a model, a test or an update be trusted? It is the fastest-growing of McKinsey’s auto software segments, and it gates every release.';
+  window.EXEC.bottomLine = 'Software-defined vehicles move a car’s value into a few central computers and their software, and let automakers keep earning after the sale. The largest pools belong to well-funded incumbents, so our opening is the engineering work every automaker must finish before launch. Checking our first targets (HIL, zonal, OTA) against real companies narrowed our focus to integration, verification and validation (V&V): can a model, a test or an update be trusted? It is the fastest-growing of McKinsey’s top-level auto software segments, and it gates every release.';
   window.EXEC.bottomShort = window.EXEC.bottomLine;
 
   Object.assign(window.NOTES, {
@@ -3150,7 +3153,9 @@ window.TEAM.updated = '1 Dec 2026';
       revisit: 'After the first prototype run; again if the component we choose changes size' },
     'W3-F': { imp: 'High', conf: 'To-source', dir: 'None yet', src: ['w-rts'],
       revisit: 'After the first benchmark run; again if a stronger published method appears' },
-    'W2-F': { imp: 'High', conf: 'Estimate', dir: 'Supports', src: ['w-grva'],
+    // v34: public sources say gaps exist but give no size, and nothing is measured yet, so this is
+    // To-source / None yet (it was Estimate / Supports, which disagreed with its own evidence note).
+    'W2-F': { imp: 'High', conf: 'To-source', dir: 'None yet', src: ['w-grva'],
       revisit: 'After the first three-way run; again if licences or bench access change' },
     'W1-V': { imp: 'High', conf: 'To-source', dir: 'None yet', src: [],
       revisit: 'After every interview that reaches a budget owner' },
@@ -3204,7 +3209,7 @@ window.NOTES['s-registry'] = 'Our Hypothesis & Assumptions Registry, in the Stud
 // Innovation in society (scorecard: who is helped or harmed, tied to a layer or wedge, with
 // evidence rather than generic statements). Each card names who is harmed, the wedges and layer
 // it ties to, one or two cited facts, and our guardrail. A band above names who is helped.
-// Sources checked on 1 Dec 2026; quotes verified on the source page unless noted.
+// Sources found and read on 1 Dec 2026; a few pages blocked automated reading and were read through search results or a copy.
 Object.assign(window.SOURCES, {
   'nhtsa-aeb': { post: true, pub: 'NHTSA (Federal Register)', title: 'FMVSS No. 127, Automatic Emergency Braking Systems for Light Vehicles, final rule ("estimated to save at least 362 lives ... a year")', date: '9 May 2024', kind: 'primary', url: 'https://www.govinfo.gov/content/pkg/FR-2024-05-09/html/2024-09054.htm' },
   'iihs-aeb': { post: true, pub: 'IIHS', title: 'Front crash prevention slashes police-reported rear-end crashes (AEB cut rear-end crashes by 50%)', date: '28 Jan 2016', kind: 'analyst', url: 'https://www.iihs.org/news/detail/front-crash-prevention-slashes-police-reported-rear-end-crashes' },
@@ -3377,3 +3382,766 @@ window.NOTES['s-fc'] = 'Appendix. 43 market claims, each checked against its sou
   window.NOTES['s-wedges'] = window.NOTES['s-wedges'].replace('Rev 5 asks us', 'Check-In asks us');
 })();
 // v33:map end
+// v34:outreach start
+// Spring outreach plan (B-1.3.3, and the Studio 2 pipeline in Rev 7 B-6.3.2). One source for the
+// slide, the reading version, the customer-discovery workbook and the playbook PDF.
+window.VERSION.n = 34;
+window.TEAM.updated = '1 Dec 2026';
+window.OUTREACH = window.OUTREACH || {};
+// --- Message templates. Mom Test rules: ask to learn, never pitch, nothing about our method.
+//     {first} = first name, {topic} = the wedge phrase below, {hook} = one real detail from their profile or talk.
+window.OUTREACH.topics = {
+  W1: 'how teams sign off AI parts in driver-assist software',
+  W2: 'how teams decide which tests can leave the HIL bench',
+  W3: 'how teams choose what to re-test after a model is retrained',
+};
+window.OUTREACH.templates = [
+  { id: 'li-note', ch: 'LinkedIn', name: 'Connection note', when: 'Wave 1–2, first touch', limit: 200,
+    text: 'Hi {first}, I’m a grad student on WMU’s EcoCAR team, learning {topic}. Could I ask about your experience for 20 minutes? Not selling anything.' },
+  { id: 'li-msg', ch: 'LinkedIn', name: 'Message after they accept (or InMail)', when: 'Same day they accept', limit: 900,
+    text: 'Thanks for connecting, {first}. Our Western Michigan University team in the EcoCAR Innovation Challenge (the DOE and Argonne student competition) is studying {topic}. {hook} is close to what we are trying to understand.\n\nWould you have 20–30 minutes in the next two weeks? We would only ask about your own past experience, never anything confidential, and we will send you a short summary of what we learn across our conversations.' },
+  { id: 'alumni', ch: 'Email', name: 'WMU alumni email', when: 'Wave 1',
+    subject: 'WMU EcoCAR student: 20 minutes on {topic}?',
+    text: 'Hi {first},\n\nI’m {me}, a graduate student at Western Michigan University and part of our EcoCAR Innovation Challenge team. I found you through {how} and saw that you work on {hook}.\n\nWe are learning {topic}, and we would value 20–30 minutes of your experience: how it works today and where it gets hard. We are not selling anything, and we will not ask about anything confidential.\n\nWould any time in the next two weeks work? Happy to fit your schedule, by video or phone.\n\nThank you,\n{me}\nWMU EcoCAR · Product Innovation Track' },
+  { id: 'intro-ask', ch: 'Sponsor or organizer', name: 'Asking for an introduction', when: 'Wave 1',
+    text: 'Hi {first}, our WMU EcoCAR innovation team is interviewing engineers who {role}. Would you be willing to introduce us to one person at {company} who does that work? I have pasted a three-line note below that you can forward as is. Thank you for considering it.' },
+  { id: 'blurb', ch: 'Forwardable', name: 'Three-line note to forward', when: 'With every introduction request',
+    text: 'WMU’s EcoCAR Innovation Challenge team is learning {topic}. They are asking engineers for 20–30 minutes about past experience only, nothing confidential, and they share a summary of what they learn. Contact: {me}, {email}.' },
+  { id: 'fu1', ch: 'Any', name: 'Follow-up 1', when: '5 working days after the first touch',
+    text: 'Hi {first}, a quick follow-up in case my note got buried. Twenty minutes of your experience with {topic} would help our team a lot, and any week this month works. If now is a bad time, no problem at all.' },
+  { id: 'fu2', ch: 'Any', name: 'Follow-up 2 (last)', when: '7 working days after follow-up 1',
+    text: 'Hi {first}, last note from me. If a call doesn’t fit, would you point me to a colleague who works on {topic}? Either way, thank you, and good luck with your projects.' },
+  { id: 'thanks', ch: 'Email', name: 'Thank-you and next step', when: 'Within 24 hours of the interview',
+    text: 'Thank you, {first}, for your time today. Your example about {example} was exactly the kind of experience we hoped to learn from. As promised, we will send a short summary once we have spoken with a few more people.\n\nYou mentioned {referral}; would you be willing to introduce us? I can send a short note you can forward.' },
+  { id: 'event', ch: 'In person', name: '30-second introduction at an event', when: 'Conferences, expos, career fairs',
+    text: '“Hi, I’m {me} from Western Michigan’s EcoCAR team. We’re learning {topic}, from people who actually do it. You work on {hook}, right? Could I ask you two quick questions now, or set up 20 minutes later this month?”' },
+];
+window.OUTREACH.rules = [
+  'Ask to learn, never pitch; we describe our idea only at the end, if they ask',
+  'One person, one message, one real detail from their profile in every first touch',
+  'At most two follow-ups, then mark the contact Dead and move on',
+  'End every interview with “Who else should we talk to?”',
+  'Log every touch the same day; log every interview within 24 hours',
+  'No recording without permission; no confidential automaker or supplier information',
+];
+// --- Interview log (Rev 7 B-6.3.3). Real entries are added after each interview; on the public site
+//     names are replaced by role and company type.
+window.INTERVIEWS = window.INTERVIEWS || [];
+window.OUTREACH.logFields = [
+  ['Interview ID', 'I-01, I-02, …'],
+  ['Date', 'Interview date'],
+  ['Interviewee', 'Name (private copy only)'],
+  ['Company', 'Organization'],
+  ['Persona type', 'Closest persona, or "new role"'],
+  ['Role type', 'Economic buyer, end user, technical evaluator or champion'],
+  ['How we found them', 'Sponsor intro, independent, referral or event'],
+  ['Wedges discussed', 'W1, W2, W3'],
+  ['Consent to notes', 'Asked and given (Y/N)'],
+  ['Real example', 'The specific past case they described, with when it happened'],
+  ['Verbatim quote 1', 'Their words about the pain'],
+  ['Verbatim quote 2', ''],
+  ['Verbatim quote 3', ''],
+  ['Current solution', 'What they do or use today'],
+  ['Cost of the problem', 'Hours, money, bench time, delays'],
+  ['Who pays', 'Budget owner they named, if any'],
+  ['Commitment offered', 'Time, reputation (an introduction), money, or none'],
+  ['Referrals', 'Who else they suggested (private copy only)'],
+  ['Core insight', 'What we learned, in one or two sentences'],
+  ['Registry rows', 'IDs this interview speaks to, e.g. W1-D, W1-V'],
+  ['Direction', 'Supports, refutes or unclear, for each row'],
+  ['Surprise', 'Anything that contradicted what we expected'],
+  ['Next action', 'The one step that moves them up the ladder'],
+  ['Interviewer / note taker', 'Team members'],
+];
+// v34:outreach end
+// v34:persona start
+// The W3 persona, finished from public job postings (checked 1 Dec 2026), and target pools: companies
+// and teams that publicly have each role, so the pipeline can grow past the 12 named people.
+Object.assign(window.SOURCES, {
+  'jp-plus': { post: true, pub: 'PlusAI (job posting, Lever)', title: 'Perception Validation Engineer: “ruthlessly evaluate our machine learning models”, “automated regression testing pipelines”, KPIs and reports for safety cases and release readiness', date: 'open, Nov 2026', kind: 'primary', url: 'https://jobs.lever.co/plus-2/0c342721-601c-4466-b503-5b18438064c2' },
+  'jp-zoox': { post: true, pub: 'Zoox (job posting, Lever)', title: 'Manager, Model Evaluation: “quantitative go/no-go release criteria” for planner and prediction ML models; regressions and statistical uncertainty', date: 'open, Nov 2026', kind: 'primary', url: 'https://jobs.lever.co/zoox/8714ca37-74ad-4cf5-8f08-c80cd3df7215' },
+  'jp-motional': { post: true, pub: 'Motional (job posting via Built In)', title: 'Senior Engineer, Autonomy ML Systems: “regression testing updates to already-deployed software in a safety-critical environment”', date: '2026 (closed)', kind: 'primary', url: 'https://builtin.com/job/senior-engineer-autonomy-ml-systems/9117971' },
+  'jp-stellantis': { post: true, pub: 'Stellantis (job posting via WayUp)', title: 'AI Engineer, Automotive AI Systems, Auburn Hills: “automated regression testing a standard gate for every ML model update and software release”', date: '2026 (closed)', kind: 'primary', url: 'https://www.wayup.com/i-Automotive-j-AI-Engineer-Automotive-AI-Systems-Stellantis-510840312899871/' },
+  'jp-torc': { post: true, pub: 'Torc Robotics (job posting via Built In)', title: 'Software Engineer I, Metrics for Release: owns safety metrics and automated evaluation so releases meet expectations before deployment', date: '2026 (closed)', kind: 'primary', url: 'https://builtin.com/job/software-engineer-i-metrics-release-implementation/9511583' },
+});
+(function () {
+  const D = window.PERSONA_DETAIL || {};
+  D.New = {
+    av: 'model',
+    role: 'Owns the go/no-go call on a model update',
+    titles: 'Perception validation engineer · Manager, model evaluation · Metrics for release',
+    cares: ['Clear go/no-go criteria for every model release', 'Catching regressions before they reach the road', 'Explaining results and their uncertainty to leadership'],
+    hurts: ['Regression testing is not yet a standard gate for every model update', 'Tracing a failure to the data or to the model takes time', 'Edge cases are spread across very large scenario libraries'],
+    wins: ['Fits the CI pipeline and evaluation dashboards already in use', 'Records why each test was kept or skipped, in terms a safety reviewer accepts'],
+    loses: ['Adds hours to every release', 'Needs their models or data shared outside'],
+    ask: 'Walk me through your last model update: what did you re-test, and who made the call?',
+    reach: 'WMU alumni and LinkedIn at Michigan automated-driving teams (Torc in Ann Arbor, Stellantis, Toyota), then Mcity and SAE events',
+    built: 'Built from public job postings at PlusAI, Zoox, Motional, Torc and Stellantis; the pains are inferred from what the postings ask for',
+    src: ['jp-plus', 'jp-zoox', 'jp-motional', 'jp-stellantis', 'jp-torc'],
+  };
+  const r = window.PIPELINE.rows.find((x) => x.p === 'New');
+  if (r) Object.assign(r, { who: 'Model-evaluation or release lead for driver-assist AI models', n: 'Persona written; names next', next: 'Find two named people in the target pool', step: 'Find two named people in the target pool', at: 'at an automaker or autonomy company that retrains driver-assist models' });
+  window.GAPS = window.GAPS.filter((g) => g[0] !== 'Personas');
+  window.GAPS.unshift(['Outreach', 'Twelve named people is too few for ten interviews', 'Find named people in the target pools until the pipeline holds the number the funnel needs', 'Studio 2', 'Grow the pipeline from the target pools']);
+})();
+// --- Target pools: companies that publicly have each role (job postings or team pages). No people.
+window.OUTREACH.pools = [
+  { persona: 'dS-2 HIL test-bench engineer at a tool vendor', w: 'W2, W1', role: 'Champion', owner: 'Riya', cos: [
+    ['Vector North America (Novi, MI)', 'Field application engineer for HIL test systems', 'https://jobs.livecareer.com/l/field-application-engineer-vector-north-america-inc-bbbbd25d7e6a46dcb726da577162cdf9'],
+    ['dSPACE Inc. (Wixom, MI)', 'Solutions specialist for automated-driving HIL', 'https://jobs.recruiter.com/jobs/11052502728-solutions-specialist-automated-driving-hardware-in-the-loop'],
+    ['Applied Intuition', 'HIL applications engineer', 'https://jobs.generalcatalyst.com/companies/applied-intuition/jobs/83691632-hil-applications-engineer'] ] },
+  { persona: 'dS-1 Product manager for validation tooling', w: 'W1', role: 'Economic buyer', owner: 'Menuka', cos: [
+    ['Applied Intuition', 'Product manager for its simulation and test platform', 'https://jobs.generalcatalyst.com/companies/applied-intuition/jobs/98262565-product-manager-digital-proving-grounds'],
+    ['Foretellix', 'Technical product manager for AI-centric automated-driving stacks', 'https://jobs.jumpcap.com/companies/foretellix/jobs/51700419-technical-product-manager-development-of-ai-centric-av-stacks'] ] },
+  { persona: 'dS-3 HIL or virtual-validation lead at an automaker or Tier 1', w: 'W2, W3, W1', role: 'End user', owner: 'Riya', cos: [
+    ['GM (Milford, MI)', 'Senior HIL engineer; automated-driving HIL infrastructure', 'https://search-careers.gm.com/en/jobs/jr-202609029/senior-hil-hardware-in-the-loop-engineer/'],
+    ['Ford (Dearborn, MI)', 'ADAS verification and validation system HIL engineer', 'https://www.careers.ford.com/job/dearborn/adas-verification-and-validation-system-hil-engineer/48560/95435974368'],
+    ['Magna (Rochester Hills, MI)', 'Senior engineer, system test (HIL and test strategy)', 'https://builtin.com/job/sr-engineer-system-test/8987346'] ] },
+  { persona: 'AI-1 System safety engineer for driver assistance', w: 'W1, W3', role: 'Technical evaluator', owner: 'Menuka', cos: [
+    ['GM (Warren, MI)', 'Staff ADAS system safety engineer, sensing and perception', 'https://www.themuse.com/jobs/generalmotors/staff-adas-system-safety-engineer-sensingperception-adas-sensors-controllers'],
+    ['Torc Robotics (Ann Arbor, MI)', 'Functional safety and behavioral safety managers', 'https://job-boards.greenhouse.io/torcrobotics/jobs/8676173002'],
+    ['May Mobility (Ann Arbor, MI)', 'Senior product safety engineer (UL 4600, ISO 26262)', 'https://builtin.com/job/senior-product-safety-engineer-ii/9069014'] ] },
+  { persona: 'AI-2 V&V lead for automated driving', w: 'W1, W3', role: 'Economic buyer', owner: 'Khang Le', cos: [
+    ['Ford (Dearborn, MI)', 'ADAS feature verification and validation', 'https://www.careers.ford.com/job/dearborn/adas-feature-verification-and-validation-engineer/48560/96977944384'],
+    ['Mobileye', 'System validation team lead', 'https://careers.mobileye.com/jobs/system-validation-team-lead/3e0a8ffc-d04f-41ba-9119-b9b1662063f1'] ] },
+  { persona: 'Simulation or HIL V&V manager', w: 'W2, W3', role: 'Technical evaluator', owner: 'Riya', cos: [
+    ['Torc Robotics (Ann Arbor, MI)', 'HiL V&V manager and simulation V&V manager in its system V&V and release group', 'https://job-boards.greenhouse.io/torcrobotics/jobs/8676173002'] ] },
+  { persona: 'W3 model-evaluation or release lead', w: 'W3', role: 'End user', owner: 'Khang Le', cos: [
+    ['Torc Robotics (Ann Arbor, MI)', 'Metrics for release: safety metrics and automated evaluation before deployment', 'https://builtin.com/job/software-engineer-i-metrics-release-implementation/9511583'],
+    ['Stellantis (Auburn Hills, MI)', 'AI engineer making regression testing a gate for every ML model update', 'https://www.wayup.com/i-Automotive-j-AI-Engineer-Automotive-AI-Systems-Stellantis-510840312899871/'],
+    ['Toyota Motor North America (Ann Arbor, MI)', 'ADS evaluation engineer (posting seen in search results only)', 'https://fairygodboss.com/jobs/toyota-motor-north-america/automated-driving-systems-ads-evaluation-engineer-f3a67901147ef0435cc363917293eb07'],
+    ['PlusAI', 'Perception validation engineer: automated regression pipelines and release KPIs', 'https://jobs.lever.co/plus-2/0c342721-601c-4466-b503-5b18438064c2'],
+    ['Zoox', 'Manager, model evaluation: go/no-go release criteria for ML models', 'https://jobs.lever.co/zoox/8714ca37-74ad-4cf5-8f08-c80cd3df7215'] ] },
+  { persona: 'ME-1 Safety assurance for AI perception', w: 'W1', role: 'Technical evaluator', owner: 'Menuka', cos: [
+    ['Mobileye (Madison Heights, MI office)', 'Safety assurance roles (Jerusalem) and a Detroit-area office for warm introductions', 'https://careers.mobileye.com/jobs/safety-assurance-expert/ffc56956-bf7f-4ace-9d39-a8b91e10af4b'] ] },
+  { persona: 'W2 budget owner: test-lab or HIL manager', w: 'W2', role: 'Economic buyer', owner: 'Riya', cos: [
+    ['ZF (Auburn Hills, MI)', 'Test manager over the R&D test lab and HIL', 'https://jobs.zf.com/job/Auburn-Hills-Test-Manager-MI-48326/1088462101'],
+    ['Ford (Dearborn, MI)', 'HIL supervisor', 'https://www.careers.ford.com/job/dearborn/hil-supervisor/48560/97941970128'],
+    ['GM (Milford, MI)', 'SDV senior HIL engineer covering lab operations, bench use and lab expansion', 'https://search-careers.gm.com/en/jobs/jr-202617796/software-defined-vehicle-senior-hardware-in-the-loop-hil-engineer/'] ] },
+];
+// one pipeline row per pool company: a named person still to be found
+window.OUTREACH.poolRows = [];
+window.OUTREACH.pools.forEach((p) => p.cos.forEach((c) => window.OUTREACH.poolRows.push({
+  name: 'To find', co: c[0], persona: p.persona, role: p.role, w: p.w, src: 'Independent', wave: 'Wave 2', owner: p.owner, stage: 'Target',
+  next: 'Find a named person (LinkedIn search by title and company)', ch: 'LinkedIn note or alumni search',
+})));
+// v34:persona end
+// v34:plan start
+// The plan itself: funnel by channel (warm, cold, referral), three waves, weekly rhythm, events.
+// Planning rates come from published outreach benchmarks (mostly sales-tool vendors, so treated as
+// rough) and customer-discovery guidance; checked 1 Dec 2026. We replace them with our own after Wave 1.
+Object.assign(window.SOURCES, {
+  'bm-belkins': { post: true, pub: 'Belkins (outreach vendor)', title: 'LinkedIn outreach study, 11.5M connection requests: about 25–28% accepted; 5–8% replied', date: '2026', kind: 'survey', url: 'https://belkins.io/blog/linkedin-outreach-study' },
+  'bm-backlinko': { post: true, pub: 'Backlinko with Pitchbox', title: 'Email outreach study of 12M emails: one follow-up raised replies by 65.8%; personalized messages did better', date: '2019', kind: 'survey', url: 'https://backlinko.com/email-outreach-study' },
+  'bm-flynn': { post: true, pub: 'Flynn & Lake, Journal of Personality and Social Psychology', title: 'People asking for help underestimated by as much as 50% how likely others were to agree', date: '2008', kind: 'primary', url: 'https://pubmed.ncbi.nlm.nih.gov/18605856/' },
+  'bm-constable': { post: true, pub: 'Giff Constable, Talking to Humans', title: 'Customer-discovery guide: ask for advice, say you are a student, and leave every interview with 2 or 3 new candidates', date: '2014', kind: 'analyst', url: 'https://www.stat.cmu.edu/~brian/nynke/726-2021/612%20materials/36-612_Talking+to+Humans.pdf' },
+  'bm-linkedin': { post: true, pub: 'LinkedIn Help', title: 'Personalize invitations to connect: notes up to 200 characters; free accounts get a few personalized notes a month', date: '2026', kind: 'primary', url: 'https://www.linkedin.com/help/linkedin/answer/46662' },
+  'ev-wmu': { post: true, pub: 'WMU Career and Student Employment Services', title: 'Spring Career Fair (4 Feb 2027) and Spring Engineering Expo (17 Feb 2027)', date: 'Nov 2026', kind: 'primary', url: 'https://wmich.edu/career/events' },
+  'ev-mathworks': { post: true, pub: 'MathWorks', title: 'MathWorks Automotive Conference 2027, Plymouth, Michigan, 4 May 2027', date: 'Nov 2026', kind: 'primary', url: 'https://www.mathworks.com/company/events/conferences/automotive-conference-michigan/2027.html' },
+  'ev-wcx': { post: true, pub: 'SAE (via event listing)', title: 'SAE WCX 2027, Novi, Michigan, 27–29 Apr 2027', date: 'Nov 2026', kind: 'press', url: 'https://etools.org/calendar/sae-wcx-2027/' },
+});
+(function () {
+  const O = window.OUTREACH;
+  O.asOf = '1 Dec 2026';
+  O.workbook = 'downloads/outreach-pipeline.xlsx';
+  O.playbook = 'downloads/discovery-playbook.pdf';
+  O.owners = window.REGISTRY.owners;
+  O.goal = 10;
+  O.funnel = {
+    goal: 10,
+    rows: [
+      { wave: 'Wave 1', label: 'warm', contacts: 12, rate: 0.35 },
+      { wave: 'Wave 2', label: 'cold', contacts: 40, rate: 0.08 },
+      { wave: 'Wave 3', label: 'referred', contacts: 14, rate: 0.35 },
+    ],
+    note: 'Planning rates: about 8% of cold first touches and about 35% of warm or referred ones become interviews. Published benchmarks come from sales outreach, mostly vendor data[^bm-belkins][^bm-backlinko]; people asked for help agree more often than askers expect[^bm-flynn]; and Talking to Humans advises leaving every interview with 2–3 new names[^bm-constable]. We replace these with our own rates after Wave 1.',
+  };
+  O.waves = [
+    { id: 'Wave 1', name: 'Warm routes', when: 'Weeks 1–3 of Studio 2', n: 12, owner: 'All three; Menuka coordinates',
+      who: 'Six named warm contacts (dSPACE through our EcoCAR sponsor contact, three WMU alumni), plus six more from EcoCAR mentors (GM, Stellantis, MathWorks), our faculty advisor’s network and the WMU Engineering Expo',
+      whoShort: 'Sponsor introductions, WMU alumni, EcoCAR mentors, our faculty advisor’s network and the WMU Engineering Expo',
+      ch: 'Alumni email; introduction requests with the forwardable note; conversations at the WMU Spring Career Fair and Engineering Expo',
+      done: 'Every warm contact has had a first touch and up to two follow-ups' },
+    { id: 'Wave 2', name: 'Independent outreach', when: 'From week 2, alongside Wave 1', n: 40, owner: 'Each wedge owner',
+      who: 'Six named people we found ourselves, plus up to two people at each of 23 target-pool companies (GM, Ford, Stellantis, Torc, ZF, Magna, Vector, Applied Intuition and others)',
+      whoShort: 'Six named people plus up to two at each of 23 target-pool companies we found ourselves',
+      ch: 'LinkedIn: connect, then message once they accept (free accounts get only 3–5 personal notes a month)[^bm-linkedin]; email where an address is public; IEEE and SAE chapter talks',
+      done: '40 first touches sent, each followed up up to twice' },
+    { id: 'Wave 3', name: 'Referrals and events', when: 'From the first interview to the end of Studio 2', n: 14, owner: 'Whoever ran the interview',
+      who: 'Two or three names from every interview, plus people met at SAE WCX in Novi (late April) and other spring events',
+      whoShort: 'Two or three names from every interview, plus people we meet at SAE WCX and spring events',
+      ch: 'Thank-you note asking for an introduction; 30-second introduction at events, then a follow-up email',
+      done: 'Ten interviews logged, and each wedge has heard from a buyer, a user and an evaluator' },
+  ];
+  O.rhythm = [
+    ['Monday', 'each owner sends five new first touches'],
+    ['Wednesday', 'send the follow-ups that are due'],
+    ['Friday', 'log interviews, update the registry, 15-minute check-in'],
+  ];
+  O.rules = O.rules.concat([
+    'Free LinkedIn accounts get only 3–5 personal notes a month: save them for top targets, otherwise connect first and message once they accept',
+    'Ask WMU’s IRB for a written note that our customer discovery is not human-subjects research, before we publish anything from interviews',
+  ]);
+  O.howto = [
+    ['Pipeline', 'One row per person. Move each row up the ladder and log the date and a notes link at every touch. Rows marked “To find” are target-pool companies where we still need a named person.'],
+    ['Interview log', 'One row per interview, filled within 24 hours. The fields follow Rev 7 B-6.3.3.'],
+    ['Dashboard', 'Live counts: ladder stages, interviews by wedge, share of independent sourcing, stakeholder coverage gaps, follow-ups due.'],
+    ['Funnel', 'How many people we must contact, by channel. Replace the planning rates with our own after Wave 1.'],
+    ['Waves', 'Who we contact in which phase, and the spring events where we can meet people.'],
+    ['Target pools', 'Companies that publicly have each role. Find two named people in each, then add them to the Pipeline.'],
+    ['Templates', 'Messages that ask to learn and never pitch.'],
+  ];
+  O.coverNote = 'Every wedge can now reach a buyer, a day-to-day user and a technical evaluator, as Rev 7 asks; W2’s buyer and evaluator are still company pools without a named person. Champions, who open doors, come mostly from referrals; W3 has none yet.';
+  O.events = [
+    { wave: 'Wave 1', name: 'WMU Spring Career Fair and Engineering Expo', when: '4 Feb and 17 Feb 2027, WMU campus', who: 'Recruiters and engineers from Michigan automakers and suppliers', access: 'Free', url: 'https://wmich.edu/career/events' },
+    { wave: 'Wave 1', name: 'EcoCAR mentors and sponsors', when: 'Any time, through the program', who: 'GM, Stellantis and MathWorks mentors; sponsors including dSPACE, Bosch and DENSO', access: 'Through the EcoCAR program', url: 'https://avtcseries.org/about-the-ecocar-innovation-challenge/ecocar-innovation-challenge-sponsors/' },
+    { wave: 'Wave 2', name: 'IEEE Southeastern Michigan, Vehicular Technology chapter talks', when: 'Through the spring (a 2026 talk covered ADAS testing and validation)', who: 'ADAS and validation engineers in the Detroit area', access: 'Free', url: 'https://events.vtools.ieee.org/m/542819' },
+    { wave: 'Wave 3', name: 'SAE WCX 2027', when: '27–29 Apr 2027, Novi, Michigan', who: 'Automaker and supplier engineers; software, automated driving and safety sessions', access: 'Student options through SAE membership (check 2027 terms)', url: 'https://etools.org/calendar/sae-wcx-2027/' },
+    { wave: 'Wave 3', name: 'MathWorks Automotive Conference 2027', when: '4 May 2027, Plymouth, Michigan (if before the Studio 2 deadline)', who: 'MATLAB and Simulink users at automakers and suppliers; tool vendors exhibit', access: 'Free in 2026', url: 'https://www.mathworks.com/company/events/conferences/automotive-conference-michigan/2027.html' },
+    { wave: 'Watch', name: 'dSPACE User Conference USA', when: 'April 2026 in Novi; 2027 date not yet published', who: 'HIL and virtual-ECU users', access: 'Unknown', url: 'https://www.dspace.com/en/pub/home/company/events/dspace_events/duc-usa-2026.cfm' },
+  ];
+  // shorter messages, closer to LinkedIn's own advice (under 400 characters)
+  const T = (id) => O.templates.find((t) => t.id === id);
+  T('li-msg').text = 'Thanks for connecting, {first}. Our Western Michigan University EcoCAR team is studying {topic}, and your work on {hook} is close to it. Could we have 20–30 minutes of your experience in the next two weeks? We ask only about past experience, nothing confidential, and will share a summary of what we learn.';
+  T('li-msg').limit = 400;
+  T('li-note').when = 'Top targets only: free accounts get 3–5 notes a month';
+})();
+window.NOTES['s-plan'] = 'How 12 names become 10 interviews. Left to right: warm contacts convert best, cold ones worst, referrals fill the gap, so we plan about 66 first touches for about 12 interviews. Three waves with owners; the coverage grid shows every wedge can reach a buyer, a user and an evaluator (blue numbers are company pools still needing a named person). Message templates and the workbook are one click away.';
+// v34:plan end
+// v34:map start
+(function () {
+  const g = (cat) => window.GUIDE.groups.find((x) => x.cat === cat);
+  g('Desirability').rows[0].where.push(['s-plan', 'buyer, user and evaluator for every wedge']);
+  g('Innovation process quality').rows[0].where.push(['s-plan', 'how we will gather evidence in Studio 2']);
+})();
+// v34:map end
+// v35:interviews start
+// Two exploratory interviews (B-2.3.2 encourages 2–3 with SMEs in Studio 1), both reached through
+// our own network. Public labels are role-only; names stay in the private workbook. Quotes are exact
+// from the transcripts; square brackets mark words the transcription garbled.
+window.VERSION.n = 35;
+window.TEAM.updated = '2 Dec 2026';
+Object.assign(window.SOURCES, {
+  'int-01': { post: true, pub: 'WMU EcoCAR interview I-01', title: 'Exploratory interview with a former automaker program manager (EV manufacturing, supply-chain and ordering systems); transcript kept by the team', date: '11 Nov 2026', kind: 'interview' },
+  'int-02': { post: true, pub: 'WMU EcoCAR interview I-02', title: 'Exploratory interview with an automotive supply-chain IT program manager; transcript kept by the team', date: '2 Dec 2026', kind: 'interview' },
+});
+window.INTERVIEWS = [
+  { id: 'I-01', date: '11 Nov 2026', src: 'int-01',
+    role: 'Former program manager, EV manufacturing and supply-chain systems, at a Japanese automaker',
+    short: 'Former automaker program manager', area: 'EV manufacturing, supply chain and ordering systems',
+    found: 'Our own network (a personal contact)', by: 'Riya and Menuka',
+    persona: 'A new role for us: manufacturing-systems program manager (none of our seven personas)',
+    roleType: 'Champion: offered an introduction',
+    quotes: [
+      '“You have a lot of dependency… you want to get a small thing [done], you have a multiple dependency on the different part[s].”',
+      '“We ask[ed]… to finish before the 21st, so that we can push it in production.”',
+      '“Whenever you [delay], right, it is costing dollars.”',
+      '“We were not using [AI] for our [manual] testing or [API] testing, but a couple of place[s] we tried to use a POC.”',
+    ],
+    lead: 1, lead2: 2,
+    today: 'Checklists for physical quality checks (a door opened and closed 100 times); ordering APIs tested in stages, from unit and system-integration tests to user acceptance testing, with tools such as Postman, JUnit and Cucumber. AI only in proofs of concept: a tariff-monitoring portal and migrating legacy code.',
+    cost: 'A release slipped past a December holiday shutdown because business users had not finished acceptance testing; while the ordering system waited, vehicle orders waited too. No figure given.',
+    pays: 'The CTO and infrastructure leadership decide on new tools by how critical they are and what they cost; small maintenance buys pass easily, a $100,000 request does not (this part of the recording is unclear).',
+    commit: 'Offered to ask a manufacturing mentor with about 25 years’ experience and share his number if he agrees, and to compare his former vehicle’s features with our Blazer EV. Conditional, so the stage stays Discovery held until a name arrives.',
+    insight: 'Releases slip on coordination more than on test technique: dependencies across teams, business users’ time for acceptance testing, time zones and language.',
+    surprise: 'He called validation for EVs and conventional cars “almost same”; the battery is the main difference.',
+    rows: [['W3-D', 'Supports, indirectly', 'small changes depend on many teams and surface late in testing'], ['Pay rows', 'Buying path', 'new tools need CTO review, judged on criticality and cost'], ['W1-D', 'Unclear', 'AI is not used in validation yet']],
+    stage: 'Discovery held' },
+  { id: 'I-02', date: '2 Dec 2026', src: 'int-02',
+    role: 'Automotive supply-chain IT program manager and subject-matter expert, leading onshore and offshore teams',
+    short: 'Automotive supply-chain IT program manager', area: 'Supply-chain IT, requirements and acceptance testing',
+    found: 'Our own network', by: 'Riya and Menuka',
+    persona: 'A new role for us: supply-chain IT program manager (none of our seven personas)',
+    roleType: 'End user of the validation process',
+    quotes: [
+      '“Most of the times, we will not be able to capture everything.”',
+      '“[If] the test scenarios are not there, then you may get into any issues in production.”',
+      '“If I go and give a new output, and they are not ready to take that output, then you have to roll back. Your project will get delayed.”',
+      '“Each person will come and do his job in 30 seconds… you are completely stopping rest of the 500 people effort.”',
+      '“Generally these big companies, new tools, technologies, adoption will be very slow.”',
+    ],
+    lead: 2, lead2: 1,
+    today: 'Scenarios for normal and failure paths written during requirements and agreed with business users; test cycles tracked in Jira; acceptance testing with before-and-after screenshots and sign-off; root-cause analysis with the Five Whys and a fishbone diagram.',
+    cost: 'A blocked 30-second station on a just-in-time line can stop about 500 people; backup stock buys 30–45 minutes. Root-cause analysis takes an hour or two, one to two days, or about a week. Who pays was not answered.',
+    pays: 'An architecture review board assesses each new tool against the tools already in place before procurement; no timeline given.',
+    commit: 'Said he would let us know of contacts; no name yet.',
+    insight: 'Escapes come from scenarios nobody wrote down and from changes that break a neighbouring system, and both are found late. His top wish is a tool that reconciles planned builds with parts received; he doubts AI can do it yet (“No, no, it’s not that easy”).',
+    surprise: 'Asked about simulation passing and a physical test failing: “I’m not thinking that kind of a scenario.”',
+    rows: [['W3-D', 'Supports, indirectly', 'missed scenarios and changes that break other systems'], ['W2-D', 'Unclear', 'could not recall a simulation miss, but he does not run test benches'], ['Pay rows', 'Buying path', 'an architecture review board; slow adoption']],
+    stage: 'Discovery held' },
+];
+window.HEARD = {
+  findings: [
+    { k: 'Changes that break other systems delay releases', ties: 'W3 · integration and V&V layer',
+      t: 'Both described a change or a missed scenario that broke a neighbouring system and surfaced late, sometimes forcing a rollback. A vendor survey agrees: 52% of engineering VPs name integration complexity a top SDV challenge[^qnx-dn].' },
+    { k: 'AI is not in validation yet', ties: 'W1 · W2',
+      t: 'Neither uses AI to validate; one called such tools “still in getting built or tested”. One could not recall a simulation miss, so W2 still needs test-bench leads.' },
+    { k: 'New tools start as a proof of concept', ties: 'All three Pay rows',
+      t: 'A review board or the CTO approves tools on how critical they are and what they cost, and adoption is slow. Our first offer should be a proof of concept a review board can approve.' },
+  ],
+  limit: 'Neither works in a role our wedges target, so no registry row changes. Next: test-bench, safety and model-validation leads in Wave 1.',
+  parked: [
+    { k: 'Reconcile planned builds with parts received', from: 'I-02, his top wish', why: 'Manufacturing operations, outside our SDV validation focus; he doubts AI can do it yet', reopen: 'A target interviewee raises it, or the team moves into manufacturing software' },
+    { k: 'Tariff-monitoring portal', from: 'I-01, an AI proof of concept he worked on', why: 'Trade compliance, not vehicle engineering; no team edge', reopen: 'Not planned' },
+    { k: 'AI help to migrate legacy plant software', from: 'I-01', why: 'Enterprise IT, not vehicle software; no team edge', reopen: 'Not planned' },
+    { k: 'Blazer EV feature comparison with about five rivals', from: 'I-01, who offered to help', why: 'A useful exercise for the vehicle work, not a wedge; the team will decide', reopen: 'Team decision' },
+    { k: 'Sodium-ion batteries', from: 'I-01', why: 'Battery chemistry is outside our software-defined-vehicle focus and our skills', reopen: 'Not planned' },
+  ],
+};
+// --- registry: the interviews as evidence, and a learning log (Learning Card format)
+(function () {
+  const R = window.REGISTRY, row = (id) => R.rows.find((r) => r.id === id);
+  const add = (id, txt, srcs) => { const r = row(id); r.evidence += ' ' + txt; r.src = (r.src || []).concat(srcs.filter((s) => !(r.src || []).includes(s))); };
+  add('W3-D', 'Interviews: two program managers outside our target roles described changes that break other systems and scenarios nobody wrote down, found late in testing (I-01, I-02).', ['int-01', 'int-02']);
+  add('W2-D', 'Interviews: one program manager outside our target roles could not recall a simulation miss (I-02); unclear, since he does not run test benches.', ['int-02']);
+  add('W1-D', 'Interviews: neither interviewee uses AI in validation yet (I-01, I-02).', ['int-01', 'int-02']);
+  ['W1-V', 'W2-V', 'W3-V'].forEach((id) => add(id, 'Interviews: new tools go through a review board or the CTO, judged on criticality and cost, and adoption is slow (I-01, I-02); this points to a proof of concept first.', ['int-01', 'int-02']));
+  row('W1-V').ev = 'Weak'; row('W3-V').ev = 'Weak';
+  R.log = [
+    { date: '11 Nov 2026', id: 'W3-D', who: 'I-01, former automaker program manager', believed: 'Deciding what to re-test after a change is a costly, unsettled problem.', observed: 'Small changes carry many dependencies; a release slipped past the December shutdown because acceptance testing was not finished.', learned: 'Change-related delay is real for program managers, in business IT rather than AI models.', next: 'Ask model-validation leads the same question in Wave 1.', conf: 'Contested', dir: 'Mixed', status: 'Open' },
+    { date: '11 Nov 2026', id: 'W1-V, W2-V, W3-V', who: 'I-01, former automaker program manager', believed: 'Someone owns a budget and would commit to try our work.', observed: 'The CTO and infrastructure leadership approve new tools by criticality and cost; small buys pass, large ones get review.', learned: 'A first sale is likely a proof of concept a review board can approve.', next: 'Ask target interviewees who sponsored their last proof of concept.', conf: 'To-source / Contested', dir: 'None yet / Refutes', status: 'Open' },
+    { date: '2 Dec 2026', id: 'W2-D', who: 'I-02, automotive supply-chain IT program manager', believed: 'Test leads lack data on what simulation misses.', observed: 'He could not recall a simulation passing and a physical test failing.', learned: 'Not evidence either way: he does not run test benches.', next: 'Reach HIL leads in Wave 1.', conf: 'Estimate', dir: 'Supports', status: 'Open' },
+    { date: '2 Dec 2026', id: 'W3-D', who: 'I-02, automotive supply-chain IT program manager', believed: 'Deciding what to re-test after a change is a costly, unsettled problem.', observed: 'Escapes come from undocumented scenarios and from changes to neighbouring systems; found at acceptance testing or launch, they can force a rollback.', learned: 'Supports the pain behind W3, outside AI models.', next: 'Test with model-validation leads.', conf: 'Contested', dir: 'Mixed', status: 'Open' },
+    { date: '2 Dec 2026', id: 'W1-V, W2-V, W3-V', who: 'I-02, automotive supply-chain IT program manager', believed: 'Someone owns a budget and would commit to try our work.', observed: 'An architecture review board assesses new tools against existing ones; adoption in big companies is slow.', learned: 'Same buying path as I-01, from a second company.', next: 'Plan Studio 2 offers as proofs of concept.', conf: 'unchanged', dir: 'unchanged', status: 'Open' },
+  ];
+  R.logLine = 'Two exploratory interviews logged; neither is in a role our wedges target, so no row changes status.';
+})();
+// --- pipeline and outreach: the interviews are logged; nobody on the list has been contacted yet
+(function () {
+  const P = window.PIPELINE, r = (p) => P.rows.find((x) => x.p === p);
+  r('dS-3').n = '2 matches found';
+  Object.assign(r('AI-2'), { n: '2 matches found', next: 'Send our first message', step: 'Send our first message' });
+  P.ladderNow['Discovery held'] = 2;
+  P.note = 'Names and contact details stay in our private tracker, not on this public site. Two exploratory interviews came through our own network (see What we heard). Every persona can be reached through our own outreach; a sponsor introduction is a faster first route for two of them, so at least half of our outreach will be independent, as Studio 2 requires.';
+  window.NOTES['s-pipeline'] = 'Seven personas in contact order. A second search found two real people for each of the six written personas (names private). Two exploratory interviews outside this list are logged on the previous slide. The tracker view shows the Studio 2 pipeline columns from Rev 7.';
+  const O = window.OUTREACH;
+  O.funnel.note = 'These are our planning assumptions, not measured rates: about 8% of cold first touches and about 35% of warm or referred ones become interviews. Published outreach benchmarks, mostly from sales-tool vendors, report 5–8% replies to cold LinkedIn requests[^bm-belkins] and gains from follow-ups[^bm-backlinko]; no independent source gives a rate for warm introductions, so 35% is our estimate. People asked for help agree more often than askers expect[^bm-flynn]. We replace these with our own rates after Wave 1. The two exploratory interviews already held are not counted here.';
+  O.waves[1].who = 'Six named people we found ourselves, plus up to two people for each of 23 target-pool roles at 15 companies (GM, Ford, Stellantis, Torc, ZF, Magna, Vector, Applied Intuition and others)';
+  O.waves[1].whoShort = 'Six named people plus up to two for each of 23 target-pool roles at 15 companies';
+  O.coverNote = 'Every wedge can now reach a buyer, a day-to-day user and a technical evaluator, as Rev 7 asks; W2’s buyer and evaluator are still target-pool roles without a named person. Champions, who open doors, come mostly from referrals; W3 has none yet.';
+  const ev = O.events.find((e) => /WCX/.test(e.name)); if (ev) ev.when = '27–29 Apr 2027, Novi, Michigan (from an event listing; check SAE’s own page)';
+  O.chPubNote = 'Public copy: channels are generic so no listed person can be identified.';
+})();
+// --- corrections to v33 and v34 wording
+(function () {
+  const S = window.SOURCES;
+  S['jp-plus'].date = 'seen open 1 Dec 2026'; S['jp-zoox'].date = 'seen open 1 Dec 2026';
+  ['jp-motional', 'jp-stellantis', 'jp-torc'].forEach((k) => { S[k].date = 'closed when seen, 1 Dec 2026'; });
+  const W = window.WEDGES;
+  W.intro = W.intro.replace('No interview has tested any of them, so all three are low confidence.', 'Two exploratory interviews touched them only indirectly, so all three are still low confidence.');
+  if (W.howPlain) W.howPlain = W.howPlain.map((t) => t.replace('No interview has tested any of this yet, so all three wedges are still low confidence.', 'No interview with our target roles has tested this yet, so all three wedges are still low confidence.'));
+  const R0 = window.RISKS[0]; R0.act = 'Two exploratory interviews held; next, our target roles in Wave 1'; R0.by = 'Wave 1';
+  const fair = window.SOCIETY.cards.find((c) => c.k === 'Fairness');
+  fair.ev = 'In a fairness test of pedestrian detectors, the share of children left undetected was 20.14% higher than for adults[^fair-li].';
+  fair.evLong = 'In a fairness test of pedestrian detectors, the share of children left undetected was 20.14% higher than for adults[^fair-li]. IIHS found pedestrian emergency braking cut crashes, but not on unlit roads at night[^iihs-night].';
+  window.SOCIETY.rows = window.SOCIETY.cards.map((c) => [c.k, `${c.harm}. ${(c.evLong || c.ev).replace(/\[\^[\w-]+\]/g, '')}`, c.actLong || c.act, '']);
+  const V = window.VETTING;
+  V.head = 'Every claim was checked against its source, the hardest ones twice, and we say where sources disagree';
+  V.steps[0].d = 'A first audit on 13 Oct checked every market claim against 49 sources: 18 verified, 19 corrected, 6 relabelled as forecasts, estimates or hypotheses.';
+  V.conflicts[2] = ['QNX survey figures', 'Debugging and testing: 36% of developers in 2025, 44% in 2026. Integration complexity: 36% of all developers but 52% of engineering VPs.', 'Different years and different audiences, so we cite each figure with its year and who answered.', ['qnx-survey', 'w-qnx', 'qnx-dn']];
+  V.conflicts[5] = ['Wedge pains', 'Our pains come from vendor and public sources; two exploratory interviews, outside our target roles, support only the integration pain behind W3, and indirectly.', 'Every wedge stays at low confidence until we interview our target roles, and each has a drop line in the registry.', ['int-01', 'int-02']];
+  V.weigh.push(['Interviews', 'our exploratory interviews', 'Exact quotes from transcripts, role-only labels; outside our target roles, so used as signals, not validation']);
+  V.confidence[3] = ['Wedge pains and market sizes', 'Low', 'Desk research plus two exploratory interviews outside our target roles; SAM shares are our assumptions'];
+  const rb = window.ROADBLOCKS.find((x) => x.k === 'Interview plan');
+  if (rb) rb.ask = 'Review our interview guide before Wave 1 begins, or share an EcoCAR standard we should follow instead.';
+  const D = window.PERSONA_DETAIL; if (D && D.New) D.New.inferred = true;
+  const g = (cat) => window.GUIDE.groups.find((x) => x.cat === cat);
+  g('Desirability').rows[0].where.splice(1, 0, ['s-heard', 'two exploratory interviews']);
+  g('Innovation process quality').rows[0].where.splice(1, 0, ['s-heard', 'exact quotes, what changed in the registry']);
+})();
+window.NOTES['s-heard'] = 'Our two exploratory interviews, which the Studio 1 brief encourages: role-only labels, exact quotes from the transcripts. Three findings: integration breaks releases (which matches the QNX survey), AI is not in validation yet, and tools are bought through a review board, so our first offer is a proof of concept. The honest limit: neither is in a role our wedges target, so no registry row changes status. Click a card for the full Rev 7 log; the button shows five ideas we heard and parked.';
+// v35:interviews end
+// v35:contents start
+window.CHAPTERS.find((c) => c.id === 'next').q = 'Who we heard from, who comes next, and our risks';
+// v35:contents end
+// v36:audit start
+// Fixes from the 3 Dec 2026 audit against the scorecard and Rev 7: quotes paraphrased until both
+// interviewees confirm we may quote them, one wording for each drop line, a registry tier for what
+// is already known, harms our own work could cause, who else solves each wedge's problem today,
+// and the contradictions the audit found between slides.
+window.VERSION.n = 36;
+window.TEAM.updated = '3 Dec 2026';
+Object.assign(window.SOURCES, {
+  'ds-kurz': { post: true, pub: 'Westfalen-Blatt', title: 'Paderborner Autozulieferer dSPACE meldet Kurzarbeit an (dSPACE files for short-time work)', date: '1 Apr 2026', kind: 'press', url: 'https://www.westfalen-blatt.de/owl/kreis-paderborn/paderborn/autozulieferer-dspace-kurzarbeit-autokrise-3524795' },
+  'applied-cs': { post: true, pub: 'Applied Intuition', title: 'Case studies: “18 of the top 20 automakers trust our solutions” (company claim)', date: 'seen 3 Dec 2026', kind: 'primary', url: 'https://appliedintuition.com/case-studies' },
+});
+// --- 1. Consent: until both interviewees confirm we may quote them, the public site paraphrases.
+// Set QUOTES_OK to true once both confirm by email; the exact quotes are kept in .verbatim.
+window.QUOTES_OK = false;
+(function () {
+  const P = {
+    'I-01': {
+      quotes: [
+        'Even a small change depends on several other teams’ parts.',
+        'Teams were asked to finish acceptance testing before a fixed date so the release could go to production.',
+        'Every delay costs money.',
+        'AI was not used for manual or API testing; it was tried only in a couple of proofs of concept.',
+      ],
+      surprise: 'He saw validation for EVs and conventional cars as nearly the same; the battery is the main difference.',
+    },
+    'I-02': {
+      quotes: [
+        'Requirements rarely capture every scenario.',
+        'When test scenarios are missing, problems can reach production.',
+        'If a change reaches a team that is not ready for it, it gets rolled back and the project slips.',
+        'One station blocked for 30 seconds can stop the work of about 500 people on the line.',
+        'In big companies, new tools are adopted slowly.',
+      ],
+      insight: 'Escapes come from scenarios nobody wrote down and from changes that break a neighbouring system, and both are found late. His top wish is a tool that reconciles planned builds with parts received; he doubts AI can do that yet.',
+      surprise: 'Asked about a test passing in simulation and failing on hardware, he said it was not a case he had thought about.',
+    },
+  };
+  window.INTERVIEWS.forEach((v) => {
+    v.verbatim = { quotes: v.quotes.slice(), insight: v.insight, surprise: v.surprise };
+    if (v.id === 'I-01') v.role = 'Former program manager, EV manufacturing and supply-chain systems, at an automaker';
+    v.rows = v.rows.map((r) => (r[0] === 'W1-D' ? [r[0], r[1], 'he has not seen AI used in validation'] : r));
+    if (!window.QUOTES_OK && P[v.id]) Object.assign(v, P[v.id]);
+  });
+  const H = window.HEARD;
+  H.findings[1] = { k: 'Neither interviewee uses AI in testing yet', ties: 'W1 · W2',
+    t: 'Neither uses AI to validate; one described such tools as still being built or tested. One could not recall a simulation miss, so W2 still needs test-bench leads.' };
+  H.findings[2].ties = 'All three Pay rows · both canvases';
+  H.findings[2].t = 'A review board or the CTO approves tools on how critical they are and what they cost, and adoption is slow. Our first offer should be a proof of concept a review board can approve, like Applied Intuition’s “land with one tool” on our canvas.';
+  H.quoteNote = window.QUOTES_OK
+    ? 'Quotes are exact from the transcripts, with each interviewee’s permission; square brackets mark words the transcription garbled.'
+    : 'Paraphrased from the transcripts until each interviewee confirms by email that we may quote them; exact quotes stay in our private log.';
+  H.title = 'Two interviews: integration delays releases; neither uses AI to test';
+  H.sub = 'Two program managers outside our target roles, from our own network; '
+    + (window.QUOTES_OK ? 'quoted with their permission.' : 'paraphrased until both agree to be quoted.');
+  const V = window.VETTING;
+  V.weigh = V.weigh.map((w) => (w[0] === 'Interviews' ? ['Interviews', 'our exploratory interviews', (window.QUOTES_OK ? 'Exact quotes from transcripts' : 'Paraphrased until each interviewee agrees to be quoted') + ', role-only labels; outside our target roles, so used as signals, not validation'] : w));
+  const g = window.GUIDE.groups.find((x) => x.cat === 'Innovation process quality');
+  if (g) g.rows[0].where = g.rows[0].where.map((w) => (w[0] === 's-heard' ? ['s-heard', 'what they said, what changed in the registry'] : w));
+  window.NOTES['s-heard'] = 'Our two exploratory interviews, which the Studio 1 brief encourages, with role-only labels. Until both interviewees confirm by email that we may quote them, their words are paraphrased. Three findings: changes that break other systems delay releases (which matches the QNX survey), neither interviewee uses AI in testing yet, and tools are bought through a review board, so our first offer is a proof of concept. The honest limit: neither is in a role our wedges target, so no registry row changes status. Click a card for the full Rev 7 log.';
+})();
+// --- 2. One wording for each drop line (registry, wedge cards, test tables and interview guide)
+(function () {
+  const W = Object.fromEntries(window.WEDGES.list.map((w) => [w.id, w]));
+  const DROP = {
+    w1: { card: 'fewer than 3 of 6 describe a recent case of this worry', test: ['Ask 6 safety engineers: after statistical tests last passed for an AI part, what everyday case still worried you, and was the evidence ever challenged?', 'Fewer than 3 of 6 describe a recent case'] },
+    w2: { card: 'fewer than 2 of 4 describe a recent test moved without data on what simulation misses', test: ['Ask 4 test-bench leads about the last test they moved from the bench to simulation: what made them trust it, and was it timing, signals and buses, sensor models or the vehicle model when it fell short?', 'Fewer than 2 of 4 describe a recent move made without that data'] },
+    w3: { card: 'fewer than 3 of 6 describe a costly re-test call, or 4 of 6 say it is solved', plan: ['6 interviews: “When a model last changed, how did you decide what to re-test?”', 'Fewer than 3 of 6 describe a costly re-test call in the past year'], test: ['Ask 6 validation leads: when a model last changed, how did you decide what to re-test, and what have you tried, bought or built for that?', 'Fewer than 3 of 6 describe a costly re-test call in the past year, or 4 of 6 say existing tools solve it'] },
+  };
+  Object.entries(DROP).forEach(([id, d]) => {
+    const w = W[id]; if (!w) return;
+    if (w.slide) { w.slide.drop = d.card; if (w.slide.tests) w.slide.tests.D = d.test; }
+    if (Array.isArray(w.plan)) w.plan.forEach((p) => { if (p[1] === 'Desirability' && /Fewer than/.test(p[3])) { const t = d.plan || d.test; p[2] = t[0]; p[3] = t[1]; } });
+    if (Array.isArray(w.plan)) w.plan.forEach((p) => {
+      if (typeof p[3] !== 'string') return;
+      p[3] = p[3].replace(/^Not done by end of Feb 2027 within/, 'Not working early in prototyping within').replace(/^By end of Feb 2027, cannot/, 'Early in prototyping, cannot').replace('Not confirmed by 15 Dec 2026', 'Not confirmed before Wave 1');
+    });
+  });
+  const R = window.REGISTRY, row = (id) => R.rows.find((r) => r.id === id);
+  Object.assign(row('W1-D'), {
+    test: '6 safety or V&V interviews: “After statistical tests last passed for an AI part, what everyday case still worried you, and was the evidence ever challenged?”',
+    measure: 'How many describe a concrete, recent case', right: '3 or more of 6 describe one',
+    drop: 'Fewer than 3 of 6 describe a recent case: we drop W1', dropShort: 'Under 3 of 6 describe a recent case',
+    when: 'Wave 1 of Studio 2 (two exploratory interviews outside our target roles are logged)' });
+  Object.assign(row('W2-D'), {
+    measure: 'How many describe a recent test moved without data on what simulation misses', right: '2 or more of 4 describe one',
+    drop: 'Fewer than 2 of 4 describe one: we drop W2', dropShort: 'Under 2 of 4 describe a recent case',
+    when: 'Wave 1 of Studio 2 (two exploratory interviews outside our target roles are logged)' });
+  Object.assign(row('W3-D'), {
+    who: 'AI-2 and the W3 release-lead persona',
+    drop: 'Fewer than 3 of 6 describe a costly re-test call, or 4 of 6 say existing tools solve it: we drop W3' });
+  // --- 3. Registry upgrades
+  const w3d = row('W3-D');
+  w3d.evidence += ' Public job postings: Stellantis makes automated regression testing a gate for every ML model update, and Motional hires for regression testing of deployed software (2026); the work is real, and teams build it in-house.';
+  w3d.src = (w3d.src || []).concat(['jp-stellantis', 'jp-motional']);
+  Object.assign(row('W2-F'), { conf: 'To-source', dir: 'None yet' });
+  R.ruleLong = R.ruleLong.replace('the draft W3 persona', 'persona details');
+  R.known = [
+    ['ISO/PAS 8800 (Dec 2024) gives guidance for the safety of AI parts in road vehicles', ['iso8800']],
+    ['Teams hire people to test and release ML models: postings ask for regression testing and go/no-go criteria for every model update', ['jp-plus', 'jp-zoox', 'jp-stellantis']],
+    ['dSPACE sells HIL benches, virtual ECUs and cloud validation, so W2 competes with a sponsor’s products', ['bmc-ds']],
+    ['Published methods already choose which driving tests to run', ['w-rts']],
+    ['Integration and V&V services grow 11.4% a year in McKinsey’s forecast', ['mck']],
+  ];
+  R.knownHead = 'Already known: checked public facts, not assumptions';
+  R.thresholds = 'Why these pass lines: each test needs at least half of the people we ask to describe a real, recent case. Below half, the pain is not common enough to build a first product on. We set the lines before any interview, so we cannot move them afterwards.';
+})();
+// --- 4. Contradictions and overstated claims
+(function () {
+  const W = window.WEDGES, w3 = W.list.find((w) => w.id === 'w3');
+  const fix = (s) => (typeof s === 'string' ? s.replace('differ by 5 to 100 times', 'differ by 5 to 120 times').replace('differ 5 to 100 times', 'differ 5 to 120 times') : s);
+  if (w3) {
+    w3.missing = (w3.missing || []).map(fix);
+    w3.against = (w3.against || []).map(fix);
+    w3.pains = (w3.pains || []).map((p) => (p[0] === 'Gap' ? ['W3 persona', 'Owns the go/no-go call on a model update and must explain what was re-tested', 'A short, reasoned re-test list a reviewer accepts'] : p));
+    if (Array.isArray(w3.against)) w3.against = w3.against.map((t) => (t === 'Not yet checked against dSPACE, Applied Intuition or Mobileye' ? 'Not yet checked against dSPACE, Applied Intuition or Mobileye: our first Wave 1 task' : t));
+  }
+  window.VETTING.conflicts = window.VETTING.conflicts.map((c) => c.map(fix));
+  const L8 = window.LAYERS.find((l) => l.id === 8);
+  if (L8) {
+    L8.winning = L8.winning.map((t) => (typeof t === 'string' ? t.replace('says it serves 18 of the top 20 OEMs', 'says 18 of the top 20 automakers use it[^applied-cs]').replace('~$830M ARR (2025 estimate)[^sacra]', '~$830M ARR (Sacra estimate, May 2026)[^sacra]') : t));
+    L8.winning.push('dSPACE: >€460M revenue in 2024, up 14% (company-reported), the HIL and virtual-ECU leader[^bmc-ds]');
+    L8.kpis = 'Revenue growth (dSPACE +14% in 2024), customer reach (Applied Intuition: 18 of the top 20 automakers, company claim), test-cycle time, bench utilization';
+    L8.critical = ['Every release must pass validation before it ships, so this layer gates launch',
+      'Developers name long cycles (37%) and debugging and testing (36%) as top challenges in QNX’s 2025 survey[^qnx-survey]',
+      'Leaders own HIL and simulation tools; evidence for AI parts and re-testing after model updates has no clear leader'];
+  }
+  window.LAYERS.forEach((l) => {
+    ['winning', 'moats', 'critical', 'pain'].forEach((k) => { if (Array.isArray(l[k])) l[k] = l[k].map((t) => (typeof t === 'string' ? t.replace('specialists such as Harman, Sibros and Excelfore supply many others', 'specialists such as Sibros and Excelfore supply many others, and Tier 1s such as Harman sell it too') : t)); });
+  });
+  const c = window.VETTING.conflicts.find((x) => x[0] === 'Applied Intuition’s size');
+  if (c) c[1] = 'About $400M ARR at end-2024 (press-reported) against about $830M in a Sacra estimate published in May 2026.';
+  // a second signal on whether V&V is growing, including the one that points the other way
+  window.VETTING.conflicts.splice(4, 0, ['Is V&V really growing?',
+    'McKinsey forecasts 11.4% a year for integration and V&V services, and a HIL market report also forecasts growth to 2030 (method undisclosed). Against: dSPACE, the HIL leader, filed for short-time work in spring 2026, citing weak orders.',
+    'We read it as growth in software-led validation and services rather than bench hardware, which is one reason W2, the wedge closest to the bench, is our weakest.',
+    ['mck', 'w-mm', 'ds-kurz']]);
+  window.VETTING.confidence[0] = ['Market and value chain', 'Medium–high', 'Primary filings for company facts; market sizes rest on one analyst baseline (McKinsey), checked against a HIL market report and company growth'];
+  window.VETTING.head = 'We checked claims against their sources, the hardest ones twice, and say where sources disagree';
+  const ev = window.OUTREACH.events || [];
+  ev.forEach((e) => {
+    if (/Career Fair/.test(e.name)) e.when = 'February 2027, WMU campus';
+    if (/WCX/.test(e.name)) e.when = 'April 2027, Novi, Michigan (from an event listing; check SAE’s own page)';
+    if (/MathWorks/.test(e.name)) e.when = 'May 2027, Plymouth, Michigan (if before the Studio 2 deadline)';
+  });
+  // the desk-score meter: say what the percentage is
+  if (W.howPlain) W.howPlain.push('The DFV percentage averages two shares: Desirability’s share of its top score, and Feasibility and Viability’s combined share of theirs. That is the workshop tool’s position in its range; 45–70% is the middle.');
+  W.meterLabel = 'Desk score from public sources';
+  W.meterNote = 'Desk scores from public sources, not evidence: no interview with our target roles has confirmed any pain yet (see the registry).';
+  // the business models strip: Applied Intuition’s main stage differs from dSPACE’s
+  const B = window.BMC_V16;
+  if (B) {
+    B.stripLabel = 'Where each earns its main income on the organizers’ value chain (Applied Intuition also sells simulation tools at stage 5)';
+    if (B.lanes && B.lanes.ai) B.lanes.ai = [[3, 4, 'Applied Intuition · vehicle OS + autonomy (main)'], [5, 5, '+ sim tools (secondary)', true]];
+  }
+  // personas: ME-1 is reachable through similar roles at automakers and Tier 1s
+  const P = window.PIPELINE, me = P.rows.find((r) => r.p === 'ME-1');
+  if (me) Object.assign(me, { who: 'Safety assurance expert: Mobileye, or a similar role at an automaker or Tier 1', kind: 'Independent', src: 'Independent' });
+  P.vendorNote = 'Personas were written for the companies we studied (B-2.3.3). Real people for them work at automakers and Tier 1s too: dS-3, AI-1 and ME-1 matches include GM, Torc, May Mobility, an automaker and a Tier 1.';
+})();
+// --- 5. Who else solves each wedge's problem today (company and method names only)
+(function () {
+  const W = Object.fromEntries(window.WEDGES.list.map((w) => [w.id, w]));
+  W.w1.alts = [
+    ['Scenario and simulation test platforms', 'Applied Intuition, dSPACE, and Synopsys (now with Ansys) run scenario tests and statistics; they cover the cases someone sampled', ['applied', 'bmc-ds', 'synopsys']],
+    ['Standards guidance', 'ISO/PAS 8800 says how to argue AI safety; it does not produce the evidence', ['iso8800']],
+    ['In-house safety teams', 'Automakers and Tier 1s write their own safety cases; our closest competitor is a team that builds this itself', []],
+  ];
+  W.w2.alts = [
+    ['dSPACE and other tool vendors', 'Sell SIL, virtual-ECU and HIL tools, plus engineering services; the closest competitor to W2', ['bmc-ds']],
+    ['Regulators’ simulation credibility work', 'UNECE work on judging simulation credibility sets rules, not answers for a given test', ['w-grva']],
+    ['In-house correlation studies', 'Test teams compare bench and simulation runs themselves when a release depends on it', []],
+  ];
+  W.w3.alts = [
+    ['Re-run everything', 'The default: safe, slow and costly', []],
+    ['In-house regression gates', 'Stellantis makes automated regression testing a gate for every ML model update; teams build their own', ['jp-stellantis']],
+    ['Published selection methods', 'Research methods already choose which driving tests to run; our benchmark must beat one', ['w-rts']],
+  ];
+  W.altsHead = 'Who else solves this today';
+})();
+// --- 6. Harms our own work could cause, and the guardrail for each
+(function () {
+  const W = Object.fromEntries(window.WEDGES.list.map((w) => [w.id, w]));
+  if (W.w1 && !/ME-1/.test(W.w1.personas)) W.w1.personas = W.w1.personas + ', ME-1';
+  if (W.w3) W.w3.personas = 'AI-2, dS-3 and the W3 release-lead persona';
+})();
+window.SOCIETY.own = {
+  head: 'If we get it wrong',
+  items: [
+    ['W1', 'False confidence: evidence that looks complete but misses a case', 'Every result states what it does not cover'],
+    ['W3', 'A regression that escapes because a test was skipped', 'We rank tests; none is dropped without sign-off'],
+    ['W2', 'Bench time cut, and with it test jobs', 'We aim to free bench time, not cut staff'],
+  ],
+  short: [['W1', 'false confidence', 'every result states its limits'], ['W3', 'an escaped regression', 'no test dropped without sign-off'], ['W2', 'lost test jobs', 'free bench time, not staff']],
+};
+(function () {
+  const fair = window.SOCIETY.cards.find((c) => c.k === 'Fairness');
+  if (fair) {
+    fair.ev = 'In a fairness test of pedestrian detectors, the share of children left undetected was about 20% higher than for adults[^fair-li].';
+    fair.evLong = 'In a fairness test of pedestrian detectors, the share of children left undetected was about 20% higher than for adults (20.14%)[^fair-li]. IIHS found pedestrian emergency braking cut crashes, but not on unlit roads at night[^iihs-night].';
+  }
+  window.SOCIETY.rows = window.SOCIETY.cards.map((c) => [c.k, `${c.harm}. ${(c.evLong || c.ev).replace(/\[\^[\w-]+\]/g, '')}`, c.actLong || c.act, '']);
+})();
+// --- 7. The W3 persona is written (from job postings); one status everywhere
+window.PERSONA_W3 = { code: 'W3', title: 'Model-evaluation or release lead', company: 'Automaker or autonomy company', tag: 'End user', role: 'Owns the go/no-go call on a model update and must explain what was re-tested.', built: 'Built from public job postings at PlusAI, Zoox, Motional, Torc and Stellantis; its pains are inferred from what the postings ask for.' };
+// --- 8. The ecosystem: the focus box names V&V and the people who judge evidence; the three
+// actors that pay rather than get paid say so
+(function () {
+  const A = (id) => window.ACTORS.find((a) => a.id === id);
+  Object.assign(A('spec'), { title: 'V&V and SDV specialists', sub: 'V&V tools, test labs, assessors',
+    gives: 'V&V tooling, test labs and safety assessment, plus OTA and cybersecurity platforms: the jobs every OEM must finish before launch.' });
+  A('consumers').gets = 'They pay: monthly fees for features and subscriptions after the sale.';
+  A('fleets').gets = 'They pay: fleet contracts for vehicles and API access.';
+  A('partners').gets = 'They pay: fees for consented vehicle data, under a data licence.';
+  const f = (window.FLOWS || []).find((x) => x.id === 'spec'); if (f) f.label = 'V&V, OTA, cyber';
+})();
+// v36:audit end
+
+// =====================================================================
+//  v37 (reviewer fixes, written 1 Dec 2026 as "v34" on the other computer; merged here 3 Dec 2026). Text only: nothing here adds
+//  new research; each line surfaces or rewords content that already exists in the portfolio.
+// =====================================================================
+window.VERSION.n = 37;
+(function () {
+  // Standards: name SOTIF and the AI-safety guidance beside functional safety and cybersecurity.
+  window.REGULATORS.list = ['NHTSA', 'UNECE R155/R156', 'US Commerce (BIS)', 'FTC', 'ISO 26262 / 21434 / 21448 (SOTIF)', 'ISO/PAS 8800 (AI)'];
+  if (!window.GLOSSARY.some(([t]) => t === 'SOTIF')) {
+    const at = window.GLOSSARY.findIndex(([t]) => t === 'ISO 26262');
+    window.GLOSSARY.splice(at < 0 ? window.GLOSSARY.length : at + 1, 0,
+      ['SOTIF', 'Safety of the intended functionality (ISO 21448): the standard for hazards that come from a function’s performance limits, such as a perception model missing an object, rather than from a fault.']);
+  }
+  // W1: say the pain the way a safety engineer would.
+  const W1 = window.WEDGES.list.find((w) => w.id === 'w1');
+  const sotif = ' The SOTIF standard (ISO 21448) calls these unknown hazardous scenarios.';
+  if (W1 && W1.plain && !W1.plain.includes('SOTIF')) W1.plain += sotif;
+  if (window.WEDGE_PLAIN && window.WEDGE_PLAIN.w1 && !window.WEDGE_PLAIN.w1.plain.includes('SOTIF')) window.WEDGE_PLAIN.w1.plain = W1.plain;
+
+  // Wedge slide footer: the evidence against each wedge so far, taken from the registry cards
+  // (W1-V, W2-V, W3-D) so a reader sees the contrary evidence without opening a card.
+  window.WEDGES.against = [
+    ['W1', 'no source shows anyone paying for this evidence'],
+    ['W2', 'dSPACE already sells simulation-to-bench tools'],
+    ['W3', 'published re-test selection methods already exist'],
+  ];
+
+  // "How we narrowed": spell out two abbreviations on the slide rows (names elsewhere are unchanged),
+  // and state the W2 edge so it cannot be read as vehicle data inside this portfolio.
+  const N = window.NARROW;
+  const row = (id) => N.rows.find((r) => r.id === id) || {};
+  row('hil').label = 'Test-bench (HIL) & virtual-ECU validation';
+  row('sbom').label = 'Software bill of materials (SBOM) & cyber evidence';
+  N.check[0].items[0] = 'Hardware-in-the-loop (HIL) test benches · CAV perception work';
+  row('hil').learned = row('hil').learned.replace(
+    'Our one distinct asset is independent real-vehicle data.',
+    'Our one distinct asset is that we can take independent measurements on a real vehicle; no vehicle data appears in this portfolio.');
+  const nw2 = N.wedges.find((w) => w.id === 'w2');
+  if (nw2) nw2.edge = 'Our edge: independent measurements on a real vehicle (no vehicle data appears here)';
+})();
+
+// v38:dive4 start
+// The layer deep dive answers the organizers' four questions for each stage, in short lines.
+// Every fact is already in LAYERS above (same sources); this is the short wording for the tiles.
+window.LAYER_Q = {
+  1: { win: 'Win a chip design that is carried across many car platforms for years',
+    ex: 'Qualcomm: record $1.59B automotive revenue in one quarter, up 61%[^qcom]',
+    kpi: 'design wins, content per vehicle, performance per watt, safety rating',
+    moat: 'A design win locks in for the platform’s whole life; software kits make switching costly',
+    grow: 'Automakers now buy compute directly: BMW and Qualcomm co-developed Snapdragon Ride Pilot[^qcom-bmw]',
+    crit: 'Sizing spare compute: analysts advise 30–50% headroom for future updates[^abi-hr]',
+    low: 'Central chips are intensely contested. Less crowded: zonal I/O and power design, legacy ECU migration',
+    pain: ['Hardware is frozen years before the software it must run exists', 'Heat, power and memory-supply limits', 'Safety-critical and everyday software must share one chip'] },
+  2: { win: 'Be the certified layer everything else runs on',
+    ex: 'Android Automotive powers Volvo/Polestar, GM and Renault; Ford’s system is built with Google[^android]',
+    kpi: 'vehicles deployed, royalty backlog, programs won, safety certifications',
+    moat: 'Safety certification is slow and costly to copy; royalties run for the whole production life',
+    grow: 'Operating systems and middleware grow from about $3B to $13B, 2025–35[^mck]',
+    crit: 'Hardware abstraction that lets apps move across chips and model years',
+    low: 'Little open space: vendors are concentrating, and automaker-backed open source pressures prices[^score]',
+    pain: ['Linking old AUTOSAR Classic ECUs with Linux and newer platforms', 'Running safety and non-safety software side by side; porting across chips', 'Keeping software alive over a 15-year vehicle life'] },
+  3: { win: 'High attach rates at a low price per vehicle, plus paid upgrades',
+    ex: 'Tesla: 1.48M active FSD (Supervised) users in Q2 2026, about 45% on subscription[^tsla]',
+    kpi: 'selling price, attach and renewal rate, disengagements, time between failures',
+    moat: 'Fleet data that keeps improving the product, and years of accumulated safety evidence',
+    grow: 'L2 driver assistance could be 52% of sales by 2030, L3 16% by 2035[^mck]',
+    crit: 'Proving safety across the long tail of rare cases',
+    low: 'L2+ driving software is very crowded. Less crowded: stronger safety evidence for AI parts (our W1)',
+    pain: ['Proving safety in rare cases that no test tried', 'Scenario coverage and sensor fusion keep validation slow', 'Compute and LiDAR cost; L3 and L4 timelines keep slipping'] },
+  4: { win: 'Update every ECU in the car, not just infotainment, with almost no failed installs',
+    ex: 'Tesla and Rivian build it in-house; Harman, Sibros and Excelfore supply others[^excelfore]',
+    kpi: 'share of ECUs updatable, install success rate, recalls fixed over the air',
+    moat: 'Deep integration with each ECU makes vendors hard to replace; UN R156 compliance[^unece]',
+    grow: 'Recall pressure: over-the-air fixes could save US automakers $1.5B by 2028 (ABI forecast)[^abi]',
+    crit: 'Safe rollback, and versions that must match across ECUs',
+    low: 'Large automakers build it in-house. Less crowded: full-vehicle updates for commercial and off-highway vehicles',
+    pain: ['Older ECUs lack the spare memory for a safe update', 'Long installs take vehicles out of service', 'Testing that ECU versions still work together'] },
+  5: { win: 'A large connected base that pays every month',
+    ex: 'Samsara: $2.1B annual recurring revenue, up 30% a year[^samsara]',
+    kpi: 'recurring revenue, revenue retention, revenue per user, trial-to-paid conversion',
+    moat: 'Installed base and data scale (Samsara: 25T+ data points a year)[^samsara-q4]; fleets build their daily work around the tool',
+    grow: 'AI safety features; factory-fitted telematics replacing aftermarket boxes',
+    crit: 'Access to raw vehicle data from the automaker',
+    low: 'Aftermarket fleet telematics is crowded. Less crowded: making data consistent across mixed-make fleets',
+    pain: ['Each automaker exposes different signals and APIs', 'Truck (J1939) and car networks differ', 'Cellular cost; signal delays and gaps'] },
+  6: { win: 'Turn consented data into maintenance, insurance and AI-training value',
+    ex: 'Cloud providers (AWS, Azure, Google Cloud), automaker data platforms and fleet software firms',
+    kpi: 'revenue per connected vehicle, consent rate, data cost per vehicle',
+    moat: 'A large installed base, plus drivers’ consent to use their data',
+    grow: 'Growth now depends on consent: the FTC bars GM from sharing driving data with consumer reporting agencies for 5 years[^ftc]',
+    crit: 'Privacy-safe consent now gates any money made from data',
+    low: 'Reselling driver data looks unattractive. Less crowded: choosing the useful data in the vehicle before upload',
+    pain: ['Data volume versus cellular cost', 'Each automaker names its signals differently', 'Consent tracking and data quality'] },
+  7: { win: 'Pass type approval and watch a whole fleet for attacks',
+    ex: 'PlaxidityX (formerly Argus) is now part of Aumovio, Continental’s spin-off[^aumovio]',
+    kpi: 'vehicles monitored, time to detect and respond, audit pass rate',
+    moat: 'Regulation makes the tools a must-have: UN R155/R156 apply to every new EU registration since July 2024[^unece]',
+    grow: 'More countries follow: China (Jan 2026)[^china-gb] and Korea (Aug 2025)[^korea] enforce aligned rules',
+    crit: 'No compliant cybersecurity management system, no sales',
+    low: 'Moderate competition among specialists. Less crowded: software parts lists (SBOMs) and supply-chain evidence',
+    pain: ['Patching and key management over a 15-year vehicle life', 'Tracking software parts (SBOMs) across many suppliers', 'Small ECUs that cannot run heavy encryption'] },
+  8: { win: 'Own the test loop that automakers run every day',
+    ex: 'dSPACE: over €460M revenue in 2024, up 14%[^bmc-ds]; Applied Intuition says 18 of the top 20 automakers use it[^applied-cs]',
+    kpi: 'revenue growth, customer reach, test-cycle time, bench utilization',
+    moat: 'Built into automakers’ release pipelines and safety evidence, so hard to rip out',
+    grow: 'Integration complexity: 52% of engineering VPs name it a top SDV challenge[^qnx-dn]',
+    crit: 'Every release must pass validation before it ships, so this stage gates launch',
+    low: 'Leaders own HIL and simulation tools. No clear leader: evidence for AI parts and re-testing after model updates',
+    pain: ['Hardware test benches (HIL) are expensive and scarce', 'Virtual ECUs miss real timing and input/output behaviour', 'Long cycles (37%) and debugging and testing (36%) top developers’ challenges (QNX 2025 survey)[^qnx-survey]'] },
+};
+// v38:dive4 end
+
+// v38:simplify start
+// Downloads linked from slides 12, 13 and 15. To swap in a new file, drop it in downloads/ and change the path here.
+window.FILES38 = {
+  registry: 'downloads/hypothesis-registry.xlsx',   // the team's registry sheet
+  notes: 'downloads/interview-notes.pdf',            // full notes from the two exploratory interviews (roles only)
+  plan: 'downloads/discovery-playbook.pdf',          // the spring outreach plan document
+};
+// Slide 13 shows three plain points per interview; the full log stays in the pop-up and the notes.
+(function () {
+  const IV = window.INTERVIEWS || [];
+  const pts = {
+    'I-01': ['Releases slip on coordination more than on engineering: sign-offs, people’s availability, time zones and language',
+      'AI was not used for testing; it was tried only in a couple of proofs of concept',
+      'A new tool needs the CTO’s review of the need, how critical it is, and its cost'],
+    'I-02': ['The usual delay: a change affects a neighbouring system and is found only in acceptance testing or at rollout, sometimes forcing a rollback',
+      'A part that passed testing can still stop the line if the supplier’s process drifts; one blocked station idles about 500 people',
+      'AI is used only for admin work; for engineering and validation it is still being evaluated. New tools go through a review board'],
+  };
+  IV.forEach((v) => { if (pts[v.id]) v.points = pts[v.id]; });
+  if (window.HEARD) window.HEARD.meaning = 'Both describe integration problems found late, and neither uses AI to test. Neither works in a role our wedges target, so this is background, not proof. Our target roles come next.';
+  const how = { 'Wave 1': 'Alumni email, introductions and campus career events', 'Wave 2': 'LinkedIn and email, plus IEEE and SAE chapter talks', 'Wave 3': 'Thank-you notes asking for an introduction; event follow-ups' };
+  ((window.OUTREACH || {}).waves || []).forEach((w) => { w.howShort = how[w.id] || ''; });
+})();
+// v38:simplify end
+
+// v38: simpler slides 12, 13 and 15, four-question layer tiles, organized reading version
+window.VERSION.n = 38;
+
+// v38: speaker notes follow the simpler slides
+window.NOTES['s-registry'] = 'Our Hypothesis & Assumptions Registry. Nine boxes: for each wedge, the belief about want, build and pay that ends it if wrong, with how much evidence we have so far. All nine are still open. Click a box for its test card: pass and fail lines, evidence, sources and when we revisit it. The full registry is the Excel download. The footer links show five facts we already checked and six beliefs Studio 1 already dropped or reshaped.';
+window.NOTES['s-heard'] = 'Our two exploratory interviews, which the Studio 1 brief encourages, with role-only labels. Each card gives three things we learned; their words are paraphrased until both interviewees agree to be quoted. The limit: neither works in a role our wedges target, so this is background, not proof. Click a card for the summary log, or download the full notes.';
+window.NOTES['s-plan'] = 'How 12 names become 10 interviews. Warm contacts convert best, cold ones worst, and referrals fill the gap, so we plan about 66 first touches for about 12 interviews. Three waves, each with an owner. The full outreach plan, the message templates and the workbook are one click away.';
+window.NOTES['s-evolve'] = String(window.NOTES['s-evolve'] || '').replace('then checked against dSPACE, Applied Intuition and Mobileye:', 'then checked against real companies:');
+window.NOTES['s-vc'] = String(window.NOTES['s-vc'] || '') + ' Click any layer for the four questions the brief asks of each stage: what winning looks like, moats and growth drivers, what is critical and where competition is low, and engineering pain points.';
+(function () { const w = ((window.OUTREACH || {}).waves || []).find((x) => x.id === 'Wave 2'); if (w) w.whoShort = 'Six people we found ourselves, plus up to two for each of 23 roles we target at 15 companies'; })();
+
+// v39:guide start
+// One line per slide for the bar above the navigation: what to click, and (sel) which tiles light up.
+window.TIPS39 = {
+  's-cover': { tip: 'New here? Press Next to begin, or open “How to navigate” at the top for a 20-second guide.', sel: '.cta, .cover-read' },
+  's-exec': { tip: 'Click a wedge card to jump to its full hypothesis.', sel: '.e21-w' },
+  's-map': { tip: 'Click any chapter or slide name to jump straight to it.', sel: 'button:not(.tog)' },
+  's-why': { tip: 'Click a card to flip it and see the detail behind the number.', sel: '.wf' },
+  's-eco': { tip: 'Click any group of companies to see what it brings, how it earns and what it risks.', sel: '.hub, .actor, .reg' },
+  's-chain': { tip: 'Click a stage to see everything about it: who plays there, how they earn, and where we fit.', sel: '.c16-hit' },
+  's-vc': { tip: 'Click any layer name for the four questions the brief asks: winners, moats, competition and pain points.', sel: '.v3-lb', wait: 6500 },
+  's-grow': { tip: 'Hover or click a row to see what is behind the number. Numbered chips open the source.', sel: '.gw-row' },
+  's-bmc': { tip: 'Click Sources under a canvas for its evidence, or open the full canvas as a PDF.', sel: '.bm2-src' },
+  's-evolve': { tip: 'Click any pocket on the left to see what we thought, what we learned and what we do now.', sel: '.n26-p', wait: 4200 },
+  's-wedges': { tip: 'Click a wedge card for its full hypothesis, its first test and its drop rule.', sel: '.wx-hc' },
+  's-registry': { tip: 'Click any box for its test card. The full registry is the download at the top right.', sel: '.rg31-c, .dl38' },
+  's-heard': { tip: 'Click an interview card for its summary. The full notes are the download at the bottom right.', sel: '.iv38-c, .dl38' },
+  's-pipeline': { tip: 'Click a persona card to see who they are, how we reach them and what we will ask.', sel: '.pr-c' },
+  's-plan': { tip: 'Open the full outreach plan or the message templates with the buttons at the bottom right.', sel: '.dl38, #opTpl' },
+  's-society': { tip: 'Nothing to open here: read across. Numbered chips open the source for each claim.' },
+  's-gaps': { tip: 'Nothing to open here: read the risks first, then what we do about each.' },
+  's-asks': { tip: 'Click a button on a roadblock to jump to the slide it refers to.', sel: '.rb18-go' },
+  's-ws': { tip: 'Click a dot or a card to see why that early idea was kept or dropped.', sel: '.cand' },
+  's-fc': { tip: 'Use the tabs to switch between claims, how we checked them, sources and the glossary.', sel: '[id^="tab-"], .ax-f' },
+};
+// v39:guide end
+window.VERSION.n = 39;

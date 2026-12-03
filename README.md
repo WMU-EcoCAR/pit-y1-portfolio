@@ -17,7 +17,8 @@ Studio 1 business portfolio · Check-In 1
 [Evidence audit](https://wmu-ecocar.github.io/pit-y1-portfolio/downloads/fact-check-report.html) ·
 [Assumptions registry (spreadsheet)](https://wmu-ecocar.github.io/pit-y1-portfolio/downloads/hypothesis-registry.xlsx) ·
 [Interview guide (PDF)](https://wmu-ecocar.github.io/pit-y1-portfolio/downloads/interview-guide.pdf) ·
-[Outreach pipeline (spreadsheet)](https://wmu-ecocar.github.io/pit-y1-portfolio/downloads/outreach-pipeline.xlsx)
+[Discovery playbook (PDF)](https://wmu-ecocar.github.io/pit-y1-portfolio/downloads/discovery-playbook.pdf) ·
+[Discovery workbook (spreadsheet)](https://wmu-ecocar.github.io/pit-y1-portfolio/downloads/outreach-pipeline.xlsx)
 
 </div>
 
@@ -32,9 +33,9 @@ It runs in any modern browser with no login and no install. Every market figure 
 | | |
 |---|---|
 | **Deliverables covered** | Check-In 1 (B-1.3.1 to B-1.3.3) · Studio 1 (B-2.3.1 to B-2.3.4) |
-| **Format** | 18 interactive slides, plus a reading version, two PDFs, the assumptions registry, the interview guide and the outreach pipeline |
+| **Format** | 20 interactive slides, plus a reading version, two PDFs, the assumptions registry, and the customer discovery playbook and workbook for Studio 2 |
 | **Sources** | Public sources only; no automaker or supplier data |
-| **Last updated** | 1 Dec 2026 |
+| **Last updated** | 3 Dec 2026 |
 
 ## Three ways to read it
 
@@ -60,12 +61,14 @@ It runs in any modern browser with no login and no install. Every market figure 
 | 10 | How we narrowed | 3 · Where we fit | B-2.3.3 |
 | 11 | Wedge hypotheses | 4 · Our wedges | B-2.3.4 |
 | 12 | Assumptions registry | 4 · Our wedges | B-2.3.4 |
-| 13 | Who we will interview | 5 · Next steps | |
-| 14 | Innovation in society | 5 · Next steps | |
-| 15 | Risks and gaps | 5 · Next steps | |
-| 16 | How you can help | 5 · Next steps | |
-| 17 | Round 1 map | Appendix | |
-| 18 | Evidence audit | Appendix | |
+| 13 | What we heard (two exploratory interviews) | 5 · Next steps | B-2.3.2, B-1.3.3 |
+| 14 | Who we will interview | 5 · Next steps | B-1.3.3 |
+| 15 | Spring outreach plan | 5 · Next steps | B-1.3.3 |
+| 16 | Innovation in society | 5 · Next steps | |
+| 17 | Risks and gaps | 5 · Next steps | |
+| 18 | How you can help | 5 · Next steps | |
+| 19 | Round 1 map | Appendix | |
+| 20 | Evidence audit | Appendix | |
 
 ## Getting around
 
@@ -87,7 +90,7 @@ pit-y1-portfolio/
 │   ├── assets.js         Icons and company logo references
 │   └── deck.css          Styles and animations
 ├── assets/             Files the page loads
-│   ├── fonts/            Inter, Inter Tight and JetBrains Mono (self-hosted)
+│   ├── fonts/            Geist and Geist Mono (self-hosted; the earlier Inter set is kept as a fallback)
 │   ├── logos/            Company and team logos
 │   ├── vendor/           three.js (r147) for the 3D value chain
 │   └── og.png            Preview image used when the link is shared
@@ -95,13 +98,14 @@ pit-y1-portfolio/
 │   ├── bmc/              Business model canvases: Applied Intuition, dSPACE, Mobileye
 │   └── personas/         Persona cards (fictional archetypes)
 └── downloads/          Files to read or print offline
-    ├── portfolio.pdf             The 18 slides, one per page
+    ├── portfolio.pdf             The 20 slides, one per page
     ├── portfolio-document.pdf    The reading version as a document
     ├── fact-check-report.html    Evidence audit: every claim and how it was checked
     ├── fact-check-report.md      The same audit as plain text
     ├── hypothesis-registry.xlsx  Hypothesis & assumptions registry in the Rev 7 columns: nine assumptions that could end a wedge, plus the Studio 1 history
-    ├── interview-guide.pdf       Customer discovery interview guide for W1–W3 (The Mom Test rules, one kill-test question per wedge)
-    └── outreach-pipeline.xlsx    Studio 2 pipeline tracker in the Rev 7 columns (names withheld in this public copy)
+    ├── discovery-playbook.pdf    Customer discovery playbook: outreach waves, message templates, interview guide and how we log each interview
+    ├── interview-guide.pdf       The interview guide on its own (The Mom Test rules, one kill-test question per wedge)
+    └── outreach-pipeline.xlsx    Customer discovery workbook: pipeline (Rev 7 columns), interview log with our first two interviews, dashboard, funnel, waves, target pools and templates (names withheld)
 ```
 
 **Where to change things:** words and numbers live in `app/data.js`; layout and behaviour live in `app/app.js` and `app/deck.css`. There is no build step: edit, refresh the page, done.
