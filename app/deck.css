@@ -6179,3 +6179,17 @@ body.mode-read .guide-btn { display: none; }
 .g39-go:hover { background: var(--gold-l); }
 @media print { .tip39, .glow39, .guide39 { display: none !important; } }
 /* v39:guide end */
+
+/* v40:files start */
+/* A compact document button for the team's Studio 1 reports. */
+.dl40 { flex: none; display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 18px 0 14px; border-radius: 8px; text-decoration: none; white-space: nowrap; color: var(--ink); font: 700 18px/1 var(--sans); background: rgba(84,114,228,.22); border: 1px solid rgba(161,184,244,.6); transition: background .2s var(--ease), transform .2s var(--ease); }
+.dl40:hover, .dl40:focus-visible { background: rgba(84,114,228,.38); transform: translateY(-2px); }
+.dl40 svg { width: 22px; height: 22px; fill: #a1b8f4; flex: none; }
+.dl40 span { display: inline-flex; align-items: baseline; gap: 10px; }
+.dl40 em { font: 600 16px var(--mono); font-style: normal; letter-spacing: .04em; color: var(--muted); }
+#s-bmc .bm2-note.bm40 { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px; }
+#s-bmc .bm2-note.bm40 .dl40 { height: 40px; }
+#s-evolve .n26 > .dl40, #s-evolve .dl40 { grid-column: 3; grid-row: 3; justify-self: end; align-self: center; margin-right: 128px; }
+#s-wedges .wx-home-f { line-height: 1.3; }
+#s-pipeline #plBody > .dl40 { position: absolute; right: 0; bottom: 0; }
+/* v40:files end */

@@ -5205,9 +5205,9 @@
     }
     const tbl = document.createElement('div');
     tbl.className = 'pr33-tbl'; tbl.setAttribute('aria-hidden', 'true');
-    tbl.innerHTML = `<div class="pr33-top"><b>Studio 2 pipeline tracker</b><span>Rev 7 columns; names stay private</span>${EXPORT ? '' : `<a class="tog" href="${esc(P.guide)}" target="_blank" rel="noopener">Interview guide (PDF)</a><a class="tog" href="${esc(P.file)}" download>Pipeline (.xlsx)</a>`}</div><table><thead><tr><th>#</th><th>Persona and company</th><th>Role type</th><th>Sourcing</th><th>Stage</th><th>People found</th><th>Next action</th></tr></thead>
+    tbl.innerHTML = `<div class="pr33-top"><b>Studio 2 pipeline tracker</b><span>Rev 7 columns; roles only</span>${EXPORT ? '' : `<a class="tog" href="${esc(P.guide)}" target="_blank" rel="noopener">Interview guide (PDF)</a><a class="tog" href="${esc(P.file)}" download>Pipeline (.xlsx)</a>`}</div><table><thead><tr><th>#</th><th>Persona and company</th><th>Role type</th><th>Sourcing</th><th>Stage</th><th>People found</th><th>Next action</th></tr></thead>
       <tbody>${rows.map((r, i) => `<tr><td class="n">${i + 1}</td><td><b>${esc(r.role)}</b> <span>${esc(r.at)}</span></td><td><b class="pr33-b">${esc(r.buyer || '')}</b><span>${esc(r.buyerWhy || '')}</span></td><td>${esc(r.src || r.kind)}</td><td><em class="pr33-stg">${esc(r.stage || 'Target')}</em></td><td class="n">${r.found || 0}</td><td>${esc(r.step || r.next || '')}</td></tr>`).join('')}</tbody></table>
-      <p>${esc(P.roles)} Last touch is empty for every row: none of these people has been contacted yet; our two exploratory interviews are on the What we heard slide. Names stay in our private tracker.</p>`;
+      <p>${esc(P.roles)} Last touch is empty for every row: none of these people has been contacted yet; our two exploratory interviews are on the What we heard slide. Contact details stay in our private tracker.</p>`;
     box.appendChild(tbl);
     const vb = $('#prView', box);
     if (vb) vb.addEventListener('click', () => {
@@ -5617,6 +5617,12 @@
       const addLink = (sel, href, text) => { const p0 = $(`${sel} h2 + p`, root); if (p0 && href) p0.insertAdjacentHTML('afterend', `<p class="r38-dl"><a href="${esc(href)}" target="_blank" rel="noopener">${text}</a></p>`); };
       addLink('#r-heard', FILES.notes, 'Full interview notes (PDF, roles only) ↓');
       addLink('#r-plan', FILES.plan, 'Full outreach plan (PDF) ↓');
+      // v40: the team's Studio 1 documents, each under the section it belongs to
+      const F40 = window.FILES40 || {};
+      addLink('#r-bmc', F40.analysis, 'Full report: Incumbent Business Model Analysis, with both canvases and sources (PDF) ↓');
+      addLink('#r-evolve', F40.screening, 'Full report: Feasibility Screening and Engineering Personas (PDF) ↓');
+      addLink('#r-people', F40.screening, 'Full report: Feasibility Screening and Engineering Personas (PDF) ↓');
+      addLink('#r-wedges', F40.wedges, 'Full document: Candidate Wedge Hypotheses (PDF) ↓');
       // chapters, from each section's kicker
       const groups = []; let g = null;
       $$(':scope > .r-sec', wrap).forEach((s) => {
@@ -5691,6 +5697,25 @@
     };
   }
   /* v38:reader end */
+  /* v40:files start */
+  // The team's up-to-date Studio 1 documents (paths in FILES40), one button on the slide each belongs to.
+  V16.push(() => {
+    const F = window.FILES40 || {};
+    const DL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v10.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6zM4 19h16v2H4z"/></svg>';
+    const dl = (href, a, b) => `<a class="dl40" href="${esc(href)}" target="_blank" rel="noopener" aria-label="${esc(a)} (${esc(b)})">${DL}<span>${esc(a)}<em>${esc(b)}</em></span></a>`;
+    const note = $('#s-bmc .bm2-note');
+    if (note && F.analysis) { note.classList.add('bm40'); note.innerHTML = `<span>${esc(note.textContent)}</span>${dl(F.analysis, 'Full analysis report', 'PDF')}`; }
+    const re = $('#s-evolve .n26-re');
+    if (re && F.screening) re.insertAdjacentHTML('beforebegin', dl(F.screening, 'Full screening report', 'PDF'));
+    // the wedges slide redraws its home view, so the button is put back each time
+    const ws = $('#s-wedges');
+    const addW = () => { const wf = ws && $('.wx-home-f .wx-more', ws); if (wf && F.wedges && !$('.wx-home-f .dl40', ws)) wf.insertAdjacentHTML('beforebegin', dl(F.wedges, 'Full wedge document', 'PDF')); };
+    addW();
+    if (ws) new MutationObserver(addW).observe(ws, { childList: true, subtree: true });
+    const pl = $('#plBody');
+    if (pl && F.screening) pl.insertAdjacentHTML('beforeend', dl(F.screening, 'Full persona report', 'PDF'));
+  });
+  /* v40:files end */
   /* v39:guide start */
   // Help for someone opening the portfolio alone: a bar above the navigation says what to click on
   // each slide, the clickable tiles light up when the slide opens, and a short guide opens on the cover.

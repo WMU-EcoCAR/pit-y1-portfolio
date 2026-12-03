@@ -856,9 +856,9 @@ window.NOTES = {
 
 // post: true keeps these out of the 13 Oct audit's source count.
 Object.assign(window.SOURCES, {
-  b133v2: { pub: 'B-2.3.3 team report', title: 'Feasibility Screening & Engineering Personas: Applied Intuition, Mobileye, dSPACE (every score is a hypothesis to test in Studio 1; full report kept within the team)', date: '26 Oct 2026', kind: 'team', post: true },
-  'bmc-ai': { pub: 'B-2.3.2 team BMC', title: 'Applied Intuition Business Model Canvas v2', date: '30 Oct 2026', kind: 'team', url: 'docs/bmc/Applied_Intuition_BMC_v2.pdf', post: true },
-  'bmc-ds': { pub: 'B-2.3.2 team BMC', title: 'dSPACE Business Model Canvas v2', date: '30 Oct 2026', kind: 'team', url: 'docs/bmc/dSPACE_BMC_v2.pdf', post: true },
+  b133v2: { pub: 'B-2.3.3 team report', title: 'Feasibility Screening & Engineering Personas: Applied Intuition, Mobileye, dSPACE (every score is a hypothesis to test in Studio 1)', date: 'Dec 2026', kind: 'team', url: 'docs/Feasibility_Screening_and_Engineering_Personas.pdf', post: true },
+  'bmc-ai': { pub: 'B-2.3.2 team BMC', title: 'Applied Intuition Business Model Canvas (data as of 30 Oct 2026, corrected 3 Dec 2026)', date: '3 Dec 2026', kind: 'team', url: 'docs/bmc/Applied_Intuition_BMC.pdf', post: true },
+  'bmc-ds': { pub: 'B-2.3.2 team BMC', title: 'dSPACE Business Model Canvas (data as of 30 Oct 2026, corrected 3 Dec 2026)', date: '3 Dec 2026', kind: 'team', url: 'docs/bmc/dSPACE_BMC.pdf', post: true },
   'bmc-me': { pub: 'B-2.3.2 team BMC', title: 'Mobileye Business Model Canvas v2', date: '30 Oct 2026', kind: 'team', url: 'docs/bmc/Mobileye_BMC_v2.pdf', post: true },
 });
 
@@ -1015,7 +1015,7 @@ window.BMCS = [
     moat: 'Benches, models and test cases built on dSPACE get reused for years, so switching is costly (analyst view).',
     watch: 'Privately held, so revenue and staff figures are company-reported rather than from audited filings.',
     lesson: 'It owns HIL, so we should not compete there. Its public materials describe simulation checks for its neural-network workflow, and it sponsors the challenge.',
-    result: '20 of 25: lead passes', resKind: 'pass', file: 'docs/bmc/dSPACE_BMC_v2.pdf', src: 'bmc-ds',
+    result: '20 of 25: lead passes', resKind: 'pass', file: 'docs/bmc/dSPACE_BMC.pdf', src: 'bmc-ds',
   },
   {
     id: 'ai', name: 'Applied Intuition', logo: 'applied', colour: '#ffd06f', layers: 'Integration & V&V, software platforms', role: 'Sells software to everyone',
@@ -1025,7 +1025,7 @@ window.BMCS = [
     moat: 'Lands with one tool, then expands. Engineers embed with customer teams on multi-year partnerships.',
     watch: 'ARR is press-reported, not company-disclosed. Contract ceilings are not revenue.',
     lesson: 'Its evidence is statistical and scenario-based, while its safety roles ask for ISO/PAS 8800 and UL 4600. No warm way in yet.',
-    result: '19 of 25: passes if we find a contact', resKind: 'cond', file: 'docs/bmc/Applied_Intuition_BMC_v2.pdf', src: 'bmc-ai',
+    result: '19 of 25: passes if we find a contact', resKind: 'cond', file: 'docs/bmc/Applied_Intuition_BMC.pdf', src: 'bmc-ai',
   },
   {
     id: 'me', name: 'Mobileye', logo: 'mobileye', colour: '#a799e4', layers: 'ADAS & automated driving, compute', role: 'Sells chips per vehicle',
@@ -1239,7 +1239,7 @@ window.LAYER_FIT = {
   8: 'Strong for W2: we run HIL benches and have controls and model-based design skills. Against dSPACE this gives us empathy, not an advantage.',
 };
 
-window.BMCS.forEach((b) => { b.nsrc = { ds: 33, ai: 35, me: 25 }[b.id]; });
+window.BMCS.forEach((b) => { b.nsrc = { ds: 35, ai: 36, me: 25 }[b.id]; });
 
 (function () {
   const W = Object.fromEntries(window.WEDGES.list.map((w) => [w.id, w]));
@@ -4144,4 +4144,22 @@ window.TIPS39 = {
   's-fc': { tip: 'Use the tabs to switch between claims, how we checked them, sources and the glossary.', sel: '[id^="tab-"], .ax-f' },
 };
 // v39:guide end
-window.VERSION.n = 39;
+// v40:files start
+// The team's up-to-date Studio 1 documents, linked from the slide each one belongs to and from the
+// Read version. To swap in a new file, drop it in docs/ and change the path here.
+window.FILES40 = {
+  analysis: 'docs/Incumbent_Business_Model_Analysis.pdf',               // B-2.3.2: why these two companies, both canvases, sources
+  screening: 'docs/Feasibility_Screening_and_Engineering_Personas.pdf', // B-2.3.3: both screens and the personas
+  wedges: 'docs/Candidate_Wedge_Hypotheses.pdf',                        // B-2.3.4: one page per wedge and the Studio 2 fieldwork
+};
+window.BMC_V16.note = 'Cards are summaries. Our two interviews are on What we heard.';
+window.PIPELINE.note = window.PIPELINE.note.replace('Names and contact details stay in our private tracker, not on this public site.', 'Contact details and interview notes stay in our private tracker.');
+window.NOTES['s-pipeline'] = window.NOTES['s-pipeline'].replace(' (names private)', '') + ' The full persona report is the download at the bottom right.';
+Object.assign(window.TIPS39['s-bmc'], { tip: 'Click Sources under a canvas for its evidence, or open the full canvas or the full report as a PDF.', sel: '.bm2-src, .dl40' });
+Object.assign(window.TIPS39['s-evolve'], { tip: 'Click any pocket on the left to see what we learned. The full screening report is the button at the bottom right.' });
+Object.assign(window.TIPS39['s-wedges'], { tip: 'Click a wedge card for its full hypothesis, first test and drop rule. The full document is the button at the bottom.', sel: '.wx-hc, .dl40' });
+Object.assign(window.TIPS39['s-pipeline'], { tip: 'Click a persona card to see who they are and what we will ask. The full persona report is the button at the bottom right.', sel: '.pr-c, .dl40' });
+// shorter, so the document button fits beside it
+window.WEDGES.meterNote = 'Desk scores, not evidence: no target-role interview has confirmed any pain yet.';
+// v40:files end
+window.VERSION.n = 40;
